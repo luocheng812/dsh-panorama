@@ -31,6 +31,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - 过程视图右侧「最近活动」5 条里 3 条与 step 文本逐字重复（P0-7 遗留）。
 - 多模型时 toolbar 只显示「当前模型」的误导；现在明确显示模型种数。
 - 上下文水位高（≥85%）只在卡内小 chip，现在「此刻」条有可见预警入口。
+### Audit follow-up (same day)
+
+- 删除 `meta.detail`（DSH 规范：详情文档应为单图一行；长文回归 README），locale 描述从 en 778 / zh 319 字符缩到 en 562 / zh 216；
+- 修复过程视图 `flashKey` 自循环（`focusSeenRef` guard）与 `flashTurn` 声明顺序；`scrollIntoView` 跟随 reduced-motion；
+- 空闲会话恢复可达：新增「空闲」筛选 chip（不再有不可达分支）；
+- README 新增 2 张界面截图 `docs/screens/{overview,process}.png`；文档轮次上限改 4 轮（与 Host `PROCESS_MAX_TURNS` 一致）、用例数改 53；
+- git：commit `7522730` + tag `v2.3.0`；`.github/workflows/ci.yml`、`CONTRIBUTING.md`、`SECURITY.md`。
 
 ## [2.2.0] — 2026-12-20
 
