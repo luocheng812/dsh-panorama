@@ -28,10 +28,10 @@
 
 ```sh
 # 先解包到任意目录（文件夹里是 package/）
-tar -xzf dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.5.0.tgz -C C:\\dsh-plugins
+tar -xzf dsh-run-desk-2.5.0.tgz -C C:\\dsh-plugins
 # 打开 DSH → 侧栏「插件」→「添加插件」→「安装第三方插件」→ 填入解压后的目录路径
 # 或在 DSH 完全退出后，用 CLI 直接安装 tarball：
-dsh plugin --profile desktop add C:\\path\\to\\dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.5.0.tgz
+dsh plugin --profile desktop add C:\\path\\to\\dsh-run-desk-2.5.0.tgz
 ```
 
 安装后侧栏出现「运行台」入口（zh）/「Run desk」（en）。图标是统一的「屏中脉 v4」：实心圆角屏 + 白色脉搏线 + 右上 live 点（侧栏用同骨的实心 currentColor 版）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
