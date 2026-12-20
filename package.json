@@ -45,7 +45,7 @@
     "check": "node scripts/check-syntax.mjs",
     "verify": "node scripts/verify-package.mjs",
     "manifest": "node scripts/release-manifest.mjs",
-    "test": "node --test test/",
+    "test": "node --test",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
