@@ -401,12 +401,14 @@
     var flashKey = flashState[0]
     var setFlashKey = flashState[1]
     var centerRef = React.useRef(null)
+    var focusSeenRef = React.useRef(null)
 
     // Reset turn/step expansion when switching sessions.
     React.useEffect(function () {
       setExpanded({})
       setExpandedSteps({})
       setVisibleCounts({})
+      focusSeenRef.current = null
     }, [selectedId])
 
     // Focus: scroll to the requested step, briefly flash it. The step window
@@ -414,17 +416,24 @@
     // re-runs once flashKey is set and the target node actually exists.
     React.useEffect(function () {
       if (!focus || !centerRef.current) return undefined
+      var token = String(focus.turn) + ':' + String(focus.step)
+      // Start the highlight once per requested anchor. Without this guard the
+      // effect re-armed itself whenever the 1.6s timer cleared flashKey.
+      if (focusSeenRef.current !== token) {
+        focusSeenRef.current = token
+        if (flashKey === null) { setFlashKey(token); return undefined }
+      }
+      if (flashKey === null) return undefined
       var root = centerRef.current
       var target = null
       try {
         target = root.querySelector('[data-step="' + String(focus.step) + '"]')
       } catch (err) {}
-      if (flashKey === null) {
-        setFlashKey(String(focus.turn) + ':' + String(focus.step))
-        return undefined
-      }
       if (target && typeof target.scrollIntoView === 'function') {
-        try { target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch (err) {}
+        try {
+          var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          target.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+        } catch (err) {}
       }
       var id = setTimeout(function () { setFlashKey(null) }, 1600)
       return function () { clearTimeout(id) }
@@ -449,6 +458,8 @@
     var model = modelInfoOf(session)
     var ctx = contextOf(session)
     var allTurns = p ? p.turns : []
+    var flashTurn = flashKey ? flashKey.split(':')[0] : null
+    var flashStep = flashKey ? flashKey.split(':')[1] : null
     var shownStart = Math.max(0, allTurns.length - MAX_TURNS)
     if (flashTurn !== null) {
       // A ribbon click can anchor a step in an older turn: never hide it.
@@ -463,8 +474,6 @@
     var pending = pendingInfo(session)
     var lastTurn = shownTurns.length ? shownTurns[shownTurns.length - 1] : null
     var lastKey = lastTurn ? String(lastTurn.turn) : ''
-    var flashTurn = flashKey ? flashKey.split(':')[0] : null
-    var flashStep = flashKey ? flashKey.split(':')[1] : null
 
     function isOpen(turn) {
       var k = String(turn.turn)

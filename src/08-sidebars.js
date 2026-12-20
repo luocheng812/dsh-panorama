@@ -373,6 +373,7 @@
     if (cBackground > 0) filterDefs.push({ id: 'background', label: tr(t, 'feed.filter.background'), n: cBackground })
     if (cWaiting > 0) filterDefs.push({ id: 'waiting', label: tr(t, 'feed.filter.waiting'), n: cWaiting })
     if (cTight > 0) filterDefs.push({ id: 'tight', label: tr(t, 'feed.filter.tight'), n: cTight })
+    if (idle.length > 0) filterDefs.push({ id: 'idle', label: tr(t, 'feed.filter.idle'), n: idle.length })
     var totalActive = cAll
     return h('div', null,
       h('div', { className: 'dshov-feed-head' },

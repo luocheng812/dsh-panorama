@@ -40,7 +40,7 @@ for (const locale of ['zh', 'en']) {
   try {
     const data = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
     ok(Boolean(data.meta && data.meta.title && data.meta.description), file + ' has meta.title + meta.description')
-    ok(data.meta && data.meta.detail === 'docs/DETAIL.md' && exists('docs/DETAIL.md'), file + ' meta.detail resolves to docs/DETAIL.md')
+    ok(!data.meta || data.meta.detail === undefined || (typeof data.meta.detail === 'string' && exists(data.meta.detail)), file + ' meta.detail (if any) resolves; omitted -> README fallback')
   } catch (e) { errors.push(file + ' is not valid JSON: ' + e.message) }
 }
 
