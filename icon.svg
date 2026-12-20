@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="运行台">
+  <defs>
+    <linearGradient id="dshov-deck-ink" x1="8" y1="9" x2="29" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4A86F0"/>
+      <stop offset="1" stop-color="#3466DE"/>
+    </linearGradient>
+  </defs>
+  <rect x="5.4" y="8.3" width="25.2" height="19.4" rx="5.2" stroke="url(#dshov-deck-ink)" stroke-width="2.3"/>
+  <path d="M10.7 18h2.9l2.2-4.4 5.2 8.8 2.2-4.4h2.9" stroke="url(#dshov-deck-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

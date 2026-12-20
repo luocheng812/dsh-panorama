@@ -1,0 +1,74 @@
+# 运行台 · Run desk
+
+> 给同时开很多会话与子智能体的人：一屏看清**谁在跑、谁在等你、什么快满了、时间与 Token 花在哪**。
+
+`@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d` · **v2.3.0** · DSH `^0.3.0-rc.4` · MIT
+
+运行台是 DeepSeek Harness（DSH）的一个只读插件：它把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一页「舰队指挥台」，并能下钻到单个会话最近几轮的步骤时间线。它**只读**——不会审批、停止、继续或修改任何会话。
+
+## 它能做什么
+
+- **「此刻」条**：一条 68px 摘要 —— 待你处理 → 活跃会话（运行 / 等待 / 后台）→ 近 30 分钟步数与工具 → 近 30 分钟 Token。pending>0 时首段可点，直接筛到等待处理；**上下文紧张**时多一段 amber 预警（≥85%，点击筛到这些会话）。
+- **活动脉搏**：全宽 30 分钟堆叠柱图（模型步 / 工具调用 / 失败点，可按分钟悬停或键盘查看明细）。
+- **正在发生**：按工作区分组的会话卡。一张卡 = 一条会话，含当前阶段、本轮耗时 / 步数 / 工具 / Token、上下文水位、待处理提醒、子智能体与后台任务；空闲会话默认折叠；筛选为 运行中 / 后台 / 等待处理 / 上下文紧张 / 全部。≥2 种模型时每卡回带自己的模型 chip，toolbar 显示「模型 · N 种」。
+- **页尾折叠区（用量、编队与最近活动）**：覆盖边界卡（automation / plugins / mcp 只读域，missing service 显示 available:false）、Token 构成环图、耗时构成条、智能体编队树、上下文水位排行、后台任务、最近活动时间线；点开才展开。
+- **过程视图**：三栏 master-detail……（右栏不再重复「最近活动」，step 卡已含同样信息）。
+- **过程视图**：三栏 master-detail。左：会话列表；中：该会话最近轮次（最多 8 轮）→ 步骤时间线（模型卡：输入 / 缓存读 / 输出 / 首 token / 耗时；工具卡：工具名、参数摘要、耗时、失败标记、可展开）；右：本会话统计、Token / 上下文、模型、子智能体、后台任务（最近活动只在 step 卡里，不再重复）。
+- **可访问性**：键盘可切 tab（←/→/Home/End）、活动脉搏可聚焦后用 ←/→ 逐分钟查看；`prefers-reduced-motion`；中 / 英双语；亮 / 暗主题自动适配（全部走 DSH 主题 token）。
+- **响应式**：1440 桌面、≤900 收窄、≤620 单栏。
+
+要求：DeepSeek Harness `0.3.0-rc.4` 或同一 `0.3.x` 系列（见 [`engines.dsh`](package.json)）。运行时不依赖任何第三方 npm 包。
+
+从发布的 tarball 安装（`dist/` 下）：
+
+```sh
+# 先解包到任意目录（文件夹里是 package/）
+tar -xzf dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.3.0.tgz -C C:\\dsh-plugins
+# 打开 DSH → 侧栏「插件」→「添加插件」→「安装第三方插件」→ 填入解压后的目录路径
+# 或在 DSH 完全退出后，用 CLI 直接安装 tarball：
+dsh plugin --profile desktop add C:\\path\\to\\dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.3.0.tgz
+```
+
+安装后侧栏出现「运行台」入口（zh）/「Run desk」（en）。图标是统一的「屏中脉」：圆角屏框 + 屏中脉搏线。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
+
+## 兼容性与版本
+
+| 项目 | 值 |
+|---|---|
+| 当前版本 | `2.3.0`（[CHANGELOG](CHANGELOG.md)） |
+| DSH | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下 |
+| 平台 | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测 |
+| 依赖 | 运行时 0 第三方依赖；构建 / 测试仅用 Node.js 内置模块（≥ 20） |
+| 语言 | 简体中文、English |
+
+> DSH 不满足 `engines.dsh` 时会以 `incompatible-version` 拒绝加载，不会静默出空页。请不要用 `allow-version` 越过兼容护栏；请等插件适配新 DSH 版本。
+
+## 数据、隐私与限制
+
+- **只读**：Host 只注册一条需要 DSH 登录态的 `GET /api/dsh-view-overview/snapshot` 路由（`cache-control: no-store`），只调用读 API；不写会话、不停任务、不改 profile 设置。
+- **会显示什么**：会话标题、用户输入 / 助手文本 / 工具参数的前 160–220 字摘要、cwd 绝对路径、模型、Token 与耗时。任何能访问该 DSH 的已认证用户都能看到**所有** live 会话（DSH 本身按单用户主机设计，没有按会话的 ACL）。在共享 / 远程部署前请先了解这一点。
+- **数据边界**：只覆盖当前 DSH 进程内存中已加载的 live 会话，重启即清空；未加载的历史会话不出现。**不含**自动化任务（schedule）、MCP 连接、插件健康（plugin inventory）与系统资源/成本；v2.2 的快照已 append 只读的 `automation` / `plugins` / `mcp` 三个顶层域（除 service 与列表外不取 prompt / lastError，缺 service 时 `available:false` 且 total 0；UI 暂未展示）。过程视图基于每个会话最近 1600 条事件，最多显示最近 4 轮 / 40 步（界面会标注截断）；每一轮默认只展开最近 8 步，可点「显示更早步骤」继续加载。
+- **无遥测**：插件不向外发送任何数据，也不发起任何外部网络请求。
+- 口径细节见 [docs/DETAIL.md](docs/DETAIL.md)；Host 数据契约见工作区 `data-contract.md`。
+
+## 开发
+
+```sh
+cd build
+npm run build      # node scripts/build-client.mjs —— 由 src/*.js（13 个片段）生成 client.js
+npm run check      # node --check index.js/client.js/scripts + 校验 client.js 与 src 一致
+npm test           # node --test test/ —— Host 边界 / 真实日志回归 + 客户端静态断言
+npm run verify     # 元数据 / 导出 / locale / icon / 文档完整性检查
+npm run pack:dist  # npm pack --pack-destination ../dist
+npm run manifest   # 为 ../dist 的 tarball 写 release-manifest.json（不在包内）
+```
+
+- `index.js` —— Host 半部分（ES module）：只读路由 + 事件日志 → 快照推导。
+- `src/*.js` —— Client 半部分源码（纯 `React.createElement` + 内联 CSS + 手写 SVG）；**不要直接改 `client.js`**，改 `src/` 后跑 `npm run build`。
+- `test/` —— `node:test` 测试，随包发布：**49 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言 + `host-helpers.mjs` 共用夹具），`npm test` 全绿。
+- `docs/` —— [`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）。
+- `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`。
+
+## 许可
+
+[MIT](LICENSE) © 2026 运行台 contributors。

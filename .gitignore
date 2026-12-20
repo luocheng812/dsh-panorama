@@ -1,0 +1,15 @@
+# dependencies and local tooling
+node_modules/
+
+# packed release artifacts (produced by `npm pack --pack-destination ../dist`)
+*.tgz
+
+# local scratch
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# generated preview / verification output kept outside the package
+preview-out/
+coverage/

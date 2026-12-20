@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Run desk",
+    "description": "A read-only, cross-session control room for DeepSeek Harness: who is running, who is waiting for you, and where things are stuck. Above the fold: a Now strip (needs you → active sessions → 30-minute steps → tokens), an activity pulse, and session cards grouped by workspace (stage, this-turn time/steps/tools/tokens, context pressure, pending items). Token mix, fleet tree, context ranking, background jobs and recent activity fold into a details section at the page foot. Open Process for one session's recent turns and step timeline. Read-only; covers only live sessions loaded by the current DSH process — not automation, MCP, plugin health or system resources (the snapshot appends read-only automation / plugins / mcp domains with available:false when a service is absent).",
+    "detail": "docs/DETAIL.md"
+  }
+}

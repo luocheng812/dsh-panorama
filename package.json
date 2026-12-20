@@ -1,0 +1,68 @@
+{
+  "name": "@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d",
+  "version": "2.3.0",
+  "description": "运行台（Run desk）：只读的跨会话实时值班台。此刻谁在跑、谁在等你、卡在哪一步 — 此刻条、活动脉搏、会话卡与过程时间线。只覆盖当前进程 live 会话；不含自动化任务、MCP、插件健康与系统资源（快照附只读 automation/plugins/mcp 三域，缺 service 时 available:false）。",
+  "license": "MIT",
+  "author": "Run desk contributors",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "run-desk",
+    "overview",
+    "dashboard",
+    "monitoring",
+    "activity",
+    "observability"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "src",
+    "scripts",
+    "locale/*.json",
+    "docs",
+    "test",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "check": "node scripts/check-syntax.mjs",
+    "verify": "node scripts/verify-package.mjs",
+    "manifest": "node scripts/release-manifest.mjs",
+    "test": "node --test test/",
+    "pack:dist": "npm pack --pack-destination ../dist",
+    "prepublishOnly": "npm run check && npm test && npm run verify"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

@@ -1,0 +1,129 @@
+# Changelog
+
+All notable changes to **运行台** (`@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d`).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+- 暂无。
+
+## [2.3.0] — 2026-12-20
+
+发布就绪（Sprint 3）：清完 v2.2 遗留，精修图标，并按 DSH 插件规范补齐工程化与可上架材料。
+
+### Added
+
+- **覆盖边界卡（页尾折叠）**：快照里的只读 automation / plugins / mcp 三域现在有 UI（计数与 failed 名单）；缺 service 显示 available:false 并注明不等于 0。
+- **上下文预警**：任何顶层会话 ctx ≥85% 时「此刻」条多出 amber「上下文紧张 N」段（最高值 + 标题），点击筛到这些会话；新增「上下文紧张」筛选 chip。
+- **待你处理可点**：pending>0 时「此刻」条首段变成按钮，点击筛到等待处理（含真正阻塞的审批/提问）。
+- **多模型**：≥2 种模型时 toolbar 显示「模型 · N 种」，每张会话卡回带自己的 model chip；单模型仍是 toolbar 一行。
+- 过程视图右栏删掉与中间 step 重复的「最近活动」；新增静态回归测试（50→53 条）。
+- 工程化：build/ 初始化 git 仓库、.github/workflows/ci.yml、CONTRIBUTING.md、SECURITY.md；package engines.node >=20、prepublishOnly。
+
+### Changed
+
+- 图标精修 v3：「屏中脉」更干净的屏框与脉搏线（36×36 stroke 2.3/2.6，侧栏同骨 currentColor）；见 sprint/s3-icon/ICON-V3.md。
+- 移除已退场的死代码：Ribbon、KpiCard、Sparkline、SplitBar（client.js 264→257 KB）。
+- 覆盖边界文案统一：页头副标题 + 折叠区覆盖边界卡。
+
+### Fixed
+
+- 过程视图右侧「最近活动」5 条里 3 条与 step 文本逐字重复（P0-7 遗留）。
+- 多模型时 toolbar 只显示「当前模型」的误导；现在明确显示模型种数。
+- 上下文水位高（≥85%）只在卡内小 chip，现在「此刻」条有可见预警入口。
+
+## [2.2.0] — 2026-12-20
+
+品牌、信息架构与状态覆盖：由品牌 / IA / 覆盖审计三位专家梳理后落地（研究报告见工作区 sprint/s2-brand、sprint/s2-ia、sprint/s2-coverage）。
+
+### Changed
+
+- **产品改名「运行台 / Run desk」**：侧栏入口、页头、i18n、locale、包描述、文档统一；移除设计代号 “Pulse & Trace”（只保留在历史 CHANGELOG）。
+- **统一图标「屏中脉」**：icon.svg（36×36，圆角屏框 + 屏中脉搏线，渐变 #4A86F0→#3466DE）与侧栏 EntryIcon（24×24 currentColor，2/3 同骨）是同一个符号；对比度亮/暗底 ≥3:1。替换此前「详情一折线 / 侧栏六方块」两套不一致的图标。
+- **总览信息架构收敛（1440×900 一屏）**：4 张 KPI 卡 → 1 条 68px「此刻」条（待你处理 → 活跃会话 → 近 30 分钟步数 → Token）；活动脉搏 177→111px；右栏撤出总览，Token 构成/耗时/编队/上下文水位/后台任务/最近活动移入页尾折叠 details；会话卡 195–259→92–143px（去模型 chip、去流程带、去重复时钟），首屏完整可见卡 1→5（1440×900；sprint/s2-ia/check-ia-after.json 21/21 通过）；整页滚动高 2551→1437。
+- 顶栏与筛选：运行中 7 / 后台 1 / 全部 8 口径修正（此前「运行中 8」把后台算进来）；顶部只显示一次「当前模型」；去掉重复的 feed 计数、toolbar 汇总、空闲 toggle、等待 0 chip；标题/链接按钮点击区 ≥24px。
+- **副标题如实写覆盖边界**：只覆盖当前进程的 live 会话；不含自动化任务、MCP、插件健康、系统资源。
+
+### Added
+
+- **Host 新增 3 个只读覆盖域（append-only 顶层键，缺 service 时 available:false，不混同于 0）**：
+  - automation：ctx.get('schedule').catalog() — total / active / paused / ended / nextRunAt / executionActive / items≤12（不含 prompt）。
+  - plugins：ctx.get('pluginInventory').list() — total / enabled / disabled / failed / diagnostics≤10。
+  - mcp：ctx.get('mcpManager').list() — connected / connecting / reconnecting / waiting-* / failed / tools / items≤10（不返回 lastError）。
+- README / DETAIL 更新覆盖范围与 v2.2 IA 说明；version 2.2.0；新增 docs 更新、验证与截图证据。
+
+### Known limits
+
+- 新域仅在真实 DSH 运行中的 Host 可用；本地离线 validate 的 mock ctx 没有这三个 service，因此那里是 available:false（需重启 DSH 生效）。
+- 仍未覆盖：系统资源、成本金额、provider 健康、历史/归档会话、PTC 子调用 UI。
+
+## [2.1.0] — 2026-12-20
+
+首个**打包发布**的版本：v2「Run desk」重设计（作为 2.0.0 基线）+ Sprint 1 的数据可信度修复、交互与可访问性修复、产品化外壳。
+
+### Added
+
+- **产品化外壳**：`README.md`、`CHANGELOG.md`、`LICENSE`（MIT）、`docs/INSTALL.md`（安装 / 升级 / 停用 / 卸载 / 回滚）、新 icon（Run desk 折线 + 圆点，36×36，替代 v1 图标）；locale `zh`/`en` 的 `meta.description` 改为 v2 能力说明。
+- `package.json`：`version` 2.1.0、`license`、`author`、`keywords`、`engines.dsh: ^0.3.0-rc.4`、`exports[./package.json]`、`scripts`（build / check / verify / test / pack:dist）；`files` 现在包含 `test/`、`scripts/`、`src/`、`README.md`、`CHANGELOG.md`、`LICENSE`、`docs/`。
+- 可复现构建与校验：`scripts/build-client.mjs`（由 `src/*.js` 生成 `client.js`）、`scripts/check-syntax.mjs`、`scripts/verify-package.mjs`；`test/` 内的 `node:test` 回归测试随包发布。
+- `.gitignore`；`src/` 13 个客户端源码片段（`client.js` 是生成物）。
+- 文档：`docs/DETAIL.md` 增加 KPI 口径表、键盘操作、隐私与安全、数据限制；新增 `docs/INSTALL.md`。
+
+### Fixed — 数据可信度（Host）
+
+- **幽灵轮次 / 假耗时**：compaction / surface 重写事件（`surfaceOp.op === 'replace'`）不再当作普通时间线事件回灌；`tool/result` 的 replace 副本只补充已有调用的结果，绝不新建 turn / step / tool；重复 tool call 同 id 不重复计数，首个 result 决定结束时间。
+- **近 30 分钟 KPI 与脉搏口径统一**：`stats.steps30m / toolCalls30m / toolErrors30m / tokens30 / tokens30m` 直接来自活动脉搏同一组 30 个桶；前端 KPI 读活动桶（`activity.totalSteps` 等），不再读「保留过程（最近 4 轮 / 40 步）」的 `stats.steps`。旧 Host 仍按 legacy 字段回退。
+- **全局 activity 的毫秒不再跨会话相加**：按全局 30 分钟窗口把各会话的模型 / 工具 / 等待区间做**并集**再分桶，每分钟桶内 `modelMs + toolMs + waitingMs ≤ 60000`；桶内 `steps`/`tools`/`tokens` 仍为计数合计。
+- **今日 Token 不再只算 1600 条窗口**：`tokensToday` 统计本地零点起的全部 `assistant/message` usage；窗口之前的部分用二分查找定位当天起点后只读这一段缺失前缀（replace 副本不计）。
+- 读取窗口改为半开区间 `[seq-1600, seq)`，正好 1600 个事件（此前多为 1601 个）。
+- 用户预览、最近活动、今日 Token 等不再采用 replace 副本的旧 turn / step 文本。
+- `model.contextWindow` 缺失时回退 `sessionProjections.contextPressure.contextWindow` / 分析得到的上下文窗口，减少 9/14 为 null 的情况。
+- 单个会话的 projection 解析异常不再拖垮整份快照（降级为该会话空过程）。
+- `extract` 的 `ctx.get` 兜底与坏数据降级保持；活动桶右边界取整口径与 `data-contract.md` 对齐。
+
+### Fixed — 交互与可访问性（Client）
+
+- **ActivityPulse hover 闭包**：每一根的 mouseenter/mousemove/mouseleave 用当根索引；悬停稳定显示对应分钟明细（此前因 `for (var k…)` 闭包总指向最后一桶）。
+- **活动脉搏键盘可达**：图表可聚焦（`role=img`、`tabIndex=0`），聚焦即显示明细；←/→ 逐分钟、Home/End 跳首尾、Esc 清除；提示条 `aria-live=polite`。
+- **tab 键盘焦点**：←/→/Home/End 切换视图时直接把焦点移到目标 tab（修复焦点留在 `tabIndex=-1` 的旧 tab 上导致键盘丢焦）；`aria-selected` / `aria-controls` / `tabIndex` 正确。
+- **620px 窄屏**：`dshov-turn-user` 不再 nowrap 撑破（≤620 改为 2 行折行）；≤900 过程视图改为单列，**主内容在前、会话列表在下**（不再让左列表挡住主栏）；≤620 收紧留白、隐藏工作区路径与冗余标签；≤1200 时总览右栏改为按宽度的自适应多列。
+- **过程长卷**：每轮默认只展开最后 **8** 步（`DEFAULT_VISIBLE_STEPS`），可「显示更早步骤（+N 步）」分页加载、「收起更早步骤」；最多仍为最近 4 轮 / 40 步；工具栏与轮次头会标注「默认显示最近 N 步」和截断。
+- **屏幕阅读器**：每秒更新的相对时间不再放进 `aria-live`；改为只在刷新完成 / 新错误时播报的 `role=status` 隐藏文本。
+- **细节**：步骤卡 chevron 按钮命中区扩大到 ≥32px；过程带以「步」为单位聚簇并按相同类型合并相邻段（如 run_code ×8、思考 ×4），段数超限时把更早的段折叠为开头的 `+N 步`（不再出现不可读的裸 `+67`）；过程带点击带上 turn + step 锚点；硬编码的总耗时 / 流式时间 / 推理强度等标签本地化；后台任务元信息改为可读文字而非「图标 + 数字」。
+- **空快照的过程视图**：无任何会话时显示「当前还没有会话」，不再误报「会话已不在当前列表中」。
+- **带宽/长卷细节**：过程带折叠段的 `+N` 改为 `+N 步` 的可读提示（`band.older` / `band.olderTitle`），悬停说明更明确。
+- 新增文案与提示：`process.showEarlier` / `showEarlierAria` / `collapseEarlier`、`process.stepWindowHint`、`activity.kbHint`、`state.refreshed` 等，中英同步。
+
+### Changed
+
+- **工作区验证工具（不随包发布）**：`preview/validate-host.mjs` 默认不再改写 `preview/snapshot.json`（改为写 `validate-host-result.json` 报告），并在 problems > 0 时以非零退出码结束；`data-contract.md` 补充 `stats.steps30m / toolCalls30m / toolErrors30m / tokens30 / tokens30m`、activity 的 `totalSteps / totalTools / totalErrors / totalTokens`、`tokensToday` 全量口径、replace 语义、全局并集与半开读取窗口。
+- **版本语义**：v1.0.0（旧版）→ 2.0.0（v2 Run desk 重设计，作为本 CHANGELOG 的基线记录）→ 2.1.0（本次修复 + 外壳 + 首次打包）。v2.0.0 起与 v1 的数据契约保持向后兼容（只增字段）。
+- 新 icon；`locale/zh.json` 标题不变「运行台」，`en` 为「DSH activity overview」；meta.description 改为 v2 文案。
+- 包名**保持不变**（`@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d`）以兼容已装 profile 的 bundle 选择与 `cordis.patch.yml`；未改 `cordis.patch.yml`。
+
+### Known limitations
+
+- 只读、只覆盖当前 DSH 进程内存中已加载的会话；重启即清空，未加载的历史会话不出现。
+- 过程视图每个会话读取最近 1600 条事件、最多 4 轮 / 40 步；`tool.children[]` 嵌套子调用暂不展示。
+- 无服务端缓存 / ETag / 增量，每次请求全量重算；100+ live 会话时 payload 与计算开销会上升。
+- 仅 zh/en 两个语言；仅 Windows 实测；未发布 npm registry（以 tarball 分发）。
+
+## [2.0.0] — 2026-12-20
+
+v2「**Run desk**」重设计基线（先于发布物完成；未单独打包发布）。
+
+### Added
+
+- **总览**：4 张带 sparkline / 占比条的 KPI；全宽 30 分钟「活动脉搏」堆叠柱图（模型步 / 工具调用 / 失败点）；按工作区的会话卡与 26px 过程带；空闲会话折叠；右栏 Token 构成环图、耗时构成条（模型 / 工具 / 等待 / 其他）、智能体编队树、上下文水位排行、后台任务、最近活动时间线。
+- **过程视图**：三栏 master-detail——会话列表；最近轮次（最多 4 轮）与步骤时间线（模型卡：输入 / 缓存读 / 输出 / 首 token / 耗时；工具卡：名称 / 参数摘要 / 耗时 / 失败 / 可展开）；右侧本会话统计、Token、上下文、子智能体、后台任务、最近事件。
+- **Host 数据层**：按轮 / 步骤精确推导 `modelMs` / `toolMs` / `waitingMs` / `otherMs`（互斥闭合）、`ttftMs`、`tokensToday`、`processSummary`、`activity` 30 桶（含每分钟工具 calls 汇总）与全局 `stats.activity`；v1 字段全部保留。
+- 主题化配色（只用 `--dsw-alias-*` token + fallback，亮 / 暗自动适配）；中英双语；`prefers-reduced-motion`；过程带点击直达过程视图；会话卡点击打开原会话。
+
+### Changed
+
+- 整体重写浏览器端：`src/*.js` 13 个源码片段拼接为单文件 `client.js`（纯 `React.createElement` + 内联 CSS + 手写 SVG，零第三方图表库）。
+- 告警、加载骨架、错误重试、stale 横幅、空态等状态文案与样式统一。
+
+## [1.0.0] — 2026-12-20
+
+初始内部版本：只读跨会话总览（会话 / 子智能体 / 后台任务 / 待处理 / 最近活动时间线），本机 `link:` 安装，未打包。

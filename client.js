@@ -1,0 +1,4387 @@
+﻿/**
+ * 运行台 — browser half (v2.2 · Run desk).
+ *
+ * Adds one sidebar entry and one keyed main page. The page is a read-only
+ * view over DSH's own live state; data comes from this package's Host route
+ * (GET /api/dsh-view-overview/snapshot). Clicking a session navigates through
+ * the host's normal session-opening service.
+ *
+ * Two in-page views: 总览 (overview) and 过程 (per-session process timeline).
+ * Plain browser JavaScript delivered through the DSH client ModuleLoader: no
+ * build step and no runtime imports beyond react.
+ */
+(function () {
+  'use strict'
+
+  // Set by the ModuleLoader factory below (require('react') is available
+  // there). Rendering only happens after apply(), so these are always ready.
+  var React = null
+  var h = null
+
+  var PACKAGE = '@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d'
+  var PANEL_ID = 'dsh-view-overview'
+  var NS = 'dshViewOverview'
+  var SNAPSHOT_URL = 'api/dsh-view-overview/snapshot'
+  var DEFAULT_REFRESH_MS = 10000
+  var REFRESH_OPTIONS = [0, 5000, 10000, 30000]
+  var TIMELINE_PAGE = 8
+  var TIMELINE_STEP = 16
+  var MAX_TURNS = 8
+  var MAX_STEPS = 40
+  var RIBBON_MAX = 8
+  var DEFAULT_VISIBLE_STEPS = 8
+  var EARLIER_STEP_PAGE = 8
+
+  var zh = {
+    'entry.label': '运行台',
+    'view.overview': '总览',
+    'view.process': '过程',
+    'view.tablist': '运行台视图',
+    'toolbar.model': '当前模型 · {model}',
+    'toolbar.modelTitle': '所有会话当前使用 {model}',
+    'page.eyebrow': 'DSH · RUN DESK',
+    'page.title': '运行台',
+    'page.subtitle': '此刻谁在跑、谁在等你、卡在哪一步。只覆盖当前进程的 live 会话；不含自动化任务、MCP、插件健康与系统资源。',
+    'header.autoRefresh': '自动刷新',
+    'header.off': '关闭',
+    'header.seconds': '{n} 秒',
+    'header.refreshNow': '立即刷新',
+    'header.refreshing': '刷新中…',
+    'header.updatedAt': '更新于 {time}',
+    'header.justNow': '刚刚更新',
+    'header.secondsAgo': '{n} 秒前更新',
+    'header.minutesAgo': '{n} 分钟前更新',
+    'header.stale': '上次刷新失败，显示 {time} 的快照',
+    'header.staleUnknown': '上次刷新失败，显示此前读取的快照',
+    'summary.runningSessions': '活跃会话',
+    'summary.runningHint': '运行 {running} · 等待 {waiting}',
+    'summary.runningHintBackground': '运行 {running} · 等待 {waiting} · 后台 {background}',
+    'summary.subagents': '子智能体',
+    'summary.subagentsActive': '活跃 {n} 个',
+    'summary.subagentsIdle': '当前没有活跃的子智能体',
+    'summary.subagentsTotal': '共 {total} 个，其中活跃 {n} 个',
+    'summary.jobs': '后台任务',
+    'summary.jobsHint': '运行中 {running} · 停止中 {stopping}',
+    'summary.jobsNone': '当前没有后台任务',
+    'summary.pending': '待处理',
+    'summary.pendingHint': '审批 {approvals} · 提问 {questions}',
+    'summary.pendingNone': '没有待你处理的事项',
+    'summary.idleNote': '另有 {n} 个空闲会话未列出。',
+    'kpi.active': '活跃会话',
+    'kpi.activeHint': '运行 {running} · 等待 {waiting} · 后台 {background}',
+    'kpi.steps30': '近 30 分钟步数',
+    'kpi.stepsHint': '工具 {tools} 次 · 失败 {errors}',
+    'kpi.stepsHintNoErr': '工具 {tools} 次 · 无失败',
+    'kpi.tokens30': '近 30 分钟 Token',
+    'kpi.tokensToday': '今日 Token',
+    'kpi.tokensHint': '输入 {input} · 输出 {output} · 缓存命中 {pct}%',
+    'kpi.tokensHintSteps': '共 {n} 次模型步',
+    'kpi.tokensHintTotal': '窗口内合计 {n} tokens',
+    'kpi.pending': '待你处理',
+    'kpi.pendingNone': '没有待你处理的事项',
+    'kpi.nowAria': '此刻状态',
+    'now.sessionsUnit': '个会话',
+    'details.summary': '用量、编队与最近活动（{n}）',
+    'details.hint': '点开查看 Token 构成、耗时、智能体编队、上下文水位与最近 80 条活动。',
+    'kpi.pendingHint': '审批 {approvals} · 提问 {questions}',
+    'kpi.pendingGo': '待你处理 {n} 项 — 点此查看',
+    'kpi.contextTight': '上下文紧张 {n}',
+    'kpi.contextTightHint': '有会话上下文水位 ≥85%，点此只看它们',
+    'kpi.contextPeak': '最高',
+    'feed.filter.tight': '上下文紧张',
+    'toolbar.models': '模型 · {n} 种',
+    'toolbar.modelsTitle': '当前有 {n} 种模型在跑；每张会话卡标出各自模型',
+    'session.modelLabel': '模型 {model}',
+    'coverage.title': '覆盖边界',
+    'coverage.sub': '快照中的只读域',
+    'coverage.unavailable': '未接入（available:false）',
+    'coverage.autoValue': 'active {active} / total {total} · paused {paused}',
+    'coverage.pluginsValue': 'enabled {enabled} / total {total} · failed {failed}',
+    'coverage.mcpValue': 'connected {connected} / total {total} · tools {tools}',
+    'coverage.automation': '自动化任务',
+    'coverage.plugins': '插件健康',
+    'coverage.mcp': 'MCP 连接',
+    'coverage.hint': '这三域只在快照中（重启 DSH 后由 Host 返回）；缺 service 时 available:false，不等于 0。',
+    'activity.title': '活动脉搏',
+    'activity.subtitle': '最近 30 分钟 · 每分钟',
+    'activity.legend.model': '模型步',
+    'activity.legend.tools': '工具调用',
+    'activity.legend.errors': '失败',
+    'activity.empty': '最近 30 分钟没有新的步骤',
+    'activity.aria': '最近 30 分钟活动：共 {steps} 步、{tools} 次工具调用、{errors} 次失败',
+    'activity.ariaPeak': '最近 30 分钟活动：共 {steps} 步、{tools} 次工具调用、{errors} 次失败，峰值在 {time}',
+    'activity.tooltipTime': '{from} – {to}',
+    'activity.tooltipSteps': '模型步 {n}',
+    'activity.tooltipTools': '工具调用 {n}',
+    'activity.tooltipErrors': '失败 {n}',
+    'activity.tooltipTokens': 'Token {n}',
+    'activity.now': '现在',
+    'activity.kbHint': '聚焦后可用左右方向键逐分钟查看明细',
+    'activity.minutesAgo': '{n} 分钟前',
+    'activity.total': '合计 {steps} 步 · {tools} 工具 · {errors} 失败',
+    'activity.calls': '调用',
+    'workspaces.count': '{n} 个会话',
+    'workspaces.waiting': '{n} 项等待处理',
+    'workspaces.unnamed': '未归入工作区',
+    'workspaces.untitled': '未命名工作区',
+    'feed.title': '正在发生',
+    'feed.filter.all': '全部',
+    'feed.filter.running': '运行中',
+    'feed.filter.background': '后台',
+    'feed.filter.waiting': '等待处理',
+    'feed.filter.idle': '空闲',
+    'feed.empty.title': '现在没有正在运行的会话',
+    'feed.empty.body': '开始一段对话或派生子智能体后，这里会显示它正在做什么、做到哪一步。',
+    'feed.emptyFilter': '这个筛选下没有会话。',
+    'feed.idleMore': '还有 {n} 个空闲会话',
+    'feed.idleHide': '收起空闲会话',
+    'band.aria': '查看 {title} 的过程：第 {turn} 轮，{steps} 步，{tools} 次工具',
+    'band.thinking': '思考',
+    'band.toolsN': '{tool} ×{n}',
+    'band.thinkingN': '思考 ×{n}',
+    'band.waitingN': '等待 ×{n}',
+    'band.tooltipAgg': '步骤 {from}–{to} · {label} · 共 {time}',
+    'band.tooltipAggError': '步骤 {from}–{to} · {label} · 共 {time} · 失败',
+    'band.older': '{n} 步之前',
+    'band.olderTitle': '更早 {n} 步被折叠',
+    'band.tooltipModel': '步骤 {n} · 模型思考 · {time}',
+    'band.tooltipTool': '步骤 {n} · {tool} · {time}',
+    'band.tooltipToolError': '步骤 {n} · {tool} · {time} · 失败',
+    'band.tooltipStep': '步骤 {n} · {tool} · 共 {time}',
+    'band.tooltipStepError': '步骤 {n} · {tool} · 共 {time} · 失败',
+    'band.running': '进行中',
+    'empty.title': '当前没有活跃的会话',
+    'empty.body': '开始一段对话或派生子智能体后，它们会按工作区出现在这里。',
+    'timeline.title': '最近活动',
+    'timeline.subtitle': '来自各会话的最新进展',
+    'timeline.empty': '还没有可显示的活动。开始对话后，这里会出现最新进展。',
+    'timeline.more': '显示更多（还有 {n} 条）',
+    'timeline.less': '收起',
+    'timeline.open': '打开会话',
+    'jobs.title': '后台任务',
+    'jobs.unownedTitle': '未归属会话',
+    'jobs.ownerTitle': '所属会话：{title}',
+    'jobs.running': '运行中',
+    'jobs.stopping': '正在停止',
+    'jobs.completed': '已完成',
+    'jobs.killed': '已终止',
+    'jobs.failed': '失败',
+    'jobs.since': '已运行 {time}',
+    'jobs.open': '打开所属会话',
+    'stage.waitingApproval': '等待你确认 · {tool}',
+    'stage.waitingQuestion': '等待你回答',
+    'stage.waiting': '等待你处理',
+    'stage.tool': '正在执行工具',
+    'stage.model': '正在思考并生成',
+    'stage.thinking': '正在思考',
+    'stage.background': '后台任务运行中',
+    'stage.queued': '排队中',
+    'stage.idle': '空闲',
+    'status.running': '运行中',
+    'status.waiting': '等待处理',
+    'status.background': '后台运行',
+    'status.idle': '空闲',
+    'session.noTitle': '未命名会话',
+    'session.idTitle': '会话 ID：{id}',
+    'session.open': '打开会话：{title}',
+    'session.openCta': '打开会话',
+    'session.openHint': '在对话中打开',
+    'session.subagent': '子智能体',
+    'session.subagentShort': '子智能体 · {id}',
+    'session.elapsed': '已用 {time}',
+    'session.elapsedTitle': '当前活动已持续的时间',
+    'session.tokens': '{n} tokens',
+    'session.tokensTitle': '累计 Token：输入 {input} · 输出 {output} · 缓存读取 {cacheRead} · 缓存写入 {cacheWrite}',
+    'session.context': '上下文 {pct}%',
+    'session.contextTitle': '当前上下文压力：约 {pressure} / {window} tokens',
+    'session.progressTitle': '最近进展',
+    'session.pendingTitle': '待你处理',
+    'session.jobsTitle': '后台任务',
+    'session.lastActivity': '最近活动 {ago}',
+    'session.noProgress': '还没有可显示的进展',
+    'session.queued': '排队消息：{text}',
+    'session.startedAt': '{time} 开始',
+    'session.turnMeta': '本轮 {time} · {steps} 步 · {tools} 次工具 · {tokens} tokens',
+    'session.steps': '{n} 步',
+    'session.tools': '{n} 次工具',
+    'session.subagentsCount': '{total} 个子智能体 · {active} 运行中',
+    'session.viewProcess': '查看过程',
+    'session.openProcess': '查看 {title} 的过程',
+    'session.stageElapsed': '已进行 {time}',
+    'session.toolErrors': '{n} 次工具失败',
+    'session.jobRunning': '{n} 个后台任务运行中',
+    'pending.approval': '等待确认 · {tool}',
+    'pending.approvalFallback': '需要你确认的工具调用',
+    'pending.question': '等待回答 · {title}',
+    'pending.questionContinued': '已继续工作，仍可回答 · {title}',
+    'pending.questionUntitled': '需要你回答的问题',
+    'pending.act': '打开会话处理',
+    'state.waitingSince': '已等待 {time}',
+    'state.goHandle': '去处理',
+    'tokens.title': 'Token 构成',
+    'tokens.today': '今日',
+    'tokens.sessionTotal': '会话累计',
+    'tokens.todayLabel': '今日 Token',
+    'tokens.totalLabel': '会话累计',
+    'tokens.input': '输入',
+    'tokens.output': '输出',
+    'tokens.cacheRead': '缓存读取',
+    'tokens.cacheWrite': '缓存写入',
+    'tokens.empty': '还没有 Token 用量；发起一轮对话后这里会显示构成。',
+    'tokens.aria': '{label} Token 共 {total}：未缓存输入 {input}，输出 {output}，缓存读取 {cacheRead}，缓存写入 {cacheWrite}',
+    'timeMix.title': '耗时构成',
+    'timeMix.note': '模型 / 工具 / 等待 / 其他占步骤时间',
+    'timeMix.model': '模型',
+    'timeMix.tools': '工具',
+    'timeMix.waiting': '等待',
+    'timeMix.other': '其他',
+    'timeMix.total': '合计 {time}',
+    'timeMix.empty': '还没有耗时记录',
+    'timeMix.all': '合计',
+    'fleet.title': '智能体编队',
+    'fleet.count': '{total} 个子智能体 · {active} 运行中',
+    'fleet.empty': '没有子智能体在工作。派生子代理后，这里会显示它们的编队。',
+    'fleet.more': '另有 {n} 个未显示',
+    'context.title': '上下文水位',
+    'context.tight': '上下文紧张',
+    'context.aria': '上下文约 {pressure} / {window} tokens（{pct}%）',
+    'context.subtitle': '按占用从高到低',
+    'process.sessions': '会话',
+    'process.open': '打开会话',
+    'process.turnN': '第 {n} 轮',
+    'process.turnDone': '已完成',
+    'process.turnRunning': '运行中',
+    'process.turnOpen': '未收尾',
+    'process.turnError': '有错误',
+    'process.turnMeta': '{steps} 步 · {tools} 次工具 · {tokens} tokens',
+    'process.rollup': '前 {n} 轮已折叠 · 展开查看',
+    'process.olderOnly': '还有 {n} 轮未显示（仅最近窗口）',
+    'process.stepN': '步骤 {n}',
+    'process.modelRole': '模型',
+    'process.modelName': '思考与生成',
+    'process.modelNameRunning': '思考与生成中…',
+    'process.modelDone': '完成',
+    'process.noUsage': '这一步没有模型用量记录',
+    'process.toolRole': '工具',
+    'process.toolError': '失败',
+    'process.toolRunning': '运行中 · {time}',
+    'process.toolDone': '完成',
+    'process.toolSummaryEmpty': '没有参数摘要',
+    'process.tokensIn': '输入 {n}',
+    'process.cacheReadPct': '缓存读取 {n}（{pct}%）',
+    'process.out': '输出 {n}',
+    'process.cacheWrite': '缓存写入 {n}',
+    'process.ttft': '首 token {time}',
+    'process.modelTime': '模型 {time}',
+    'process.toolTime': '工具 {time}',
+    'process.waitingTime': '等待 {time}',
+    'process.empty.title': '这个会话还没有可展示的过程',
+    'process.empty.body': '开始一轮对话或等待事件到达后，这里会出现 思考 → 工具 → 结果 的时间线。',
+    'process.empty.legacy': '状态来自旧版数据：暂时只能显示最近进展。',
+    'process.truncated': '仅展示最近 {n} 步（事件窗口截断）',
+    'process.missing.title': '这个会话已不在当前列表中',
+    'process.missing.body': '它可能已被归档或删除。',
+    'process.backOverview': '回到总览',
+    'process.stats.title': '本会话',
+    'process.stats.turns': '轮次',
+    'process.stats.steps': '步骤',
+    'process.stats.tools': '工具调用',
+    'process.stats.failed': '失败',
+    'process.stats.model': '模型耗时',
+    'process.stats.tool': '工具耗时',
+    'process.recent': '最近事件',
+    'process.subagents': '子智能体',
+    'process.turnEnd': '本轮结束 · {time} · {tokens} tokens',
+    'process.ongoing': '仍在进行…',
+    'process.turnUser': '用户',
+    'process.stepDuration': '步骤耗时',
+    'process.callId': '调用 ID',
+    'process.startEnd': '起止时间',
+    'process.fullSummary': '参数摘要',
+    'process.modelLabel': '模型',
+    'process.inProgress': '进行中',
+    'process.turnFallbackUser': '（没有用户输入预览）',
+    'process.moreSteps': '仅显示最后 {n} 步（这一轮共 {total} 步）',
+    'process.showEarlier': '显示更早步骤（+{n} 步，当前从 S{from} 起）',
+    'process.showEarlierAria': '显示更早步骤：当前从 S{from} 到 S{to}',
+    'process.collapseEarlier': '收起更早步骤，仅看最后 {n} 步',
+    'process.noSessions.title': '当前还没有会话',
+    'process.noSessions.body': '开始一段对话后，过程视图会显示每个轮次与步骤的时间线。',
+    'process.stepWindowHint': '默认显示最近 {n} 步',
+    'process.reasoningEffort': '推理强度：{level}',
+    'process.streamSpan': '流式时间',
+    'tokens.totalValue': '合计',
+    'session.processing': '过程数据生成中…',
+    'session.jobsCount': '{n} 个后台任务',
+    'state.refreshed': '已刷新 · {time}',
+    'process.stepWait': '等待 {time}',
+    'kind.user': '用户消息',
+    'kind.assistant': '助手回复',
+    'kind.tool-call': '工具调用',
+    'kind.tool-error': '工具失败',
+    'kind.approval': '等待审批',
+    'kind.title': '标题更新',
+    'kind.job': '后台任务开始',
+    'kind.job-end': '后台任务结束',
+    'kind.turn': '轮次',
+    'kind.event': '进展',
+    'duration.hm': '{h} 小时 {m} 分',
+    'duration.ms': '{m} 分 {s} 秒',
+    'duration.hs': '{h} 小时 {s} 秒',
+    'duration.h': '{h} 小时',
+    'duration.m': '{m} 分',
+    'duration.s': '{s} 秒',
+    'time.justNow': '刚刚',
+    'time.secondsAgo': '{n} 秒前',
+    'time.minutesAgo': '{n} 分钟前',
+    'time.hoursAgo': '{n} 小时前',
+    'time.daysAgo': '{n} 天前',
+    'error.title': '无法读取运行状态',
+    'error.http': '请求失败（HTTP {status}）',
+    'error.invalid': 'DSH 返回的数据格式不正确。',
+    'error.network': '无法连接到本机 DSH，请确认 DSH 仍在运行。',
+    'error.unknown': '读取运行状态时出现了未知错误。',
+    'error.retry': '重试',
+    'loading': '正在读取 DSH 的实时状态…',
+    'state.loading': '正在读取 DSH 的实时状态…',
+    'state.stale': '上次刷新失败，显示 {time} 的快照',
+    'state.staleUnknown': '上次刷新失败，显示此前读取的快照',
+    'state.retry': '重试',
+    'state.activeSummary': '{n} 活跃会话',
+    'state.subagentSummary': '{n} 子智能体',
+    'state.pendingSummary': '{n} 待处理',
+    'footer.auto': '只读数据，由本机 DSH 实时提供；每 {seconds} 秒自动刷新。',
+    'footer.manual': '只读数据，由本机 DSH 实时提供；当前为手动刷新。',
+    'footer.interval': '当前设置：{label}',
+    'footer.staleHint': '下方是上次成功读取的快照；可点击“立即刷新”重试。',
+  }
+
+  var en = {
+    'entry.label': 'Run desk',
+    'view.overview': 'Overview',
+    'view.process': 'Process',
+    'view.tablist': 'Run desk views',
+    'toolbar.model': 'Model · {model}',
+    'toolbar.modelTitle': 'All sessions use {model}',
+    'page.eyebrow': 'DSH · RUN DESK',
+    'page.title': 'Run desk',
+    'page.subtitle': 'Who is running, who is waiting, where it is stuck — live sessions in this process only (no automations, MCP, plugin health or system resources).',
+    'header.autoRefresh': 'Auto refresh',
+    'header.off': 'Off',
+    'header.seconds': '{n}s',
+    'header.refreshNow': 'Refresh now',
+    'header.refreshing': 'Refreshing…',
+    'header.updatedAt': 'Updated {time}',
+    'header.justNow': 'Updated just now',
+    'header.secondsAgo': 'Updated {n}s ago',
+    'header.minutesAgo': 'Updated {n}m ago',
+    'header.stale': 'Last refresh failed — showing the {time} snapshot',
+    'header.staleUnknown': 'Last refresh failed — showing the last good snapshot',
+    'summary.runningSessions': 'Active sessions',
+    'summary.runningHint': '{running} running · {waiting} waiting',
+    'summary.runningHintBackground': '{running} running · {waiting} waiting · {background} in background',
+    'summary.subagents': 'Subagents',
+    'summary.subagentsActive': '{n} active',
+    'summary.subagentsIdle': 'No active subagents',
+    'summary.subagentsTotal': '{total} total, {n} active',
+    'summary.jobs': 'Background jobs',
+    'summary.jobsHint': '{running} running · {stopping} stopping',
+    'summary.jobsNone': 'No background jobs right now',
+    'summary.pending': 'Waiting on you',
+    'summary.pendingHint': '{approvals} approvals · {questions} questions',
+    'summary.pendingNone': 'Nothing needs your attention',
+    'summary.idleNote': '{n} idle sessions are not shown.',
+    'kpi.active': 'Active sessions',
+    'kpi.activeHint': 'Running {running} · waiting {waiting} · background {background}',
+    'kpi.steps30': 'Steps · last 30 min',
+    'kpi.stepsHint': 'Tools {tools} · errors {errors}',
+    'kpi.stepsHintNoErr': 'Tools {tools} · no errors',
+    'kpi.tokens30': 'Tokens · last 30 min',
+    'kpi.tokensToday': "Today's tokens",
+    'kpi.tokensHint': 'In {input} · out {output} · cache hit {pct}%',
+    'kpi.tokensHintSteps': '{n} model steps',
+    'kpi.tokensHintTotal': '{n} tokens in this window',
+    'kpi.pending': 'Waiting on you',
+    'kpi.pendingNone': 'Nothing needs your attention',
+    'kpi.nowAria': 'Right now',
+    'now.sessionsUnit': 'sessions',
+    'details.summary': 'Usage, fleet & recent activity ({n})',
+    'details.hint': 'Open for token mix, time composition, agent fleet, context pressure and the last 80 events.',
+    'kpi.pendingHint': 'Approvals {approvals} · questions {questions}',
+    'kpi.pendingGo': 'Waiting on you: {n} — click to view',
+    'kpi.contextTight': 'Context tight: {n}',
+    'kpi.contextTightHint': 'Sessions at ≥85% context pressure — click to filter',
+    'kpi.contextPeak': 'peak',
+    'feed.filter.tight': 'Context tight',
+    'toolbar.models': 'Models · {n}',
+    'toolbar.modelsTitle': '{n} models in use; each session card shows its own model',
+    'session.modelLabel': 'Model {model}',
+    'coverage.title': 'Coverage boundary',
+    'coverage.sub': 'read-only domains in the snapshot',
+    'coverage.unavailable': 'not available (available:false)',
+    'coverage.autoValue': 'active {active} / total {total} · paused {paused}',
+    'coverage.pluginsValue': 'enabled {enabled} / total {total} · failed {failed}',
+    'coverage.mcpValue': 'connected {connected} / total {total} · tools {tools}',
+    'coverage.automation': 'Automations',
+    'coverage.plugins': 'Plugin health',
+    'coverage.mcp': 'MCP connections',
+    'coverage.hint': 'These domains are snapshot-only (the Host returns them after a DSH restart); a missing service is available:false, not zero.',
+    'activity.title': 'Activity pulse',
+    'activity.subtitle': 'Last 30 minutes · per minute',
+    'activity.legend.model': 'Model steps',
+    'activity.legend.tools': 'Tool calls',
+    'activity.legend.errors': 'Errors',
+    'activity.empty': 'No new steps in the last 30 minutes',
+    'activity.aria': 'Activity in the last 30 minutes: {steps} steps, {tools} tool calls, {errors} errors',
+    'activity.ariaPeak': 'Activity in the last 30 minutes: {steps} steps, {tools} tool calls, {errors} errors; peak at {time}',
+    'activity.tooltipTime': '{from} – {to}',
+    'activity.tooltipSteps': 'Model steps {n}',
+    'activity.tooltipTools': 'Tool calls {n}',
+    'activity.tooltipErrors': 'Errors {n}',
+    'activity.tooltipTokens': 'Tokens {n}',
+    'activity.now': 'Now',
+    'activity.kbHint': 'Focus and use the left and right arrow keys to inspect each minute',
+    'activity.minutesAgo': '{n}m ago',
+    'activity.total': 'Total {steps} steps · {tools} tools · {errors} errors',
+    'activity.calls': 'calls',
+    'workspaces.count': '{n} sessions',
+    'workspaces.waiting': '{n} waiting',
+    'workspaces.unnamed': 'Other sessions',
+    'workspaces.untitled': 'Untitled workspace',
+    'feed.title': 'Happening now',
+    'feed.filter.all': 'All',
+    'feed.filter.running': 'Running',
+    'feed.filter.background': 'Background',
+    'feed.filter.waiting': 'Waiting',
+    'feed.filter.idle': 'Idle',
+    'feed.empty.title': 'No sessions are running right now',
+    'feed.empty.body': 'Start a conversation or spawn a subagent and this page will show what it is doing, step by step.',
+    'feed.emptyFilter': 'No sessions match this filter.',
+    'feed.idleMore': '{n} idle sessions',
+    'feed.idleHide': 'Hide idle sessions',
+    'band.aria': 'View process for {title}: turn {turn}, {steps} steps, {tools} tools',
+    'band.thinking': 'Think',
+    'band.toolsN': '{tool} ×{n}',
+    'band.thinkingN': 'Think ×{n}',
+    'band.waitingN': 'Wait ×{n}',
+    'band.tooltipAgg': 'Steps {from}–{to} · {label} · {time} total',
+    'band.tooltipAggError': 'Steps {from}–{to} · {label} · {time} total · failed',
+    'band.older': '{n} steps earlier',
+    'band.olderTitle': '{n} earlier steps collapsed',
+    'band.tooltipModel': 'Step {n} · model thinking · {time}',
+    'band.tooltipTool': 'Step {n} · {tool} · {time}',
+    'band.tooltipToolError': 'Step {n} · {tool} · {time} · failed',
+    'band.tooltipStep': 'Step {n} · {tool} · {time} total',
+    'band.tooltipStepError': 'Step {n} · {tool} · {time} total · failed',
+    'band.running': 'In progress',
+    'empty.title': 'No active sessions right now',
+    'empty.body': 'Start a conversation or spawn a subagent and it will show up here, grouped by workspace.',
+    'timeline.title': 'Recent activity',
+    'timeline.subtitle': 'Latest progress across sessions',
+    'timeline.empty': 'No activity yet. Start a conversation and the latest progress will appear here.',
+    'timeline.more': 'Show more ({n} remaining)',
+    'timeline.less': 'Show less',
+    'timeline.open': 'Open session',
+    'jobs.title': 'Background jobs',
+    'jobs.unownedTitle': 'No owner session',
+    'jobs.ownerTitle': 'Owner session: {title}',
+    'jobs.running': 'Running',
+    'jobs.stopping': 'Stopping',
+    'jobs.completed': 'Completed',
+    'jobs.killed': 'Killed',
+    'jobs.failed': 'Failed',
+    'jobs.since': 'Running {time}',
+    'jobs.open': 'Open owner session',
+    'stage.waitingApproval': 'Waiting for approval · {tool}',
+    'stage.waitingQuestion': 'Waiting for your answer',
+    'stage.waiting': 'Waiting on you',
+    'stage.tool': 'Running a tool',
+    'stage.model': 'Thinking and generating',
+    'stage.thinking': 'Thinking',
+    'stage.background': 'Working in the background',
+    'stage.queued': 'Queued',
+    'stage.idle': 'Idle',
+    'status.running': 'Running',
+    'status.waiting': 'Waiting',
+    'status.background': 'In background',
+    'status.idle': 'Idle',
+    'session.noTitle': 'Untitled session',
+    'session.idTitle': 'Session ID: {id}',
+    'session.open': 'Open session: {title}',
+    'session.openCta': 'Open session',
+    'session.openHint': 'Open in conversation',
+    'session.subagent': 'Subagent',
+    'session.subagentShort': 'Subagent · {id}',
+    'session.elapsed': '{time} elapsed',
+    'session.elapsedTitle': 'Time spent in the current activity',
+    'session.tokens': '{n} tokens',
+    'session.tokensTitle': 'Total tokens: input {input} · output {output} · cache read {cacheRead} · cache write {cacheWrite}',
+    'session.context': 'Context {pct}%',
+    'session.contextTitle': 'Current context pressure: about {pressure} / {window} tokens',
+    'session.progressTitle': 'Recent progress',
+    'session.pendingTitle': 'Waiting on you',
+    'session.jobsTitle': 'Background jobs',
+    'session.lastActivity': 'Last activity {ago}',
+    'session.noProgress': 'No progress to show yet',
+    'session.queued': 'Queued message: {text}',
+    'session.startedAt': 'Started {time}',
+    'session.turnMeta': 'This turn: {time} · {steps} steps · {tools} tools · {tokens} tokens',
+    'session.steps': '{n} steps',
+    'session.tools': '{n} tools',
+    'session.subagentsCount': '{total} subagents · {active} active',
+    'session.viewProcess': 'View process',
+    'session.openProcess': 'View process for {title}',
+    'session.stageElapsed': 'running {time}',
+    'session.toolErrors': '{n} tool errors',
+    'session.jobRunning': '{n} background jobs running',
+    'pending.approval': 'Approval needed · {tool}',
+    'pending.approvalFallback': 'Tool call needs your approval',
+    'pending.question': 'Answer needed · {title}',
+    'pending.questionContinued': 'Work continued, still answerable · {title}',
+    'pending.questionUntitled': 'A question for you',
+    'pending.act': 'Open session to respond',
+    'state.waitingSince': 'Waiting {time}',
+    'state.goHandle': 'Handle now',
+    'tokens.title': 'Token breakdown',
+    'tokens.today': 'Today',
+    'tokens.sessionTotal': 'Session total',
+    'tokens.todayLabel': "Today's tokens",
+    'tokens.totalLabel': 'Session total',
+    'tokens.input': 'Input',
+    'tokens.output': 'Output',
+    'tokens.cacheRead': 'Cache read',
+    'tokens.cacheWrite': 'Cache write',
+    'tokens.empty': 'No token usage yet. Start a turn to see the breakdown.',
+    'tokens.aria': '{label} tokens total {total}: uncached input {input}, output {output}, cache read {cacheRead}, cache write {cacheWrite}',
+    'timeMix.title': 'Time breakdown',
+    'timeMix.note': 'Model / tools / waiting / other share of step time',
+    'timeMix.model': 'Model',
+    'timeMix.tools': 'Tools',
+    'timeMix.waiting': 'Waiting',
+    'timeMix.other': 'Other',
+    'timeMix.total': 'Total {time}',
+    'timeMix.empty': 'No timing recorded yet',
+    'timeMix.all': 'Total',
+    'fleet.title': 'Agent fleet',
+    'fleet.count': '{total} subagents · {active} active',
+    'fleet.empty': 'No subagents are working. Spawned subagents will appear here.',
+    'fleet.more': '{n} more not shown',
+    'context.title': 'Context level',
+    'context.tight': 'Context tight',
+    'context.aria': 'Context about {pressure} / {window} tokens ({pct}%)',
+    'context.subtitle': 'Highest usage first',
+    'process.sessions': 'Sessions',
+    'process.open': 'Open session',
+    'process.turnN': 'Turn {n}',
+    'process.turnDone': 'Done',
+    'process.turnRunning': 'Running',
+    'process.turnOpen': 'Open',
+    'process.turnError': 'Has errors',
+    'process.turnMeta': '{steps} steps · {tools} tools · {tokens} tokens',
+    'process.rollup': '{n} earlier turns are hidden — expand',
+    'process.olderOnly': '{n} earlier turns not shown (recent window only)',
+    'process.stepN': 'Step {n}',
+    'process.modelRole': 'Model',
+    'process.modelName': 'Thinking & generating',
+    'process.modelNameRunning': 'Thinking & generating…',
+    'process.modelDone': 'Done',
+    'process.noUsage': 'No model usage recorded for this step',
+    'process.toolRole': 'Tool',
+    'process.toolError': 'Failed',
+    'process.toolRunning': 'Running · {time}',
+    'process.toolDone': 'Done',
+    'process.toolSummaryEmpty': 'No argument summary',
+    'process.tokensIn': 'In {n}',
+    'process.cacheReadPct': 'Cache read {n} ({pct}%)',
+    'process.out': 'Out {n}',
+    'process.cacheWrite': 'Cache write {n}',
+    'process.ttft': 'First token {time}',
+    'process.modelTime': 'Model {time}',
+    'process.toolTime': 'Tools {time}',
+    'process.waitingTime': 'Waiting {time}',
+    'process.empty.title': 'No process to show for this session yet',
+    'process.empty.body': 'Start a turn or wait for events — thinking → tools → results will appear here.',
+    'process.empty.legacy': 'State comes from legacy data; only recent progress is available.',
+    'process.truncated': 'Showing the last {n} steps (event window truncated)',
+    'process.missing.title': 'This session is no longer listed',
+    'process.missing.body': 'It may have been archived or removed.',
+    'process.backOverview': 'Back to overview',
+    'process.stats.title': 'This session',
+    'process.stats.turns': 'Turns',
+    'process.stats.steps': 'Steps',
+    'process.stats.tools': 'Tool calls',
+    'process.stats.failed': 'Failed',
+    'process.stats.model': 'Model time',
+    'process.stats.tool': 'Tool time',
+    'process.recent': 'Recent events',
+    'process.subagents': 'Subagents',
+    'process.turnEnd': 'Turn ended · {time} · {tokens} tokens',
+    'process.ongoing': 'Still running…',
+    'process.turnUser': 'User',
+    'process.stepDuration': 'Step duration',
+    'process.callId': 'Call ID',
+    'process.startEnd': 'Start → end',
+    'process.fullSummary': 'Argument summary',
+    'process.modelLabel': 'Model',
+    'process.inProgress': 'In progress',
+    'process.turnFallbackUser': '(no user preview)',
+    'process.moreSteps': 'Showing the last {n} steps (this turn has {total})',
+    'process.showEarlier': 'Show earlier steps (+{n}, from S{from})',
+    'process.showEarlierAria': 'Show earlier steps: currently S{from} to S{to}',
+    'process.collapseEarlier': 'Collapse earlier steps, show only the last {n}',
+    'process.noSessions.title': 'No sessions yet',
+    'process.noSessions.body': 'Start a conversation and the process view will show the timeline of each turn and step.',
+    'process.stepWindowHint': 'Shows the latest {n} steps by default',
+    'process.reasoningEffort': 'Reasoning effort: {level}',
+    'process.streamSpan': 'Stream span',
+    'tokens.totalValue': 'Total',
+    'session.processing': 'Building process data…',
+    'session.jobsCount': '{n} background jobs',
+    'state.refreshed': 'Refreshed · {time}',
+    'process.stepWait': 'Wait {time}',
+    'kind.user': 'User message',
+    'kind.assistant': 'Assistant reply',
+    'kind.tool-call': 'Tool call',
+    'kind.tool-error': 'Tool error',
+    'kind.approval': 'Approval requested',
+    'kind.title': 'Title updated',
+    'kind.job': 'Job started',
+    'kind.job-end': 'Job finished',
+    'kind.turn': 'Turn',
+    'kind.event': 'Activity',
+    'duration.hm': '{h}h {m}m',
+    'duration.ms': '{m}m {s}s',
+    'duration.hs': '{h}h {s}s',
+    'duration.h': '{h}h',
+    'duration.m': '{m}m',
+    'duration.s': '{s}s',
+    'time.justNow': 'just now',
+    'time.secondsAgo': '{n}s ago',
+    'time.minutesAgo': '{n}m ago',
+    'time.hoursAgo': '{n}h ago',
+    'time.daysAgo': '{n}d ago',
+    'error.title': 'Could not read activity',
+    'error.http': 'Request failed (HTTP {status})',
+    'error.invalid': 'DSH returned an unexpected response.',
+    'error.network': 'Could not reach local DSH. Check that DSH is still running.',
+    'error.unknown': 'Something went wrong while reading activity.',
+    'error.retry': 'Try again',
+    'loading': 'Reading live DSH state…',
+    'state.loading': 'Reading live DSH state…',
+    'state.stale': 'Last refresh failed — showing the {time} snapshot',
+    'state.staleUnknown': 'Last refresh failed — showing the last good snapshot',
+    'state.retry': 'Retry',
+    'state.activeSummary': '{n} active',
+    'state.subagentSummary': '{n} subagents',
+    'state.pendingSummary': '{n} pending',
+    'footer.auto': 'Read-only data, served live by local DSH and refreshed every {seconds}s.',
+    'footer.manual': 'Read-only data, served live by local DSH. Auto refresh is off.',
+    'footer.interval': 'Current setting: {label}',
+    'footer.staleHint': 'Below is the last successfully loaded snapshot; use Refresh now to try again.',
+  }
+
+
+  /** Resolve a localized string, falling back safely if the namespace is missing. */
+  function tr(t, key, params) {
+    var s
+    try {
+      s = t(key, params)
+    } catch (err) {
+      s = undefined
+    }
+    if (typeof s !== 'string' || s === key) s = zh[key] || en[key] || key
+    if (params) {
+      for (var name in params) {
+        if (Object.prototype.hasOwnProperty.call(params, name)) {
+          s = s.split('{' + name + '}').join(String(params[name]))
+        }
+      }
+    }
+    return s
+  }
+
+  function cx() {
+    var parts = []
+    for (var i = 0; i < arguments.length; i++) {
+      if (arguments[i]) parts.push(arguments[i])
+    }
+    return parts.join(' ')
+  }
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n)
+  }
+
+  function num(v, d) {
+    var x = typeof v === 'number' ? v : Number(v)
+    return isFinite(x) ? x : (d === undefined ? 0 : d)
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v))
+  }
+
+  function pctOf(part, whole) {
+    if (!(whole > 0)) return 0
+    return clamp(Math.round((part / whole) * 1000) / 10, 0, 100)
+  }
+
+  /** Safe integer percent (0..100). */
+  function pctInt(part, whole) {
+    if (!(whole > 0)) return 0
+    return clamp(Math.round((part / whole) * 100), 0, 100)
+  }
+
+  function fmtClock(ts) {
+    if (!ts) return '—'
+    var d = new Date(ts)
+    if (isNaN(d.getTime())) return '—'
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds())
+  }
+
+  function fmtClockShort(ts) {
+    if (!ts) return '—'
+    var d = new Date(ts)
+    if (isNaN(d.getTime())) return '—'
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+  }
+
+  function fmtAgo(ts, now, t) {
+    if (!ts) return '—'
+    var diff = Math.max(0, (now || Date.now()) - ts)
+    if (diff < 6000) return tr(t, 'time.justNow')
+    if (diff < 60000) return tr(t, 'time.secondsAgo', { n: Math.floor(diff / 1000) })
+    if (diff < 3600000) return tr(t, 'time.minutesAgo', { n: Math.floor(diff / 60000) })
+    if (diff < 86400000) return tr(t, 'time.hoursAgo', { n: Math.floor(diff / 3600000) })
+    return tr(t, 'time.daysAgo', { n: Math.floor(diff / 86400000) })
+  }
+
+  function fmtDuration(ms, t) {
+    var total = Math.max(0, Math.floor((ms || 0) / 1000))
+    var h = Math.floor(total / 3600)
+    var m = Math.floor((total % 3600) / 60)
+    var s = total % 60
+    if (h > 0) return m > 0 ? tr(t, 'duration.hm', { h: h, m: m }) : tr(t, 'duration.h', { h: h })
+    if (m > 0) return s > 0 ? tr(t, 'duration.ms', { m: m, s: s }) : tr(t, 'duration.m', { m: m })
+    return tr(t, 'duration.s', { s: s })
+  }
+
+  /** Compact ms formatting for step / tool durations: 840ms, 3.4s, 1m 12s. */
+  function fmtMs(ms, t) {
+    if (ms === null || ms === undefined || !isFinite(ms)) return '—'
+    var v = Math.max(0, ms)
+    if (v < 1000) return Math.max(1, Math.round(v)) + 'ms'
+    if (v < 60000) return (v / 1000).toFixed(1) + 's'
+    var total = Math.floor(v / 1000)
+    var h = Math.floor(total / 3600)
+    var m = Math.floor((total % 3600) / 60)
+    var s = total % 60
+    if (h > 0) return t ? tr(t, 'duration.hm', { h: h, m: m }) : (h + 'h ' + m + 'm')
+    return m + 'm ' + pad2(s) + 's'
+  }
+
+  /** Stopwatch style mm:ss for in-progress work. */
+  function fmtWatch(ms) {
+    var total = Math.max(0, Math.floor((ms || 0) / 1000))
+    var h = Math.floor(total / 3600)
+    var m = Math.floor((total % 3600) / 60)
+    var s = total % 60
+    if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s)
+    return pad2(m) + ':' + pad2(s)
+  }
+
+  function updatedText(now, updatedAt, t) {
+    if (!updatedAt) return ''
+    var diff = Math.max(0, now - updatedAt)
+    if (diff < 5000) return tr(t, 'header.justNow')
+    if (diff < 60000) return tr(t, 'header.secondsAgo', { n: Math.floor(diff / 1000) })
+    if (diff < 3600000) return tr(t, 'header.minutesAgo', { n: Math.floor(diff / 60000) })
+    return tr(t, 'header.updatedAt', { time: fmtClock(updatedAt) })
+  }
+
+  function compactNumber(n) {
+    var value = Number(n) || 0
+    var neg = value < 0
+    value = Math.abs(value)
+    var out
+    if (value < 1000) out = String(Math.round(value))
+    else if (value < 1e6) out = String(Math.round(value / 100) / 10) + 'k'
+    else if (value < 1e9) out = String(Math.round(value / 1e5) / 10) + 'M'
+    else out = String(Math.round(value / 1e8) / 10) + 'B'
+    return (neg ? '-' : '') + out
+  }
+
+  function fullNumber(n) {
+    try {
+      return (Number(n) || 0).toLocaleString()
+    } catch (err) {
+      return String(Number(n) || 0)
+    }
+  }
+
+  function basename(path) {
+    var parts = String(path || '').split(/[\\/]+/).filter(Boolean)
+    return parts.length ? parts[parts.length - 1] : ''
+  }
+
+  function normPath(path) {
+    return String(path || '').replace(/[\\/]+$/, '').toLowerCase()
+  }
+
+  function errorText(error, t) {
+    if (!error) return ''
+    if (error.code === 'http') return tr(t, 'error.http', { status: error.status })
+    if (error.code === 'invalid') return tr(t, 'error.invalid')
+    if (error.code === 'network') return tr(t, 'error.network')
+    return tr(t, 'error.unknown')
+  }
+
+  /** GET the snapshot from the Host. Errors carry a `code` for the UI. */
+  async function fetchSnapshot(signal) {
+    var res
+    try {
+      res = await fetch(SNAPSHOT_URL, {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: signal,
+      })
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err
+      var networkError = new Error('network')
+      networkError.code = 'network'
+      throw networkError
+    }
+    if (!res.ok) {
+      var httpError = new Error('HTTP ' + res.status)
+      httpError.code = 'http'
+      httpError.status = res.status
+      throw httpError
+    }
+    var json
+    try {
+      json = await res.json()
+    } catch (err) {
+      var parseError = new Error('invalid')
+      parseError.code = 'invalid'
+      throw parseError
+    }
+    if (!json || typeof json !== 'object' || !Array.isArray(json.sessions)) {
+      var invalidError = new Error('invalid')
+      invalidError.code = 'invalid'
+      throw invalidError
+    }
+    return json
+  }
+
+  var GLYPHS = {
+    overview: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
+    refresh: ['M20 11a8 8 0 0 0-14.9-3.5', 'M4 4v4h4', 'M4 13a8 8 0 0 0 14.9 3.5', 'M20 20v-4h-4'],
+    chat: ['M4 5.5h16v10.5H9.5L4 20z'],
+    branch: ['M6 4v11', 'M6 9c0-2.2 1.8-4 4-4h4.5a3.5 3.5 0 0 1 3.5 3.5V14', 'M6 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4z', 'M18 18a2 2 0 1 0 0-4a2 2 0 0 0 0 4z'],
+    job: ['M5 8h14v11H5z', 'M9 8V5h6v3', 'M9 12h6'],
+    alert: ['M12 3.5l9 16H3z', 'M12 9v5', 'M12 17h.01'],
+    folder: ['M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+    chevronRight: ['M9.5 6l6 6l-6 6'],
+    chevronDown: ['M6 9.5l6 6l6-6'],
+    arrowRight: ['M5 12h14', 'M13 6l6 6l-6 6'],
+    arrowUpRight: ['M7 17L17 7', 'M9 7h8v8'],
+    user: ['M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', 'M5 20c0-3.2 3-5.2 7-5.2s7 2 7 5.2'],
+    bot: ['M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z', 'M12 4.5V8', 'M9 12.5h.01', 'M15 12.5h.01', 'M9 16.5h6'],
+    wrench: ['M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.7 2.7l-2.3-.6l-.6-2.3z'],
+    shield: ['M12 3l8 3v6c0 4.5-3.2 7.4-8 9c-4.8-1.6-8-4.5-8-9V6z', 'M8.5 12l2.5 2.5l4.5-4.5'],
+    play: ['M8 5l11 7l-11 7z'],
+    flag: ['M6 21V4', 'M6 4h11l-2 4l2 4H6'],
+    clock: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
+    question: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z', 'M9.3 9a2.7 2.7 0 0 1 5.4 0c0 2-2.7 2-2.7 4', 'M12 17h.01'],
+    tokens: ['M12 3l8 5l-8 5l-8-5z', 'M4 12l8 5l8-5', 'M4 16l8 5l8-5'],
+    layers: ['M12 3l8 5l-8 5l-8-5z', 'M4 12l8 5l8-5', 'M4 16l8 5l8-5'],
+    activity: ['M3 12h4l2.5-7l5 14l2.5-7h4'],
+    check: ['M5 12.5l4.5 4.5L19 7'],
+    x: ['M6 6l12 12', 'M18 6L6 18'],
+    search: ['M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14z', 'M20 20l-3.8-3.8'],
+    list: ['M8 6h12', 'M8 12h12', 'M8 18h12', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
+    dot: ['M12 12h.01'],
+  }
+
+  var KIND_GLYPH = {
+    user: 'user',
+    assistant: 'bot',
+    'tool-call': 'wrench',
+    'tool-error': 'alert',
+    approval: 'shield',
+    title: 'chat',
+    turn: 'flag',
+    job: 'play',
+    'job-end': 'flag',
+    event: 'dot',
+  }
+
+  function kindGlyph(kind) {
+    return KIND_GLYPH[kind] || 'dot'
+  }
+
+  function Glyph(props) {
+    var name = props.name || 'dot'
+    var size = props.size || 16
+    var paths = GLYPHS[name] || GLYPHS.dot
+    var children = []
+    for (var i = 0; i < paths.length; i++) {
+      children.push(h('path', { key: i, d: paths[i] }))
+    }
+    return h('svg', {
+      viewBox: '0 0 24 24',
+      width: size,
+      height: size,
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: props.strokeWidth || 1.7,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true',
+      focusable: 'false',
+      className: props.className || undefined,
+    }, children)
+  }
+
+  function EntryIcon(props) {
+    var raw = typeof props.size === 'number' ? props.size : 18
+    var size = Math.max(12, Math.min(30, raw))
+    return h('svg', {
+      viewBox: '0 0 24 24',
+      width: size,
+      height: size,
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.65,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true',
+      focusable: 'false',
+    },
+      h('rect', { key: 'frame', x: 3.6, y: 5.53, width: 16.8, height: 12.93, rx: 3.47 }),
+      h('path', { key: 'pulse', d: 'M7.13 12h1.93l1.47-2.93 3.47 5.87 1.47-2.93h1.93', strokeWidth: 1.85 }),
+    )
+  }
+
+  function truncate(text, max) {
+    var s = String(text || '')
+    if (s.length <= max) return s
+    return s.slice(0, Math.max(1, max - 1)) + '…'
+  }
+
+  var CSS = `
+.dshov-root {
+  --ov-bg: var(--dsw-alias-bg-base, #f6f7fb);
+  --ov-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --ov-surface-2: var(--dsw-alias-bg-layer-2, #eef1f7);
+  --ov-well: var(--dsw-alias-bg-module-platform, var(--dsw-alias-bg-layer-2, #f2f4f8));
+  --ov-line: var(--dsw-alias-border-l2, rgba(20, 30, 50, .11));
+  --ov-line-strong: var(--dsw-alias-border-l3, rgba(20, 30, 50, .2));
+  --ov-text: var(--dsw-alias-label-primary, #151a24);
+  --ov-text-2: var(--dsw-alias-label-secondary, #5b6475);
+  --ov-text-3: var(--dsw-alias-label-tertiary, #7d8696);
+  --ov-accent: var(--dsw-alias-state-business-primary, #4176e6);
+  --ov-model: var(--dsw-alias-chart-messages, #4d93f8);
+  --ov-tools: var(--dsw-alias-chart-tools, #9b7bf5);
+  --ov-other: var(--dsw-alias-chart-system, #a3abb8);
+  --ov-ok: var(--dsw-alias-state-success-primary, #22a878);
+  --ov-warn: var(--dsw-alias-state-warn-primary, #e39a1c);
+  --ov-err: var(--dsw-alias-state-error-primary, #e04747);
+  --ov-idle: var(--dsw-alias-state-idle-primary, #c3c9d4);
+  --ov-done: var(--dsw-alias-state-done-primary, #7c5ce6);
+  --ov-mono: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace);
+  --ov-radius: 16px;
+  --ov-radius-sm: 10px;
+  --ov-accent-weak: rgba(65, 118, 230, .09);
+  --ov-accent-weak: color-mix(in srgb, var(--ov-accent) 9%, transparent);
+  --ov-warn-weak: rgba(227, 154, 28, .08);
+  --ov-warn-weak: color-mix(in srgb, var(--ov-warn) 8%, transparent);
+  --ov-err-weak: rgba(224, 71, 71, .07);
+  --ov-err-weak: color-mix(in srgb, var(--ov-err) 7%, transparent);
+  --ov-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .055));
+  --ov-shadow: 0 2px 8px rgba(0, 0, 0, .1);
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: var(--ov-bg);
+  color: var(--ov-text);
+  font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.dshov-root *, .dshov-root *::before, .dshov-root *::after { box-sizing: border-box; }
+.dshov-root button, .dshov-root select { font-family: inherit; }
+.dshov-root button { -webkit-tap-highlight-color: transparent; }
+.dshov-root :focus-visible { outline: 2px solid var(--ov-accent); outline-offset: 2px; }
+.dshov-num { font-variant-numeric: tabular-nums; }
+.dshov-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dshov-mono { font-family: var(--ov-mono); font-size: 12px; }
+.dshov-shell {
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 2.4vw, 32px) 40px;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+.dshov-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 28px; margin-bottom: 14px; }
+html[data-platform='darwin'] .dshov-header { padding-top: var(--dsh-frame-top-clearance, 0px); }
+.dshov-heading { min-width: 0; flex: 1 1 360px; }
+.dshov-eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 3px; color: var(--ov-text-2); font-size: 12px; font-weight: 600; letter-spacing: .07em; }
+.dshov-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ov-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ov-ok) 18%, transparent); flex: none; }
+.dshov-title { margin: 0 0 4px; font-size: 27px; line-height: 34px; font-weight: 650; letter-spacing: -.02em; color: var(--ov-text); }
+.dshov-subtitle { margin: 0; max-width: 720px; color: var(--ov-text-2); font-size: 13px; line-height: 20px; }
+.dshov-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 1 auto; min-width: 0; }
+.dshov-controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.dshov-select-wrap { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px 0 10px; border: 1px solid var(--ov-line); border-radius: 9px; background: var(--ov-surface); color: var(--ov-text-2); font-size: 12px; white-space: nowrap; }
+.dshov-select { height: 26px; max-width: 112px; padding: 0 2px; border: 0; border-radius: 6px; background: transparent; color: var(--ov-text); font-size: 12px; cursor: pointer; }
+.dshov-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--ov-line); border-radius: 9px; background: var(--ov-surface); color: var(--ov-text); font-size: 12.5px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color .12s ease, border-color .12s ease; }
+.dshov-btn:hover { background: var(--ov-hover); border-color: var(--ov-line-strong); }
+.dshov-btn:disabled { cursor: default; opacity: .65; }
+.dshov-btn-ghost { height: 28px; border-color: transparent; background: transparent; color: var(--ov-text-2); font-size: 12px; }
+.dshov-btn-ghost:hover { background: var(--ov-hover); border-color: transparent; color: var(--ov-text); }
+.dshov-updated { min-height: 17px; color: var(--ov-text-2); font-size: 12px; line-height: 17px; font-variant-numeric: tabular-nums; text-align: right; }
+.dshov-spin { animation: dshov-spin .9s linear infinite; }
+@keyframes dshov-spin { to { transform: rotate(360deg); } }
+
+/* ── Toolbar & tabs ─────────────────────────────────────── */
+.dshov-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 4px 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--ov-line); }
+.dshov-tabs { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 10px; background: var(--ov-well); border: 1px solid var(--ov-line); }
+.dshov-tab { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px; border: 0; border-radius: 7px; background: transparent; color: var(--ov-text-2); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dshov-tab:hover { color: var(--ov-text); }
+.dshov-tab[aria-selected="true"] { background: var(--ov-surface); color: var(--ov-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.dshov-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--ov-accent-weak); color: var(--ov-text); font-size: 12px; font-weight: 600; }
+.dshov-toolbar-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--ov-text-2); font-size: 12px; }
+.dshov-sum-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dshov-sum-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.dshov-sum-dot.is-accent { background: var(--ov-accent); }
+.dshov-sum-dot.is-tools { background: var(--ov-tools); }
+.dshov-sum-dot.is-warn { background: var(--ov-warn); }
+
+/* stale banner */
+.dshov-stale { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ov-warn) 40%, var(--ov-line)); background: var(--ov-warn-weak); color: var(--ov-text); font-size: 12.5px; }
+.dshov-stale-glyph { flex: none; margin-top: 2px; color: var(--ov-warn); }
+.dshov-stale-text { flex: 1 1 auto; min-width: 0; }
+.dshov-stale-text small { display: block; color: var(--ov-text-2); font-size: 12px; margin-top: 1px; }
+
+/* ── KPI ─────────────────────────────────────────────── */
+.dshov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.dshov-kpi { position: relative; min-width: 0; min-height: 116px; padding: 12px 16px 12px; border-radius: 14px; background: var(--ov-surface); border: 1px solid var(--ov-line); display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.dshov-kpi.is-pending-hot { background: var(--ov-warn-weak); border-color: color-mix(in srgb, var(--ov-warn) 42%, var(--ov-line)); }
+.dshov-kpi-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--ov-text-2); line-height: 18px; }
+.dshov-kpi-icon { display: inline-flex; opacity: .82; }
+.dshov-kpi-value-row { display: flex; align-items: baseline; gap: 6px; }
+.dshov-kpi-value { font-size: 31px; line-height: 38px; font-weight: 650; letter-spacing: -.02em; color: var(--ov-text); font-variant-numeric: tabular-nums; }
+.dshov-kpi-unit { font-size: 12px; color: var(--ov-text-2); }
+.dshov-kpi-hint { font-size: 12px; color: var(--ov-text-2); line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 18px; }
+.dshov-kpi-viz { margin-top: auto; padding-top: 7px; height: 32px; display: flex; align-items: flex-end; }
+.dshov-kpi-split { display: flex; width: 100%; height: 7px; gap: 2px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--ov-line) 70%, transparent); }
+.dshov-kpi-split-seg { height: 100%; border-radius: 2px; min-width: 2px; }
+.dshov-kpi-split-seg.is-accent { background: var(--ov-accent); }
+.dshov-kpi-split-seg.is-warn { background: var(--ov-warn); }
+.dshov-kpi-split-seg.is-ok { background: var(--ov-ok); }
+.dshov-kpi-split-seg.is-warn-soft { background: color-mix(in srgb, var(--ov-warn) 55%, transparent); }
+.dshov-spark { display: block; width: 100%; height: 26px; overflow: visible; }
+.dshov-spark-bar { fill: var(--ov-model); opacity: .8; }
+.dshov-spark-bar.is-latest { opacity: 1; }
+.dshov-spark-bar.is-tokens { fill: var(--ov-tools); }
+.dshov-kpi-pulse-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ov-warn); animation: dshov-pulse 2s ease-in-out infinite; flex: none; }
+
+/* ── Panels / cards ───────────────────────────────────── */
+.dshov-card { background: var(--ov-surface); border: 1px solid var(--ov-line); border-radius: var(--ov-radius); padding: 15px 17px; min-width: 0; }
+.dshov-card-tight { padding: 12px 14px; }
+.dshov-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.dshov-card-head-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.dshov-card-glyph { display: inline-flex; color: var(--ov-text-2); }
+.dshov-card-title { font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: -.01em; color: var(--ov-text); margin: 0; }
+.dshov-card-sub { font-size: 12px; color: var(--ov-text-2); line-height: 18px; }
+.dshov-card-mini-title { font-size: 13.5px; font-weight: 600; line-height: 20px; margin: 0; color: var(--ov-text); }
+.dshov-divider { border: 0; border-top: 1px solid color-mix(in srgb, var(--ov-line) 70%, transparent); margin: 13px 0 11px; }
+
+/* ── Activity pulse ───────────────────────────────────── */
+.dshov-pulse-card { margin-bottom: 16px; padding: 14px 18px 12px; }
+.dshov-pulse-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin-bottom: 6px; }
+.dshov-pulse-title-wrap { min-width: 0; }
+.dshov-pulse-title-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dshov-pulse-title { font-size: 14px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.dshov-pulse-sub { font-size: 12px; color: var(--ov-text-2); }
+.dshov-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; font-size: 12px; color: var(--ov-text-2); }
+.dshov-legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.dshov-swatch { width: 8px; height: 8px; border-radius: 2px; flex: none; display: inline-block; }
+.dshov-swatch.is-model { background: var(--ov-model); }
+.dshov-swatch.is-tools { background: var(--ov-tools); }
+.dshov-swatch.is-err { border-radius: 50%; background: var(--ov-err); }
+.dshov-swatch.is-warn { background: var(--ov-warn); }
+.dshov-swatch.is-ok { background: var(--ov-ok); }
+.dshov-swatch.is-done { background: var(--ov-done); }
+.dshov-swatch.is-other { background: var(--ov-other); }
+.dshov-pulse-body { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 6px; position: relative; }
+.dshov-pulse-yaxis { position: relative; height: 102px; }
+.dshov-pulse-ytick { position: absolute; right: 0; transform: translateY(50%); font-size: 12px; line-height: 16px; color: var(--ov-text-2); font-variant-numeric: tabular-nums; }
+.dshov-pulse-plot { position: relative; height: 102px; }
+.dshov-pulse-svg { display: block; width: 100%; height: 102px; overflow: visible; }
+.dshov-pgrid { stroke: var(--ov-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dshov-pbar-steps { fill: var(--ov-model); }
+.dshov-pbar-tools { fill: var(--ov-tools); }
+.dshov-pbar-err { fill: var(--ov-err); stroke: var(--ov-surface); stroke-width: 1.5; }
+.dshov-pbar-hover { fill: var(--ov-accent); opacity: .08; }
+.dshov-phit { fill: transparent; cursor: default; }
+.dshov-pulse-xaxis { position: relative; height: 20px; grid-column: 2; }
+.dshov-pulse-xtick { position: absolute; top: 3px; font-size: 12px; line-height: 16px; color: var(--ov-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dshov-pulse-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--ov-text-2); pointer-events: none; }
+.dshov-pulse-tip { position: absolute; z-index: 20; top: -4px; transform: translate(-50%, -100%); background: var(--ov-surface); border: 1px solid var(--ov-line-strong); border-radius: 10px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: none; color: var(--ov-text); }
+.dshov-pulse-tip-row { display: flex; align-items: center; gap: 8px; }
+.dshov-pulse-tip-title { font-weight: 600; font-variant-numeric: tabular-nums; }
+.dshov-pulse-tip-meta { color: var(--ov-text-2); }
+
+/* ── Overview grid ────────────────────────────────────── */
+.dshov-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.dshov-main { min-width: 0; }
+.dshov-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dshov-feed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 10px; }
+.dshov-feed-title-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dshov-feed-title { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+.dshov-feed-sub { font-size: 12px; color: var(--ov-text-2); }
+.dshov-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.dshov-filter { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--ov-line); background: var(--ov-surface); color: var(--ov-text-2); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.dshov-filter:hover { color: var(--ov-text); border-color: var(--ov-line-strong); }
+.dshov-filter[aria-pressed="true"] { background: var(--ov-accent-weak); border-color: color-mix(in srgb, var(--ov-accent) 42%, var(--ov-line)); color: var(--ov-text); font-weight: 600; }
+.dshov-filter-num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.dshov-ws { margin-bottom: 16px; }
+.dshov-ws-head { display: flex; align-items: center; gap: 7px; padding: 2px 2px 8px; flex-wrap: wrap; }
+.dshov-ws-icon { display: inline-flex; color: var(--ov-text-2); }
+.dshov-ws-title { font-size: 13px; font-weight: 600; color: var(--ov-text); margin: 0; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.dshov-ws-path { font-size: 12px; color: var(--ov-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 120px; font-family: var(--ov-mono); }
+.dshov-ws-chips { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+.dshov-chip { display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 7px; border-radius: 6px; background: var(--ov-well); color: var(--ov-text-2); font-size: 12px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dshov-chip-warn { background: var(--ov-warn-weak); color: var(--ov-text); }
+.dshov-chip-soft { background: var(--ov-accent-weak); color: var(--ov-text); }
+.dshov-chip-err { background: var(--ov-err-weak); color: var(--ov-text); }
+.dshov-ws-body { display: flex; flex-direction: column; gap: 12px; }
+
+/* ── Session card ─────────────────────────────────────── */
+.dshov-session { position: relative; background: var(--ov-surface); border: 1px solid var(--ov-line); border-radius: var(--ov-radius); padding: 13px 16px 11px 19px; min-width: 0; transition: border-color .12s ease; }
+.dshov-session::before { content: ''; position: absolute; left: -1px; top: 13px; bottom: 13px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ov-idle); }
+.dshov-session[data-status="running"]::before { background: var(--ov-accent); }
+.dshov-session[data-status="waiting"]::before { background: var(--ov-warn); }
+.dshov-session[data-status="background"]::before { background: var(--ov-ok); }
+.dshov-session[data-status="waiting"] { border-color: color-mix(in srgb, var(--ov-warn) 45%, var(--ov-line)); background: color-mix(in srgb, var(--ov-warn) 4%, var(--ov-surface)); }
+.dshov-session:hover { border-color: var(--ov-line-strong); }
+.dshov-session[data-status="waiting"]:hover { border-color: color-mix(in srgb, var(--ov-warn) 60%, var(--ov-line)); }
+.dshov-session[data-idle="true"] { opacity: .92; }
+.dshov-session-top { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+.dshov-status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 7px; background: var(--ov-idle); }
+.dshov-status-dot[data-status="running"] { background: var(--ov-accent); animation: dshov-pulse 1.8s ease-in-out infinite; }
+.dshov-status-dot[data-status="waiting"] { background: var(--ov-warn); animation: dshov-pulse 1.8s ease-in-out infinite; }
+.dshov-status-dot[data-status="background"] { background: var(--ov-ok); }
+.dshov-status-dot.is-sm { width: 6px; height: 6px; margin-top: 0; }
+.dshov-session-main { flex: 1 1 auto; min-width: 0; }
+.dshov-session-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+.dshov-title-btn { display: block; min-width: 0; flex: 1 1 auto; text-align: left; border: 0; background: transparent; padding: 0; margin: 0; color: var(--ov-text); cursor: pointer; border-radius: 5px; }
+.dshov-session-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14.5px; line-height: 21px; font-weight: 600; letter-spacing: -.01em; word-break: break-word; }
+.dshov-title-btn:hover .dshov-session-title { text-decoration: underline; text-decoration-color: var(--ov-line-strong); text-underline-offset: 3px; }
+.dshov-session-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.dshov-model-chip { display: inline-flex; align-items: center; height: 21px; max-width: 190px; padding: 0 7px; border-radius: 6px; background: var(--ov-well); color: var(--ov-text-2); font-family: var(--ov-mono); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshov-open-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; border: 0; background: transparent; color: var(--ov-text-2); cursor: pointer; flex: none; }
+.dshov-open-btn:hover { background: var(--ov-hover); color: var(--ov-text); }
+.dshov-session-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 1px; font-size: 12px; color: var(--ov-text-2); line-height: 19px; }
+.dshov-sub-status { display: inline-flex; align-items: center; gap: 5px; color: var(--ov-text); font-weight: 500; }
+.dshov-sub-sep { color: var(--ov-text-3); }
+.dshov-stage-row { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; font-size: 13px; line-height: 19px; color: var(--ov-text); min-width: 0; }
+.dshov-stage-icon { display: inline-flex; flex: none; margin-top: 2px; color: var(--ov-text-2); }
+.dshov-stage-text { font-weight: 500; white-space: nowrap; flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dshov-stage-detail { color: var(--ov-text-2); font-family: var(--ov-mono); font-size: 12px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 60px; }
+.dshov-stage-timer { color: var(--ov-text-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+
+/* ribbon */
+.dshov-ribbon { display: flex; align-items: stretch; gap: 2px; width: 100%; height: 27px; margin: 10px 0 0; padding: 0; border: 0; border-radius: 5px; background: transparent; cursor: pointer; overflow: hidden; }
+.dshov-ribbon:hover { box-shadow: 0 0 0 1px var(--ov-line-strong); }
+.dshov-ribbon:focus-visible { outline-offset: 3px; }
+.dshov-ribbon-seg { position: relative; display: flex; align-items: center; gap: 3px; min-width: 6px; height: 27px; padding: 0 5px; border: 0; border-radius: 4px; overflow: hidden; font-size: 12px; font-weight: 600; color: var(--ov-text); white-space: nowrap; text-align: left; flex-basis: 0; flex-shrink: 1; }
+.dshov-ribbon-seg.is-model { background: color-mix(in srgb, var(--ov-model) 22%, var(--ov-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-model) 32%, transparent); }
+.dshov-ribbon-seg.is-tool { background: color-mix(in srgb, var(--ov-tools) 24%, var(--ov-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-tools) 34%, transparent); }
+.dshov-ribbon-seg.is-wait { background: color-mix(in srgb, var(--ov-warn) 22%, var(--ov-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-warn) 40%, transparent); }
+.dshov-ribbon-seg.is-error { background: color-mix(in srgb, var(--ov-err) 20%, var(--ov-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-err) 48%, transparent); }
+.dshov-ribbon-seg.is-older { background: var(--ov-well); color: var(--ov-text-2); flex: 0 0 auto; padding: 0 6px; font-weight: 500; min-width: 0; }
+.dshov-ribbon-seg.is-running { box-shadow: inset 0 0 0 1.5px var(--ov-accent); background: color-mix(in srgb, var(--ov-accent) 13%, var(--ov-surface)); font-weight: 700; }
+.dshov-ribbon-seg.is-running::after { content: ''; position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--ov-accent) 22%, transparent) 50%, transparent 80%); background-size: 220% 100%; animation: dshov-sweep 2.1s linear infinite; pointer-events: none; }
+.dshov-ribbon-glyph { display: inline-flex; flex: none; opacity: .85; }
+.dshov-ribbon-label { white-space: nowrap; flex: none; }
+.dshov-ribbon-now { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ov-accent); flex: none; animation: dshov-pulse 1.5s ease-in-out infinite; }
+@keyframes dshov-sweep { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.dshov-ribbon-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 12px; line-height: 18px; color: var(--ov-text-2); font-variant-numeric: tabular-nums; }
+.dshov-ribbon-meta-text { min-width: 0; }
+.dshov-linkbtn { display: inline-flex; align-items: center; gap: 3px; border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 6px; color: var(--ov-text-2); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dshov-linkbtn:hover { color: var(--ov-text); background: var(--ov-hover); }
+
+/* meta chips */
+.dshov-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--ov-line) 62%, transparent); font-size: 12px; line-height: 18px; color: var(--ov-text-2); font-variant-numeric: tabular-nums; }
+.dshov-meta-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.dshov-meta-icon { display: inline-flex; opacity: .8; }
+.dshov-ctx-mini { display: inline-flex; align-items: center; gap: 5px; }
+.dshov-ctx-track { display: inline-block; width: 42px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ov-line) 75%, transparent); overflow: hidden; }
+.dshov-ctx-fill { display: block; height: 100%; border-radius: 3px; background: var(--ov-accent); }
+.dshov-ctx-fill.is-warn { background: var(--ov-warn); }
+.dshov-ctx-fill.is-err { background: var(--ov-err); }
+.dshov-err-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ov-err); flex: none; }
+
+/* pending block */
+.dshov-pending { margin-top: 10px; padding: 9px 11px 8px; border-radius: 12px; background: var(--ov-warn-weak); border: 1px solid color-mix(in srgb, var(--ov-warn) 42%, var(--ov-line)); }
+.dshov-pending-head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ov-text); margin-bottom: 4px; }
+.dshov-pending-head .dshov-pending-glyph { color: var(--ov-warn); display: inline-flex; }
+.dshov-pending-head-right { margin-left: auto; font-weight: 500; color: var(--ov-text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dshov-pending-item { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 32px; padding: 5px 7px; border: 0; border-radius: 8px; background: transparent; color: var(--ov-text); font-size: 12.5px; line-height: 18px; text-align: left; cursor: pointer; }
+.dshov-pending-item:hover { background: var(--ov-hover); }
+.dshov-pending-item-glyph { display: inline-flex; flex: none; color: var(--ov-text-2); }
+.dshov-pending-item-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshov-pending-item-go { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 12px; color: var(--ov-text-2); font-weight: 600; }
+.dshov-pending-sub { display: flex; align-items: center; gap: 6px; padding: 4px 7px; font-size: 12px; color: var(--ov-text-2); }
+
+/* legacy progress */
+.dshov-progress-row { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 19px; color: var(--ov-text); }
+.dshov-progress-glyph { display: inline-flex; margin-top: 3px; color: var(--ov-text-2); flex: none; }
+.dshov-progress-kind { color: var(--ov-text-2); }
+.dshov-progress-block { margin-top: 9px; display: flex; flex-direction: column; gap: 4px; }
+.dshov-progress-block-label { font-size: 12px; color: var(--ov-text-2); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 2px; }
+
+/* child strip inside card */
+.dshov-kids { margin-top: 9px; display: flex; flex-direction: column; gap: 3px; }
+.dshov-kid { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; border-left: 1.5px solid var(--ov-line); margin-left: 4px; border-radius: 0 7px 7px 0; min-width: 0; background: transparent; border-top: 0; border-right: 0; border-bottom: 0; width: calc(100% - 4px); text-align: left; color: var(--ov-text); font-size: 12.5px; line-height: 18px; cursor: pointer; }
+.dshov-kid:hover { background: var(--ov-hover); }
+.dshov-kid-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.dshov-kid-tool { flex: 0 1 auto; min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ov-text-2); font-family: var(--ov-mono); font-size: 12px; }
+.dshov-kid-time { flex: none; color: var(--ov-text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ── Token donut / time mix ───────────────────────────── */
+.dshov-token-wrap { display: flex; align-items: center; gap: 14px; }
+.dshov-donut { position: relative; width: 112px; height: 112px; flex: none; }
+.dshov-donut svg { display: block; width: 112px; height: 112px; }
+.dshov-donut-track { stroke: var(--ov-well); }
+.dshov-donut-seg.is-input { stroke: var(--ov-model); }
+.dshov-donut-seg.is-output { stroke: var(--ov-done); }
+.dshov-donut-seg.is-cacheRead { stroke: var(--ov-ok); }
+.dshov-donut-seg.is-cacheWrite { stroke: var(--ov-warn); }
+.dshov-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.dshov-donut-total { font-size: 19px; line-height: 23px; font-weight: 650; letter-spacing: -.02em; color: var(--ov-text); font-variant-numeric: tabular-nums; }
+.dshov-donut-caption { font-size: 12px; line-height: 16px; color: var(--ov-text-2); }
+.dshov-token-legend { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.dshov-token-row { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.dshov-token-name { color: var(--ov-text-2); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dshov-token-val { color: var(--ov-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.dshov-token-pct { color: var(--ov-text-2); width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.dshov-token-empty { font-size: 12px; color: var(--ov-text-2); line-height: 18px; }
+.dshov-timemix-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.dshov-timemix-title { font-size: 13px; font-weight: 600; }
+.dshov-timemix-total { font-size: 12px; color: var(--ov-text-2); font-variant-numeric: tabular-nums; }
+.dshov-timemix-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--ov-well); }
+.dshov-timemix-seg { height: 100%; min-width: 3px; border-radius: 2px; }
+.dshov-timemix-seg.is-model { background: var(--ov-model); }
+.dshov-timemix-seg.is-tools { background: var(--ov-tools); }
+.dshov-timemix-seg.is-waiting { background: var(--ov-warn); }
+.dshov-timemix-seg.is-all { background: var(--ov-other); }
+.dshov-timemix-seg.is-other { background: var(--ov-other); }
+.dshov-swatch.is-other { background: var(--ov-other); }
+.dshov-timemix-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 7px; font-size: 12px; line-height: 18px; color: var(--ov-text-2); }
+.dshov-timemix-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.dshov-timemix-val { color: var(--ov-text); font-variant-numeric: tabular-nums; }
+
+/* ── Fleet tree ───────────────────────────────────────── */
+.dshov-fleet { display: flex; flex-direction: column; gap: 7px; }
+.dshov-fleet-tree { border-left: 1.5px solid var(--ov-line); margin-left: 11px; padding-left: 12px; display: flex; flex-direction: column; gap: 1px; }
+.dshov-fleet-root, .dshov-fleet-child { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ov-text); text-align: left; cursor: pointer; border-radius: 8px; padding: 5px 6px; }
+.dshov-fleet-root { font-size: 13px; font-weight: 600; height: 34px; }
+.dshov-fleet-child { font-size: 12.5px; height: 30px; position: relative; }
+.dshov-fleet-root:hover, .dshov-fleet-child:hover { background: var(--ov-hover); }
+.dshov-fleet-child::before { content: ''; position: absolute; left: -12px; top: 50%; width: 9px; border-top: 1.5px solid var(--ov-line); }
+.dshov-fleet-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshov-fleet-meta { flex: none; color: var(--ov-text-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshov-fleet-more { font-size: 12px; color: var(--ov-text-2); padding: 2px 6px; }
+.dshov-fleet-empty { font-size: 12px; color: var(--ov-text-2); line-height: 19px; display: flex; gap: 7px; align-items: flex-start; }
+.dshov-fleet-empty-glyph { flex: none; margin-top: 3px; }
+
+/* ── Context ──────────────────────────────────────────── */
+.dshov-ctx-list { display: flex; flex-direction: column; gap: 9px; }
+.dshov-ctx-row { min-width: 0; }
+.dshov-ctx-top { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 18px; margin-bottom: 3px; }
+.dshov-ctx-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshov-ctx-pct { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dshov-ctx-track-lg { display: block; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ov-line) 75%, transparent); overflow: hidden; }
+.dshov-ctx-tight { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ov-err); flex: none; }
+
+/* ── Jobs ─────────────────────────────────────────────── */
+.dshov-jobs { display: flex; flex-direction: column; gap: 8px; }
+.dshov-job { display: flex; flex-direction: column; gap: 2px; padding: 7px 8px; margin: 0 -4px; border-radius: 9px; border: 0; background: transparent; text-align: left; color: var(--ov-text); cursor: pointer; }
+.dshov-job:hover { background: var(--ov-hover); }
+.dshov-job-top { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 18px; }
+.dshov-job-glyph { display: inline-flex; flex: none; color: var(--ov-text-2); }
+.dshov-job-label { flex: 1 1 auto; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshov-job-status { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; color: var(--ov-text-2); }
+.dshov-job-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ov-idle); flex: none; }
+.dshov-job-status-dot[data-status="running"] { background: var(--ov-ok); }
+.dshov-job-status-dot[data-status="stopping"] { background: var(--ov-warn); }
+.dshov-job-sub { font-size: 12px; color: var(--ov-text-2); line-height: 17px; display: flex; gap: 6px; align-items: center; min-width: 0; }
+.dshov-job-detail { font-family: var(--ov-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+.dshov-job-time { flex: none; font-variant-numeric: tabular-nums; }
+
+/* ── Timeline ─────────────────────────────────────────── */
+.dshov-tl-list { display: flex; flex-direction: column; gap: 1px; margin: 0 -6px; }
+.dshov-tl-item { display: flex; gap: 9px; width: 100%; padding: 7px 6px; border: 0; border-radius: 9px; background: transparent; text-align: left; color: var(--ov-text); cursor: pointer; }
+.dshov-tl-item:hover { background: var(--ov-hover); }
+.dshov-tl-icon { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; background: var(--ov-well); color: var(--ov-text-2); }
+.dshov-tl-icon.tone-user { background: var(--ov-accent-weak); color: var(--ov-accent); }
+.dshov-tl-icon.tone-tools { background: color-mix(in srgb, var(--ov-tools) 15%, transparent); color: var(--ov-tools); }
+.dshov-tl-icon.tone-err { background: var(--ov-err-weak); color: var(--ov-err); }
+.dshov-tl-icon.tone-warn { background: var(--ov-warn-weak); color: var(--ov-warn); }
+.dshov-tl-icon.tone-ok { background: color-mix(in srgb, var(--ov-ok) 14%, transparent); color: var(--ov-ok); }
+.dshov-tl-body { flex: 1 1 auto; min-width: 0; }
+.dshov-tl-top { display: flex; align-items: baseline; gap: 5px; font-size: 12px; line-height: 18px; }
+.dshov-tl-kind { color: var(--ov-text-2); font-weight: 600; white-space: nowrap; }
+.dshov-tl-name { color: var(--ov-text); font-family: var(--ov-mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dshov-tl-when { margin-left: auto; flex: none; color: var(--ov-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshov-tl-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 18px; color: var(--ov-text); word-break: break-word; }
+.dshov-tl-session { font-size: 12px; color: var(--ov-text-2); line-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshov-tl-empty { font-size: 12px; color: var(--ov-text-2); line-height: 19px; }
+.dshov-tl-more { margin-top: 8px; display: flex; justify-content: center; }
+
+/* ── Process view ─────────────────────────────────────── */
+.dshov-process { display: grid; grid-template-columns: 244px minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.dshov-proc-left, .dshov-proc-right { position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 28px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+.dshov-proc-left { padding: 10px 8px; }
+.dshov-proc-center { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.dshov-proc-list-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 6px; }
+.dshov-proc-list-title { font-size: 13.5px; font-weight: 600; }
+.dshov-proc-list-count { font-size: 12px; color: var(--ov-text-2); }
+.dshov-proc-group { margin-top: 6px; }
+.dshov-proc-group-label { font-size: 12px; color: var(--ov-text-2); font-weight: 600; padding: 4px 8px; display: flex; align-items: center; gap: 5px; }
+.dshov-proc-session { display: flex; align-items: flex-start; gap: 7px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; color: var(--ov-text); cursor: pointer; min-width: 0; }
+.dshov-proc-session:hover { background: var(--ov-hover); }
+.dshov-proc-session[aria-current="true"] { background: var(--ov-accent-weak); box-shadow: inset 3px 0 0 var(--ov-accent); }
+.dshov-proc-session .dshov-status-dot { margin-top: 6px; }
+.dshov-proc-session.is-sub { padding-left: 20px; }
+.dshov-proc-session-body { flex: 1 1 auto; min-width: 0; }
+.dshov-proc-session-title { display: block; font-size: 12.5px; font-weight: 500; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshov-proc-session[aria-current="true"] .dshov-proc-session-title { font-weight: 600; }
+.dshov-proc-session-sub { display: block; font-size: 12px; line-height: 16px; color: var(--ov-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dshov-proc-head { padding: 15px 17px; }
+.dshov-proc-head-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.dshov-proc-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.015em; word-break: break-word; }
+.dshov-proc-head-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 7px; font-size: 12.5px; color: var(--ov-text-2); line-height: 19px; font-variant-numeric: tabular-nums; }
+.dshov-proc-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.dshov-proc-turns { display: flex; flex-direction: column; gap: 10px; }
+.dshov-turn { min-width: 0; }
+.dshov-turn-head { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 9px 12px; border: 1px solid var(--ov-line); border-radius: 12px; background: var(--ov-well); color: var(--ov-text); text-align: left; cursor: pointer; }
+.dshov-turn-head:hover { border-color: var(--ov-line-strong); }
+.dshov-turn[data-open="true"] .dshov-turn-head { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+.dshov-turn-chev { display: inline-flex; flex: none; margin-top: 2px; color: var(--ov-text-2); transition: transform .12s ease; }
+.dshov-turn[data-open="true"] .dshov-turn-chev { transform: rotate(90deg); }
+.dshov-turn-head-main { flex: 1 1 auto; min-width: 0; }
+.dshov-turn-head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dshov-turn-title { font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; }
+.dshov-turn-state { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ov-text-2); white-space: nowrap; }
+.dshov-turn-stats { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 3px 9px; font-size: 12px; color: var(--ov-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshov-turn-dur { font-size: 13px; font-weight: 600; color: var(--ov-text); }
+.dshov-turn-user { margin-top: 3px; font-size: 12.5px; line-height: 18px; color: var(--ov-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: anywhere; }
+.dshov-turn[data-open="false"] .dshov-turn-user { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dshov-turn-body { margin-top: 8px; padding-left: 5px; }
+.dshov-stepgroup { display: grid; grid-template-columns: 50px minmax(0, 1fr); column-gap: 8px; position: relative; padding-bottom: 8px; }
+.dshov-stepgroup::before { content: ''; position: absolute; left: 43.5px; top: 18px; bottom: -6px; width: 1.5px; background: var(--ov-line); }
+.dshov-stepgroup:last-child::before { bottom: 16px; }
+.dshov-stepgroup.is-flash .dshov-stepcard { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ov-accent) 55%, transparent); transition: box-shadow 1.4s ease; }
+.dshov-step-gutter { position: relative; display: flex; flex-direction: column; align-items: flex-end; padding-top: 10px; }
+.dshov-step-num { font-size: 12px; font-weight: 600; color: var(--ov-text-2); line-height: 18px; font-variant-numeric: tabular-nums; position: relative; z-index: 1; background: var(--ov-bg); padding: 0 12px 0 0; min-width: 24px; text-align: right; }
+.dshov-step-dot { position: absolute; left: 39px; top: 15px; width: 9px; height: 9px; border-radius: 50%; background: var(--ov-model); z-index: 2; box-shadow: 0 0 0 2px var(--ov-bg); }
+.dshov-step-dot.is-tool { background: var(--ov-tools); }
+.dshov-step-dot.is-error { background: var(--ov-err); }
+.dshov-step-dot.is-running { background: var(--ov-accent); animation: dshov-pulse 1.4s ease-in-out infinite; }
+.dshov-step-cards { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dshov-stepcard { position: relative; background: var(--ov-surface); border: 1px solid var(--ov-line); border-radius: 12px; padding: 9px 12px 9px 13px; min-width: 0; }
+button.dshov-stepcard { display: block; width: 100%; text-align: left; color: var(--ov-text); cursor: pointer; font: inherit; }
+button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
+.dshov-stepcard.is-running { border-color: color-mix(in srgb, var(--ov-accent) 55%, var(--ov-line)); background: color-mix(in srgb, var(--ov-accent) 5%, var(--ov-surface)); }
+.dshov-stepcard.is-error { border-color: color-mix(in srgb, var(--ov-err) 45%, var(--ov-line)); background: color-mix(in srgb, var(--ov-err) 5%, var(--ov-surface)); }
+.dshov-stepcard-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.dshov-stepcard-icon { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; flex: none; background: color-mix(in srgb, var(--ov-model) 14%, transparent); color: var(--ov-model); }
+.dshov-stepcard-icon.is-tool { background: color-mix(in srgb, var(--ov-tools) 15%, transparent); color: var(--ov-tools); }
+.dshov-stepcard-icon.is-error { background: var(--ov-err-weak); color: var(--ov-err); }
+.dshov-stepcard-role { font-size: 12px; font-weight: 600; color: var(--ov-text-2); white-space: nowrap; flex: none; }
+.dshov-stepcard-name { font-size: 13px; font-weight: 600; color: var(--ov-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dshov-stepcard-name.is-mono { font-family: var(--ov-mono); font-size: 12.5px; }
+.dshov-stepcard-state { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ov-text-2); white-space: nowrap; flex: none; }
+.dshov-stepcard-dur { margin-left: auto; flex: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshov-stepcard-chev { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; margin: -7px -8px -7px 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ov-text-2); cursor: pointer; }
+.dshov-stepcard-chev:hover { background: var(--ov-hover); color: var(--ov-text); }
+.dshov-stepcard.is-open .dshov-stepcard-chev svg { transform: rotate(90deg); }
+.dshov-stepcard-chev svg { transition: transform .12s ease; }
+.dshov-stepcard-sub { margin-top: 5px; font-size: 12px; line-height: 18px; color: var(--ov-text-2); display: flex; flex-wrap: wrap; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+.dshov-stepcard-summary { margin-top: 3px; font-family: var(--ov-mono); font-size: 12px; line-height: 18px; color: var(--ov-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshov-stepcard-detail { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--ov-well); font-size: 12px; line-height: 18px; color: var(--ov-text-2); }
+.dshov-detail-line { display: flex; gap: 8px; min-width: 0; }
+.dshov-detail-key { flex: 0 0 74px; color: var(--ov-text-2); }
+.dshov-detail-val { flex: 1 1 auto; min-width: 0; color: var(--ov-text); overflow-wrap: anywhere; white-space: pre-wrap; word-break: break-word; font-family: var(--ov-mono); }
+.dshov-detail-val.is-plain { font-family: inherit; }
+.dshov-turn-end { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px 58px; font-size: 12px; color: var(--ov-text-2); font-variant-numeric: tabular-nums; }
+.dshov-turn-end::before, .dshov-turn-end::after { content: ''; height: 1px; background: var(--ov-line); flex: 1 1 20px; }
+.dshov-turn-more { margin: 6px 0 0; font-size: 12px; color: var(--ov-text-2); }
+.dshov-waitbar { margin: 8px 0 10px 58px; padding: 9px 11px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ov-warn) 42%, var(--ov-line)); background: var(--ov-warn-weak); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; }
+.dshov-waitbar-text { flex: 1 1 180px; min-width: 0; }
+.dshov-waitbar-sub { display: block; color: var(--ov-text-2); font-size: 12px; }
+.dshov-proc-empty { padding: 26px 18px; text-align: center; background: var(--ov-well); border: 1px dashed var(--ov-line-strong); border-radius: 14px; }
+.dshov-proc-empty-icon { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ov-surface); border: 1px solid var(--ov-line); color: var(--ov-text-2); margin-bottom: 8px; }
+.dshov-proc-empty-title { font-size: 14px; font-weight: 600; margin: 0 0 3px; }
+.dshov-proc-empty-body { font-size: 12.5px; color: var(--ov-text-2); margin: 0 auto; max-width: 380px; line-height: 19px; }
+
+/* inspector */
+.dshov-statgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+.dshov-statcell { min-width: 0; }
+.dshov-statvalue { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshov-statlabel { font-size: 12px; line-height: 17px; color: var(--ov-text-2); white-space: nowrap; }
+.dshov-ins-section-title { font-size: 13px; font-weight: 600; line-height: 20px; margin: 0 0 7px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.dshov-ins-empty { font-size: 12px; color: var(--ov-text-2); line-height: 18px; }
+.dshov-ins-model { font-family: var(--ov-mono); font-size: 12px; color: var(--ov-text); overflow-wrap: anywhere; }
+.dshov-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; line-height: 19px; color: var(--ov-text-2); }
+.dshov-kv b { color: var(--ov-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* skeleton, state, empty */
+.dshov-skel { background: var(--ov-well); border-radius: 8px; position: relative; overflow: hidden; }
+.dshov-skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ov-surface) 70%, transparent), transparent); animation: dshov-shimmer 1.5s linear infinite; }
+@keyframes dshov-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.dshov-skel-kpi { pointer-events: none; }
+.dshov-skel-line { height: 12px; border-radius: 6px; }
+.dshov-skel-block { height: 64px; border-radius: 10px; }
+.dshov-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; min-height: 260px; padding: 28px 18px; background: var(--ov-surface); border: 1px solid var(--ov-line); border-radius: var(--ov-radius); }
+.dshov-state-icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ov-well); border: 1px solid var(--ov-line); color: var(--ov-text-2); }
+.dshov-state-title { font-size: 15px; font-weight: 600; margin: 2px 0 0; }
+.dshov-state-body { font-size: 12.5px; color: var(--ov-text-2); margin: 0; max-width: 400px; line-height: 19px; }
+.dshov-state-error .dshov-state-icon { background: var(--ov-err-weak); color: var(--ov-err); }
+.dshov-state-action { margin-top: 6px; }
+.dshov-btn-primary { background: var(--dsw-alias-button-primary-fill, var(--ov-text)); color: var(--dsw-alias-label-primary-foreground, var(--ov-surface)); border-color: transparent; }
+.dshov-btn-primary:hover { background: var(--dsw-alias-button-primary-fill, var(--ov-text)); opacity: .9; }
+.dshov-fade-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ov-ok); flex: none; }
+
+/* footer */
+.dshov-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 22px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--ov-line) 70%, transparent); color: var(--ov-text-2); font-size: 12px; line-height: 18px; }
+.dshov-footer-sep { color: var(--ov-text-3); }
+
+@keyframes dshov-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+@keyframes dshov-pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ov-accent) 40%, transparent); } 100% { box-shadow: 0 0 0 6px transparent; } }
+
+/* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .dshov-grid { grid-template-columns: minmax(0, 1fr); }
+  .dshov-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+  .dshov-process { grid-template-columns: 224px minmax(0, 1fr); }
+  .dshov-proc-right { position: static; max-height: none; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; overflow: visible; }
+}
+@media (max-width: 900px) {
+  .dshov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshov-process { grid-template-columns: minmax(0, 1fr); }
+  /* Narrow layouts read the session content first; the session list moves
+     below it instead of pushing the main column down. */
+  .dshov-proc-center { order: 1; }
+  .dshov-proc-left { order: 2; position: static; max-height: 240px; }
+  .dshov-proc-right { order: 3; grid-column: auto; }
+  .dshov-title { font-size: 23px; line-height: 30px; }
+}
+@media (max-width: 620px) {
+  .dshov-shell { padding: 16px 12px 30px; }
+  .dshov-footer { flex-direction: column; align-items: flex-start; }
+  .dshov-card { padding: 12px; }
+  .dshov-session { padding: 11px 11px 10px 14px; }
+  .dshov-ws-path { display: none; }
+  .dshov-session-title { font-size: 14px; }
+  .dshov-side { display: flex; flex-direction: column; }
+  .dshov-proc-right { display: flex; flex-direction: column; }
+  .dshov-pulse-card { padding: 12px; }
+  .dshov-token-wrap { flex-wrap: wrap; }
+  .dshov-stepgroup { grid-template-columns: 44px minmax(0, 1fr); column-gap: 5px; }
+  .dshov-stepgroup::before { left: 37.5px; }
+  .dshov-step-dot { left: 33px; }
+  .dshov-turn-end, .dshov-waitbar { margin-left: 49px; }
+  .dshov-title-row-extra { display: none; }
+  .dshov-turn-user { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .dshov-turn-head { padding: 8px 9px; gap: 6px; }
+  .dshov-turn-stats { margin-left: 0; }
+  .dshov-stepcard { padding: 8px 8px 8px 9px; }
+  .dshov-stepcard-role { display: none; }
+  .dshov-stepcard-head { gap: 5px; }
+  .dshov-proc-head { padding: 12px; }
+}
+
+/* ── v2.2 IA convergence: one-screen first fold ─────────────────────────── */
+/* 1) Header: shorter masthead, controls inline */
+.dshov-shell { padding-top: 16px; padding-bottom: 28px; }
+.dshov-header { margin-bottom: 8px; gap: 8px 18px; }
+.dshov-title { font-size: 22px; line-height: 27px; margin: 0 2px 0 0; display: inline; }
+.dshov-eyebrow { margin: 0 10px 0 0; font-size: 11px; }
+.dshov-subtitle { display: inline; font-size: 12px; line-height: 18px; }
+.dshov-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; flex: 1 1 360px; }
+.dshov-heading .dshov-eyebrow { flex-basis: 100%; }
+.dshov-controls { gap: 3px; }
+.dshov-toolbar { margin: 2px 0 10px; padding-bottom: 8px; }
+
+/* 2) "Right now" strip: pending-first strip replaces 4 large KPI cards */
+.dshov-now { display: flex; align-items: stretch; gap: 0; margin-bottom: 10px; padding: 0; border: 1px solid var(--ov-line); border-radius: 12px; background: var(--ov-surface); overflow: hidden; }
+.dshov-now-cell { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 8px 14px; flex: 1 1 0; border-right: 1px solid var(--ov-line); }
+.dshov-now-cell:last-child { border-right: 0; }
+.dshov-now-cell.is-pending { flex: 0 0 auto; min-width: 132px; background: var(--ov-well); }
+.dshov-now-cell.is-pending.is-hot { background: var(--ov-warn-weak); }
+.dshov-now-cap { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 17px; color: var(--ov-text-2); white-space: nowrap; }
+.dshov-now-val { display: flex; align-items: baseline; gap: 4px; font-size: 20px; line-height: 26px; font-weight: 650; letter-spacing: -.015em; color: var(--ov-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshov-now-unit { font-size: 12px; font-weight: 500; color: var(--ov-text-2); }
+.dshov-now-hint { font-size: 12px; line-height: 17px; color: var(--ov-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshov-now-trend { display: inline-flex; align-items: flex-end; gap: 1px; height: 14px; margin-left: 6px; }
+.dshov-now-trend span { display: block; width: 3px; border-radius: 1px; background: var(--ov-model); opacity: .55; align-self: flex-end; }
+.dshov-now-trend span.is-last { opacity: 1; background: var(--ov-accent); }
+.dshov-now .dshov-kpi-pulse-dot { margin-right: 2px; }
+
+/* 3) Activity pulse: slimmer, totals de-duplicated from title */
+.dshov-pulse-card { margin-bottom: 12px; padding: 10px 16px 8px; }
+.dshov-pulse-head { margin-bottom: 2px; }
+.dshov-pulse-body { grid-template-columns: 26px minmax(0, 1fr); }
+.dshov-pulse-yaxis, .dshov-pulse-plot { height: 76px; }
+.dshov-pulse-svg { height: 76px; }
+
+/* 4) Cards: one compact block per session on the overview */
+.dshov-session { padding: 10px 14px 8px 17px; }
+.dshov-session::before { top: 10px; bottom: 10px; }
+.dshov-session-title { font-size: 14px; line-height: 19px; -webkit-line-clamp: 1; }
+.dshov-session-sub { margin-top: 0; }
+.dshov-stage-row { margin-top: 3px; }
+.dshov-meta-row { margin-top: 6px; padding-top: 6px; gap: 4px 12px; }
+.dshov-session .dshov-ribbon { display: none; }
+.dshov-session .dshov-ribbon-meta { margin-top: 4px; }
+.dshov-session .dshov-ribbon-meta-text { display: none; }
+.dshov-session .dshov-kids { margin-top: 5px; }
+.dshov-ws { margin-bottom: 10px; }
+.dshov-ws-head { margin-bottom: 6px; }
+.dshov-feed-head { margin-bottom: 8px; }
+.dshov-filter { height: 26px; }
+
+/* 5) Secondary detail: collapsed disclosure below the fold */
+.dshov-details { margin-top: 8px; border: 1px solid var(--ov-line); border-radius: 12px; background: var(--ov-surface); padding: 0 14px; }
+.dshov-details > summary { display: flex; align-items: center; gap: 8px; min-height: 38px; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ov-text-2); list-style: none; }
+.dshov-details > summary::-webkit-details-marker { display: none; }
+.dshov-details > summary::before { content: '▸'; font-size: 11px; color: var(--ov-text-3); }
+.dshov-details[open] > summary::before { content: '▾'; }
+.dshov-details-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; padding: 0 0 12px; }
+.dshov-details-body > * { min-width: 0; }
+
+.dshov-side-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
+
+@media (max-width: 900px) {
+  .dshov-now { flex-wrap: wrap; }
+  .dshov-now-cell { flex: 1 1 30%; border-bottom: 1px solid var(--ov-line); }
+  .dshov-now-cell.is-pending { flex: 1 1 100%; border-bottom: 1px solid var(--ov-line); }
+}
+
+
+/* v2.2 squeeze: merge status line into stage row on overview; sizes to meet the 1440x900 fold budget */
+.dshov-session .dshov-session-sub { display: none; }
+.dshov-session .dshov-stage-row { margin-top: 1px; }
+.dshov-session .dshov-meta-row { margin-top: 5px; padding-top: 5px; }
+.dshov-session { padding-top: 8px; padding-bottom: 6px; }
+.dshov-title-btn { min-height: 24px; align-items: center; display: inline-flex; }
+.dshov-linkbtn { min-height: 24px; display: inline-flex; align-items: center; }
+.dshov-open-btn { min-width: 24px; min-height: 24px; }
+.dshov-kid { min-height: 24px; }
+.dshov-pulse-yaxis, .dshov-pulse-plot { height: 64px; }
+.dshov-pulse-svg { height: 64px; }
+.dshov-pulse-card { padding-top: 8px; padding-bottom: 6px; }
+.dshov-header { margin-bottom: 4px; }
+.dshov-toolbar { margin-bottom: 8px; padding-bottom: 6px; }
+.dshov-model-hint { font-size: 12px; color: var(--ov-text-2); white-space: nowrap; }
+
+
+/* v2.2 spacing pass: trim gaps so the fold budget holds (first card top <=400) */
+.dshov-toolbar { margin: 0 0 4px; padding-bottom: 4px; }
+.dshov-now { margin-bottom: 6px; }
+.dshov-pulse-card { margin-bottom: 8px; }
+.dshov-feed-head { margin-bottom: 4px; }
+.dshov-ws-head { margin-bottom: 4px; }
+.dshov-session .dshov-kids { margin-top: 2px; gap: 1px; }
+.dshov-session { padding-bottom: 4px; }
+
+
+/* v2.2 fold budget: last 4px to put first card top <= 400 */
+.dshov-ws-head { margin-bottom: 2px; min-height: 28px; }
+.dshov-feed-head { margin-bottom: 2px; }
+.dshov-now { margin-bottom: 5px; }
+
+
+/* v2.2 now strip to <=68 and tighter top blocks */
+.dshov-now { margin-bottom: 5px; }
+.dshov-now-cell { padding: 5px 14px; gap: 0; }
+.dshov-now-val { font-size: 18px; line-height: 22px; }
+.dshov-now-cap { line-height: 16px; }
+.dshov-now-hint { line-height: 16px; }
+.dshov-eyebrow { margin-bottom: 0; font-size: 10.5px; line-height: 13px; }
+.dshov-title { font-size: 21px; line-height: 25px; }
+.dshov-header { margin-bottom: 2px; }
+.dshov-toolbar { margin-bottom: 3px; padding-bottom: 3px; }
+.dshov-pulse-yaxis, .dshov-pulse-plot { height: 56px; }
+.dshov-pulse-svg { height: 56px; }
+.dshov-pulse-card { padding-top: 6px; padding-bottom: 4px; margin-bottom: 6px; }
+.dshov-kid { min-height: 22px; }
+.dshov-session .dshov-kids { margin-top: 1px; }
+
+
+/* v2.2 fold finish: 12px card gap -> 8px (5th card fully visible at 1440x900) and kid rows 22px */
+.dshov-ws-body { gap: 8px; }
+.dshov-kid { min-height: 24px; padding-top: 1px; padding-bottom: 1px; white-space: nowrap; overflow: hidden; }
+.dshov-session .dshov-kids { gap: 0; }
+
+
+/* v2.3 coverage boundary card (read-only host domains) */
+.dshov-cov-rows { display: flex; flex-direction: column; gap: 4px; }
+.dshov-cov-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; line-height: 18px; }
+.dshov-cov-name { color: var(--ov-text-2); white-space: nowrap; }
+.dshov-cov-val { color: var(--ov-text); font-variant-numeric: tabular-nums; text-align: right; }
+.dshov-cov-na { color: var(--ov-text-3); font-size: 12px; }
+.dshov-cov-note { margin-top: 6px; line-height: 16px; }
+.dshov-now-cell.is-clickable { cursor: pointer; font: inherit; text-align: left; color: inherit; }
+.dshov-now-cell.is-clickable:hover { background: var(--ov-warn-weak); }
+.dshov-now-cell.is-clickable:focus-visible { outline: 2px solid var(--ov-accent); outline-offset: -2px; }
+.dshov-now-cell.is-tight { flex: 0 0 auto; min-width: 150px; background: var(--ov-warn-weak); }
+.dshov-now-go { margin-left: 2px; font-size: 12px; color: var(--ov-text-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dshov-root *, .dshov-root *::before, .dshov-root *::after { animation: none !important; transition: none !important; }
+}
+`
+
+
+  var STATUS_RANK = { waiting: 0, running: 1, background: 2, idle: 3 }
+
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v) }
+  function arrOf(v) { return Array.isArray(v) ? v : [] }
+
+  /** Pending items that genuinely block on the user (continued asks do not). */
+  function blockingPendingCount(session) {
+    var p = (session && session.pending) || {}
+    var approvals = arrOf(p.approvals).length
+    var questions = arrOf(p.questions)
+    var blocking = 0
+    for (var i = 0; i < questions.length; i++) {
+      if (questions[i] && questions[i].state !== 'continued') blocking++
+    }
+    return approvals + blocking
+  }
+
+  function pendingInfo(session) {
+    var p = (session && session.pending) || {}
+    var approvals = arrOf(p.approvals)
+    var questions = arrOf(p.questions)
+    var queued = arrOf(p.queued)
+    var blockingQ = []
+    var continuedQ = []
+    for (var i = 0; i < questions.length; i++) {
+      var q = questions[i]
+      if (!q) continue
+      if (q.state === 'continued') continuedQ.push(q)
+      else blockingQ.push(q)
+    }
+    return {
+      approvals: approvals, blockingQ: blockingQ, continuedQ: continuedQ, queued: queued,
+      count: approvals.length + blockingQ.length,
+      any: approvals.length + blockingQ.length + continuedQ.length + queued.length > 0,
+    }
+  }
+
+  function shortId(id) {
+    var s = String(id || '')
+    var m = s.match(/^session-(.{8})/)
+    if (m) return m[1]
+    return s.slice(0, 8)
+  }
+
+  function sessionTitle(session, t) {
+    var title = session && session.title ? String(session.title) : ''
+    if (session && session.origin === 'subagent') {
+      // Subagent "titles" are usually the long delegated prompt. Keep a clean,
+      // short label instead of a sentence fragment.
+      if (title && title.length <= 34) return title
+      return tr(t, 'session.subagentShort', { id: shortId(session.id) })
+    }
+    return title || tr(t, 'session.noTitle')
+  }
+
+  /** Full title (long prompt for subagents), used for tooltips. */
+  function sessionFullTitle(session) {
+    return (session && session.title) ? String(session.title) : ''
+  }
+
+  function modelInfoOf(session) {
+    var m = session && session.model
+    if (!m && session && session.process && !Array.isArray(session.process)) m = session.process.model
+    if (typeof m === 'string') return { id: m, display: lastSeg(m), reasoningEffort: '' }
+    if (isObj(m)) {
+      var id = String(m.id || m.name || m.model || m.modelId || '')
+      var disp = String(m.model || (id.indexOf('/') >= 0 ? lastSeg(id) : id) || '')
+      return { id: id, display: disp, reasoningEffort: String(m.reasoningEffort || m.effort || m.reasoning || '') }
+    }
+    if (session && session.modelName) return { id: String(session.modelName), display: lastSeg(String(session.modelName)), reasoningEffort: '' }
+    return { id: '', display: '', reasoningEffort: '' }
+  }
+
+  function lastSeg(s) {
+    var parts = String(s || '').split('/')
+    return parts[parts.length - 1] || String(s || '')
+  }
+
+  function tokensOf(session) {
+    var tk = (session && session.tokens) || {}
+    var input = num(tk.input)
+    var output = num(tk.output)
+    var cacheRead = num(tk.cacheRead)
+    var cacheWrite = num(tk.cacheWrite)
+    var total = num(tk.total)
+    if (!total) total = input + output + cacheRead + cacheWrite
+    return { input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, total: total }
+  }
+
+  function usageOf(u) {
+    if (!u && u !== 0) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    if (typeof u === 'number') return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: num(u), known: u > 0 }
+    if (!isObj(u)) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    var input = num(u.input !== undefined ? u.input : u.inputTokens)
+    var output = num(u.output !== undefined ? u.output : u.outputTokens)
+    var cacheRead = num(u.cacheRead !== undefined ? u.cacheRead : u.cacheReadTokens)
+    var cacheWrite = num(u.cacheWrite !== undefined ? u.cacheWrite : u.cacheWriteTokens)
+    var total = num(u.total !== undefined ? u.total : u.totalTokens)
+    if (!total) total = input + output + cacheRead + cacheWrite
+    return { input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, total: total, known: total > 0 || input + output + cacheRead + cacheWrite > 0 }
+  }
+
+  function contextOf(session) {
+    var win = num(session && session.contextWindow)
+    var pressure = session && session.pressureTokens
+    if (!(win > 0) || pressure === null || pressure === undefined || !isFinite(Number(pressure))) return null
+    pressure = num(pressure)
+    return { pressure: pressure, window: win, pct: clamp(Math.round((pressure / win) * 100), 0, 100) }
+  }
+
+  function ctxTone(pct) {
+    if (pct >= 85) return 'is-err'
+    if (pct >= 70) return 'is-warn'
+    return ''
+  }
+
+  function processOf(session) {
+    var raw = session && session.process
+    if (!raw) return null
+    var turns = []
+    if (Array.isArray(raw)) turns = raw
+    else if (isObj(raw) && Array.isArray(raw.turns)) turns = raw.turns
+    else return null
+    return {
+      turns: turns,
+      stepCount: isObj(raw) ? num(raw.stepCount) : 0,
+      truncated: isObj(raw) ? !!raw.truncated : false,
+      windowStartSeq: isObj(raw) ? raw.windowStartSeq : undefined,
+      model: isObj(raw) ? raw.model : null,
+    }
+  }
+
+  function stepState(step) {
+    if (!step) return 'done'
+    if (step.state === 'running' || step.running === true || step.isRunning === true) return 'running'
+    if (step.state === 'error' || step.error) return 'error'
+    if (step.state === 'done' || step.state === 'completed' || step.state === 'open') return step.state === 'open' ? 'open' : 'done'
+    if (step.endedAt != null) return 'done'
+    if (step.durationMs != null && step.durationMs >= 0) return 'done'
+    return 'running'
+  }
+
+  function stepIsRunning(step) {
+    return stepState(step) === 'running'
+  }
+
+  function toolIsRunning(tool) {
+    if (!tool) return false
+    if (tool.running === true || tool.isRunning === true || tool.state === 'running') return true
+    if (tool.endedAt != null) return false
+    if (tool.durationMs != null && tool.isError !== true) return false
+    if (tool.state === 'done' || tool.state === 'error' || tool.state === 'completed') return false
+    return tool.startedAt != null || tool.endedAt === null
+  }
+
+  function stepDuration(step, now) {
+    if (!step) return null
+    if (step.durationMs != null && isFinite(Number(step.durationMs))) return Math.max(0, num(step.durationMs))
+    if (step.startedAt != null && step.endedAt != null) return Math.max(0, num(step.endedAt) - num(step.startedAt))
+    if (stepIsRunning(step) && step.startedAt != null) return Math.max(0, now - num(step.startedAt))
+    return null
+  }
+
+  function toolDuration(tool, now) {
+    if (!tool) return null
+    if (tool.durationMs != null && isFinite(Number(tool.durationMs))) return Math.max(0, num(tool.durationMs))
+    if (tool.startedAt != null && tool.endedAt != null) return Math.max(0, num(tool.endedAt) - num(tool.startedAt))
+    if (toolIsRunning(tool) && tool.startedAt != null) return Math.max(0, now - num(tool.startedAt))
+    return null
+  }
+
+  function turnState(turn) {
+    if (!turn) return 'open'
+    if (turn.state === 'running' || turn.running === true) return 'running'
+    if (turn.state === 'done' || turn.state === 'completed') return 'done'
+    if (turn.state === 'error') return 'error'
+    if (turn.endedAt != null) return 'done'
+    if (turn.state === 'open') return 'open'
+    return 'open'
+  }
+
+  function turnDuration(turn, now) {
+    if (!turn) return null
+    if (turn.durationMs != null && isFinite(Number(turn.durationMs))) return Math.max(0, num(turn.durationMs))
+    if (turn.startedAt != null && turn.endedAt != null) return Math.max(0, num(turn.endedAt) - num(turn.startedAt))
+    if (turnState(turn) === 'running' && turn.startedAt != null) return Math.max(0, now - num(turn.startedAt))
+    return null
+  }
+
+  function turnToolCount(turn) {
+    var steps = arrOf(turn && turn.steps)
+    var n = 0
+    for (var i = 0; i < steps.length; i++) n += arrOf(steps[i] && steps[i].tools).length
+    return n
+  }
+
+  function turnStepCount(turn) {
+    return arrOf(turn && turn.steps).length
+  }
+
+  function turnUsage(turn) {
+    if (!turn) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    var u = usageOf(turn.usage)
+    if (u.total > 0) return u
+    var steps = arrOf(turn.steps)
+    var sum = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    for (var i = 0; i < steps.length; i++) {
+      var su = usageOf(steps[i] && steps[i].usage)
+      if (su.total > 0) sum.known = true
+      sum.input += su.input; sum.output += su.output; sum.cacheRead += su.cacheRead; sum.cacheWrite += su.cacheWrite; sum.total += su.total
+    }
+    return sum
+  }
+
+  function turnHasError(turn) {
+    if (!turn) return false
+    var steps = arrOf(turn.steps)
+    for (var i = 0; i < steps.length; i++) {
+      var st = steps[i]
+      if (stepState(st) === 'error') return true
+      var tools = arrOf(st && st.tools)
+      for (var j = 0; j < tools.length; j++) if (tools[j] && tools[j].isError) return true
+    }
+    return false
+  }
+
+
+  /** Normalised process summary. Falls back to computing from process steps. */
+  function summaryOf(session, now) {
+    var ps = isObj(session && session.processSummary) ? session.processSummary : null
+    var p = processOf(session)
+    var out = { turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, modelMs: 0, toolMs: 0, waitingMs: 0, otherMs: 0, totalMs: 0, currentTurnMs: 0, known: false, hasErrors: false }
+    if (ps) {
+      out.turns = num(ps.turns)
+      out.steps = num(ps.steps)
+      out.toolCalls = num(ps.toolCalls !== undefined ? ps.toolCalls : ps.tools)
+      out.toolErrors = num(ps.toolErrors !== undefined ? ps.toolErrors : ps.errors)
+      out.modelMs = num(ps.modelMs)
+      out.toolMs = num(ps.toolMs)
+      out.waitingMs = num(ps.waitingMs)
+      out.otherMs = num(ps.otherMs)
+      out.totalMs = num(ps.totalMs !== undefined ? ps.totalMs : ps.durationMs)
+      out.currentTurnMs = num(ps.currentTurnMs)
+      out.known = true
+    }
+    if (p && p.turns.length) {
+      var totalSteps = 0, totalTools = 0, totalErrors = 0, calcModel = 0, calcTool = 0, calcWait = 0
+      for (var i = 0; i < p.turns.length; i++) {
+        var turn = p.turns[i] || {}
+        var st = arrOf(turn.steps)
+        totalSteps += st.length
+        for (var j = 0; j < st.length; j++) {
+          var s = st[j] || {}
+          var tl = arrOf(s.tools)
+          totalTools += tl.length
+          for (var k = 0; k < tl.length; k++) if (tl[k] && tl[k].isError) totalErrors++
+          calcModel += num(s.modelMs)
+          calcTool += num(s.toolMs)
+          calcWait += num(s.waitingMs)
+        }
+      }
+      if (!ps || (!out.steps && !out.turns && !out.toolCalls && !out.modelMs && !out.toolMs)) {
+        out.turns = p.turns.length
+        out.steps = totalSteps
+        out.toolCalls = totalTools
+        out.toolErrors = totalErrors
+        out.modelMs = calcModel
+        out.toolMs = calcTool
+        out.waitingMs = calcWait
+        out.known = true
+      }
+      if (!out.modelMs) out.modelMs = calcModel
+      if (!out.toolMs) out.toolMs = calcTool
+      if (!out.waitingMs) out.waitingMs = calcWait
+      if (!out.turns) out.turns = p.turns.length
+      if (!out.steps) out.steps = totalSteps
+      if (!out.toolCalls) out.toolCalls = totalTools
+    }
+    var lastTurn = p && p.turns.length ? p.turns[p.turns.length - 1] : null
+    if (!out.currentTurnMs && lastTurn) out.currentTurnMs = num(turnDuration(lastTurn, now))
+    if (!out.totalMs) out.totalMs = out.modelMs + out.toolMs + out.waitingMs
+    out.hasErrors = out.toolErrors > 0
+    return out
+  }
+
+  function elapsedOf(session, now, p) {
+    if (session && session.activeSince) {
+      var since = num(session.activeSince)
+      if (since > 0) return Math.max(0, now - since)
+    }
+    if (p && p.turns.length) {
+      var last = p.turns[p.turns.length - 1]
+      var d = turnDuration(last, now)
+      if (d != null) return d
+    }
+    return 0
+  }
+
+  function phaseWeight(durationMs) {
+    if (durationMs == null || !isFinite(durationMs)) return 80
+    return Math.max(80, durationMs)
+  }
+
+  /** Build ribbon phases from the latest turn that has steps.
+   *  One phase per model step / tool call (v2 granularity), then adjacent
+   *  phases of the same kind and signature merge into one aggregate (e.g.
+   *  run_code ×8 or 思考 ×4). The band shows at most RIBBON_MAX aggregates;
+   *  the rest collapse into the leading +N segment. Labels are whole words and
+   *  the band's min-width is max-content, so a label is never truncated. */
+  function ribbonOf(session, now) {
+    var p = processOf(session)
+    if (!p || !p.turns.length) return null
+    var chosen = null
+    for (var i = p.turns.length - 1; i >= 0; i--) {
+      var t = p.turns[i]
+      if (t && arrOf(t.steps).length) { chosen = t; break }
+    }
+    if (!chosen) return null
+    var steps = arrOf(chosen.steps).slice().sort(function (a, b) {
+      return num(a && a.step) - num(b && b.step) || num(a && a.startedAt) - num(b && b.startedAt)
+    })
+    var raw = []
+    function pushRaw(ph) {
+      var prev = raw.length ? raw[raw.length - 1] : null
+      if (prev && prev.sig === ph.sig && prev.count < 4) {
+        prev.count++
+        prev.steps.push(ph.step)
+        prev.durationMs += ph.durationMs
+        prev.running = prev.running || ph.running
+        prev.isError = prev.isError || ph.isError
+        return
+      }
+      raw.push(ph)
+    }
+    for (var si = 0; si < steps.length; si++) {
+      var step = steps[si] || {}
+      var running = stepIsRunning(step)
+      var stTools = arrOf(step.tools)
+      var anyToolRunning = false, anyErr = false
+      for (var q = 0; q < stTools.length; q++) {
+        if (toolIsRunning(stTools[q])) anyToolRunning = true
+        if (stTools[q] && stTools[q].isError) anyErr = true
+      }
+      var u = usageOf(step.usage)
+      var hasModel = (step.modelMs != null && num(step.modelMs) > 0) || u.total > 0 || stTools.length === 0 || running
+      if (hasModel) {
+        var md = null
+        if (step.modelMs != null && isFinite(Number(step.modelMs))) md = Math.max(0, num(step.modelMs))
+        else if (step.durationMs != null || (step.startedAt != null && step.endedAt != null)) {
+          var sd = stepDuration(step, now)
+          md = Math.max(0, (sd || 0) - num(step.toolMs) - num(step.waitingMs))
+        } else if (running && step.startedAt != null) {
+          md = Math.max(0, now - num(step.startedAt) - num(step.toolMs))
+        }
+        pushRaw({ kind: 'model', name: '', sig: '__model', step: step.step, steps: [step.step], count: 1, durationMs: md || 0, running: running && !anyToolRunning, isError: false })
+      }
+      for (var ti = 0; ti < stTools.length; ti++) {
+        var tool = stTools[ti] || {}
+        var nm = String(tool.name || 'tool')
+        pushRaw({ kind: 'tool', name: nm, sig: 'tool:' + nm, step: step.step, steps: [step.step], count: 1, durationMs: num(toolDuration(tool, now)), running: toolIsRunning(tool), isError: !!tool.isError })
+      }
+      if (session.status === 'waiting' && num(step.waitingMs) > 0) {
+        pushRaw({ kind: 'wait', name: '', sig: '__wait', step: step.step, steps: [step.step], count: 1, durationMs: num(step.waitingMs), running: true, isError: false })
+      }
+    }
+    if (!raw.length) return null
+    var phases = raw
+    var older = 0
+    if (phases.length > RIBBON_MAX) {
+      var dropped = phases.slice(0, phases.length - RIBBON_MAX)
+      for (var di = 0; di < dropped.length; di++) older += dropped[di].count
+      phases = phases.slice(phases.length - RIBBON_MAX)
+    }
+    var totalW = 0
+    for (var w = 0; w < phases.length; w++) {
+      phases[w].weight = phaseWeight(phases[w].durationMs)
+      totalW += phases[w].weight
+    }
+    var turnUsageV = turnUsage(chosen)
+    return {
+      turn: chosen, turnNo: chosen.turn, steps: steps.length, tools: turnToolCount(chosen),
+      tokens: turnUsageV.total, phases: phases, older: older, totalWeight: totalW,
+      running: turnState(chosen) === 'running',
+    }
+  }
+
+
+  function emptyBucket(t) {
+    return { t: t, steps: 0, tools: 0, errors: 0, tokens: 0, calls: [], usage: null }
+  }
+
+  /** Accumulate a bucket's usage breakdown (raw host buckets carry it; derived ones do not). */
+  function addBucketUsage(slot, u) {
+    if (!u || typeof u !== 'object') return
+    if (!slot.usage) slot.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
+    slot.usage.input += num(u.input); slot.usage.output += num(u.output)
+    slot.usage.cacheRead += num(u.cacheRead); slot.usage.cacheWrite += num(u.cacheWrite)
+    slot.usage.total += num(u.total) || (num(u.input) + num(u.output) + num(u.cacheRead) + num(u.cacheWrite))
+  }
+
+  function normalizeActivity(data, sessions, generatedAt) {
+    var stats = isObj(data && data.stats) ? data.stats : null
+    var raw = stats && isObj(stats.activity) ? stats.activity : null
+    var bucketMs = raw && num(raw.bucketMs) > 0 ? num(raw.bucketMs) : 60000
+    var src = []
+    var derived = false
+    if (raw && Array.isArray(raw.buckets) && raw.buckets.length) src = raw.buckets
+    if (!src.length) {
+      var merged = {}
+      for (var i = 0; i < sessions.length; i++) {
+        var a = sessions[i] && sessions[i].activity
+        if (!a || !Array.isArray(a.buckets)) continue
+        if (num(a.bucketMs) > 0 && !raw) bucketMs = num(a.bucketMs)
+        for (var j = 0; j < a.buckets.length; j++) {
+          var b = a.buckets[j] || {}
+          var key = Number(b.t) || 0
+          if (!merged[key]) merged[key] = emptyBucket(key)
+          merged[key].steps += num(b.steps); merged[key].tools += num(b.tools); merged[key].errors += num(b.errors); merged[key].tokens += num(b.tokens)
+          addBucketUsage(merged[key], b.usage)
+          if (Array.isArray(b.calls)) merged[key].calls = merged[key].calls.concat(b.calls)
+        }
+      }
+      for (var mk in merged) if (Object.prototype.hasOwnProperty.call(merged, mk)) src.push(merged[mk])
+    }
+    var t0 = generatedAt || Date.now()
+    if (!src.length) {
+      var tl = arrOf(data && data.timeline)
+      if (tl.length) { src = tl; derived = true }
+    }
+    if (!src.length) return { buckets: [], bucketMs: bucketMs, hasData: false, derived: false, totalSteps: 0, totalTools: 0, totalErrors: 0, totalTokens: 0 }
+    var lastT = Math.floor(t0 / bucketMs) * bucketMs
+    if (!derived) {
+      var maxT = 0
+      for (var m = 0; m < src.length; m++) {
+        var bt = num(src[m] && src[m].t)
+        if (bt > maxT) maxT = bt
+      }
+      if (maxT > 0) lastT = Math.floor(maxT / bucketMs) * bucketMs
+    }
+    var slots = []
+    for (var s = 0; s < 30; s++) slots.push(emptyBucket(lastT - (29 - s) * bucketMs))
+    if (derived) {
+      for (var k = 0; k < src.length; k++) {
+        var item = src[k] || {}
+        var at = num(item.at)
+        if (!at) continue
+        var idx = 29 - Math.floor((lastT - at) / bucketMs)
+        if (idx < 0 || idx > 29) continue
+        var kind = item.kind || 'event'
+        if (kind === 'tool-call' || kind === 'tool-error' || kind === 'tool') slots[idx].tools++
+        else if (kind === 'assistant' || kind === 'turn' || kind === 'step') slots[idx].steps++
+        if (kind === 'tool-error') slots[idx].errors++
+        slots[idx].tokens += num(item.tokens)
+        if ((kind === 'tool-call' || kind === 'tool-error') && item.title) {
+          var calls = slots[idx].calls
+          var found = null
+          for (var c = 0; c < calls.length; c++) if (calls[c].name === item.title) { found = calls[c]; break }
+          if (found) found.count++
+          else calls.push({ name: item.title, count: 1 })
+        }
+      }
+    } else {
+      for (var r = 0; r < src.length; r++) {
+        var bb = src[r] || {}
+        var t = num(bb.t)
+        if (!t) continue
+        var idx2 = 29 - Math.round((lastT - t) / bucketMs)
+        if (idx2 < 0 || idx2 > 29) continue
+        slots[idx2].steps += num(bb.steps)
+        slots[idx2].tools += num(bb.tools)
+        slots[idx2].errors += num(bb.errors)
+        slots[idx2].tokens += num(bb.tokens)
+        addBucketUsage(slots[idx2], bb.usage)
+        if (Array.isArray(bb.calls)) {
+          for (var cc = 0; cc < bb.calls.length; cc++) {
+            var cobj = bb.calls[cc] || {}
+            var cname = cobj.name || cobj.tool || cobj.label
+            if (!cname) continue
+            var existing = null
+            for (var e = 0; e < slots[idx2].calls.length; e++) if (slots[idx2].calls[e].name === cname) { existing = slots[idx2].calls[e]; break }
+            if (existing) existing.count += num(cobj.count) || 1
+            else slots[idx2].calls.push({ name: String(cname), count: num(cobj.count) || 1 })
+          }
+        }
+      }
+    }
+    var totalSteps = 0, totalTools = 0, totalErrors = 0, totalTokens = 0
+    for (var x = 0; x < slots.length; x++) {
+      totalSteps += slots[x].steps; totalTools += slots[x].tools; totalErrors += slots[x].errors; totalTokens += slots[x].tokens
+    }
+    return {
+      buckets: slots, bucketMs: bucketMs, hasData: totalSteps + totalTools + totalTokens > 0,
+      derived: derived, totalSteps: totalSteps, totalTools: totalTools, totalErrors: totalErrors, totalTokens: totalTokens,
+    }
+  }
+
+  function deriveView(data, now) {
+    var sessions = arrOf(data && data.sessions)
+    var workspaces = arrOf(data && data.workspaces)
+    var jobs = arrOf(data && data.jobs)
+    var stats = isObj(data && data.stats) ? data.stats : {}
+    var top = [], subs = []
+    for (var i = 0; i < sessions.length; i++) {
+      if (sessions[i].origin === 'subagent') subs.push(sessions[i])
+      else top.push(sessions[i])
+    }
+    var running = 0, waiting = 0, background = 0
+    for (var j = 0; j < top.length; j++) {
+      if (top[j].status === 'running') running++
+      else if (top[j].status === 'waiting') waiting++
+      else if (top[j].status === 'background') background++
+    }
+    var activeSub = 0
+    for (var k = 0; k < subs.length; k++) if (subs[k].status !== 'idle') activeSub++
+    var activeJobs = 0, stoppingJobs = 0
+    for (var m = 0; m < jobs.length; m++) {
+      if (jobs[m].status === 'running') activeJobs++
+      else if (jobs[m].status === 'stopping') stoppingJobs++
+    }
+    var pendingApprovals = 0, pendingQuestions = 0
+    for (var pi = 0; pi < sessions.length; pi++) {
+      var info = pendingInfo(sessions[pi])
+      pendingApprovals += info.approvals.length
+      pendingQuestions += info.blockingQ.length
+    }
+    if (stats.pendingApprovals !== undefined || stats.pendingQuestions !== undefined) {
+      pendingApprovals = num(stats.pendingApprovals)
+      pendingQuestions = num(stats.pendingQuestions)
+    }
+    var activity = normalizeActivity(data, sessions, num(data && data.generatedAt) || now)
+    // KPI reads the SAME 30-minute buckets as the Activity pulse — never
+    // stats.steps/toolCalls/toolErrors, which are the retained-process window
+    // (up to 4 turns / 40 steps) and used to disagree with the pulse on screen.
+    var kpiSteps = activity.totalSteps
+    var kpiTools = activity.totalTools
+    var kpiErrors = activity.totalErrors
+    var hasBuckets = activity.buckets && activity.buckets.length > 0
+    var kpiTokens = hasBuckets ? activity.totalTokens : (isObj(stats.tokensToday) ? num(stats.tokensToday.total) : activity.totalTokens)
+    // Breakdown of that same 30-minute window. Older hosts only send a scalar
+    // total; then the hint falls back to that total (never to the all-time
+    // session sum, which is a different scope).
+    var kpiUsage30 = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    for (var ku = 0; ku < activity.buckets.length; ku++) {
+      var u30 = activity.buckets[ku] && activity.buckets[ku].usage
+      if (isObj(u30)) {
+        kpiUsage30.input += num(u30.input); kpiUsage30.output += num(u30.output)
+        kpiUsage30.cacheRead += num(u30.cacheRead); kpiUsage30.cacheWrite += num(u30.cacheWrite)
+        kpiUsage30.known = true
+      }
+    }
+    if (kpiUsage30.known) kpiUsage30.total = kpiUsage30.input + kpiUsage30.output + kpiUsage30.cacheRead + kpiUsage30.cacheWrite
+    if (!kpiUsage30.known && isObj(stats.tokens30m)) {
+      kpiUsage30.input = num(stats.tokens30m.input); kpiUsage30.output = num(stats.tokens30m.output)
+      kpiUsage30.cacheRead = num(stats.tokens30m.cacheRead); kpiUsage30.cacheWrite = num(stats.tokens30m.cacheWrite)
+      kpiUsage30.total = num(stats.tokens30m.total) || (kpiUsage30.input + kpiUsage30.output + kpiUsage30.cacheRead + kpiUsage30.cacheWrite)
+      kpiUsage30.known = true
+    }
+    if (!kpiUsage30.known) kpiUsage30.total = kpiTokens
+    var todayUsage = isObj(stats.tokensToday)
+      ? { input: num(stats.tokensToday.input), output: num(stats.tokensToday.output), cacheRead: num(stats.tokensToday.cacheRead), cacheWrite: num(stats.tokensToday.cacheWrite) }
+      : null
+    var tokenScope = 'sessions'
+    var tokenRaw = null
+    if (isObj(stats.tokenTotals)) { tokenRaw = stats.tokenTotals; tokenScope = 'total' }
+    else if (isObj(stats.tokensToday)) { tokenRaw = stats.tokensToday; tokenScope = 'today' }
+    if (!tokenRaw) {
+      var agg = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
+      for (var ti = 0; ti < sessions.length; ti++) {
+        var tk = tokensOf(sessions[ti])
+        agg.input += tk.input; agg.output += tk.output; agg.cacheRead += tk.cacheRead; agg.cacheWrite += tk.cacheWrite; agg.total += tk.total
+      }
+      tokenRaw = agg
+    }
+    var tokens = { input: num(tokenRaw.input), output: num(tokenRaw.output), cacheRead: num(tokenRaw.cacheRead), cacheWrite: num(tokenRaw.cacheWrite), total: num(tokenRaw.total) }
+    if (!tokens.total) tokens.total = tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite
+    var summModel = 0, summTool = 0, summWait = 0, summOther = 0
+    for (var si = 0; si < sessions.length; si++) {
+      var sm = summaryOf(sessions[si], now)
+      summModel += sm.modelMs; summTool += sm.toolMs; summWait += sm.waitingMs; summOther += sm.otherMs
+    }
+    var modelMs = stats.modelMs !== undefined ? num(stats.modelMs) : summModel
+    var toolMs = stats.toolMs !== undefined ? num(stats.toolMs) : summTool
+    var waitingMs = stats.waitingMs !== undefined ? num(stats.waitingMs) : summWait
+    var otherMs = stats.otherMs !== undefined ? num(stats.otherMs) : summOther
+    var mix = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0 }
+    mix.sum = modelMs + toolMs + waitingMs + otherMs
+    var activeSessions = stats.activeSessions !== undefined ? num(stats.activeSessions) : (running + waiting + background)
+    return {
+      sessions: sessions, workspaces: workspaces, jobs: jobs, stats: stats,
+      top: top, subs: subs,
+      counts: { running: running, waiting: waiting, background: background, activeSessions: activeSessions, subagents: subs.length, activeSubagents: activeSub, activeJobs: activeJobs, stoppingJobs: stoppingJobs, pendingApprovals: pendingApprovals, pendingQuestions: pendingQuestions, pending: pendingApprovals + pendingQuestions },
+      activity: activity, kpi: { steps: kpiSteps, toolCalls: kpiTools, toolErrors: kpiErrors, tokens: kpiTokens, usage30: kpiUsage30, todayUsage: todayUsage, hasBuckets: hasBuckets },
+      tokens: tokens, tokenScope: tokenScope, mix: mix,
+    }
+  }
+
+  /** Children (subagents) of a session, active first then recent. */
+  function childrenOf(sessionId, sessions) {
+    var out = []
+    for (var i = 0; i < sessions.length; i++) {
+      var s = sessions[i]
+      if (s && s.origin === 'subagent' && s.parentSessionId === sessionId) out.push(s)
+    }
+    out.sort(function (a, b) {
+      var ra = (STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status])
+      var rb = (STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status])
+      if (ra !== rb) return ra - rb
+      return (b.lastEventAt || 0) - (a.lastEventAt || 0)
+    })
+    return out
+  }
+
+  function sessionSort(a, b) {
+    var ra = (STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status])
+    var rb = (STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status])
+    if (ra !== rb) return ra - rb
+    return (b.lastEventAt || 0) - (a.lastEventAt || 0)
+  }
+
+  function sessionModelId(session) {
+    var mi = modelInfoOf(session)
+    if (!mi.id) return ''
+    return mi.id
+  }
+
+
+  // ── Small visual primitives ──────────────────────────────────────────────
+
+  function ctxColorClass(pct) {
+    if (pct >= 85) return 'is-err'
+    if (pct >= 70) return 'is-warn'
+    return ''
+  }
+
+  function KpiRow(props) {
+    var d = props.derived
+    var t = props.t
+    var onFilter = props.onFilter
+    var c = d.counts
+    var act = d.activity
+    var buckets = act.buckets || []
+    var stepVals = buckets.map(function (b) { return b.steps })
+    var tokenVals = buckets.map(function (b) { return b.tokens })
+    var hasStepViz = act.buckets && act.buckets.length > 0
+    var pending = c.pending
+    // Token KPI follows the same window as the Activity pulse whenever the
+    // snapshot carries 30-minute usage. Legacy snapshots (no stats/activity)
+    // fall back to the all-time session total and say so in the label.
+    var u30 = d.kpi.usage30 || { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    var todayU = d.kpi.todayUsage
+    var tokenTitle, tokenValue, tokenHint, tokenVizVals = null
+    function usageHint(u) {
+      var hit = u.cacheRead + u.input > 0 ? pctInt(u.cacheRead, u.cacheRead + u.input) : 0
+      return tr(t, 'kpi.tokensHint', { input: compactNumber(u.input), output: compactNumber(u.output), pct: hit })
+    }
+    if (hasStepViz && (u30.known || act.totalTokens > 0)) {
+      tokenTitle = tr(t, 'kpi.tokens30')
+      tokenValue = d.kpi.tokens
+      tokenHint = u30.known ? usageHint(u30) : tr(t, 'kpi.tokensHintTotal', { n: compactNumber(u30.total || d.kpi.tokens) })
+      tokenVizVals = tokenVals
+    } else if (todayU) {
+      tokenTitle = tr(t, 'kpi.tokensToday')
+      tokenValue = num(todayU.input) + num(todayU.output) + num(todayU.cacheRead) + num(todayU.cacheWrite)
+      tokenHint = usageHint(todayU)
+    } else {
+      tokenTitle = tr(t, 'tokens.sessionTotal')
+      tokenValue = d.tokens.total
+      tokenHint = usageHint(d.tokens)
+      tokenVizVals = null
+    }
+    var acceptHint = c.background > 0
+      ? tr(t, 'kpi.activeHint', { running: c.running, waiting: c.waiting, background: c.background })
+      : tr(t, 'kpi.activeHint', { running: c.running, waiting: c.waiting, background: 0 })
+    // v2.2: one "right now" strip replaces the four big KPI cards. Pending
+    // comes first (what needs you), then who is running, then the 30-minute
+    // pulse totals and tokens — the same numbers as the chart below.
+    function trendBars(vals) {
+      if (!vals || !vals.length) return null
+      var max = 1
+      for (var ti = 0; ti < vals.length; ti++) if (vals[ti] > max) max = vals[ti]
+      return h('span', { className: 'dshov-now-trend', 'aria-hidden': 'true' }, vals.map(function (v, vi) {
+        return h('span', { key: vi, className: vi === vals.length - 1 ? 'is-last' : undefined, style: { height: Math.max(2, Math.round((v / max) * 14)) + 'px' } })
+      }))
+    }
+    var pendingHint = pending > 0
+      ? tr(t, 'kpi.pendingHint', { approvals: c.pendingApprovals, questions: c.pendingQuestions })
+      : tr(t, 'kpi.pendingNone')
+    var tight = []
+    for (var ct = 0; ct < d.sessions.length; ct++) {
+      var csess = d.sessions[ct]
+      if (!csess || csess.origin === 'subagent') continue
+      var cctx = contextOf(csess)
+      if (cctx && cctx.pct >= 85) tight.push({ id: csess.id, title: sessionTitle(csess, t), pct: cctx.pct })
+    }
+    var tightCell = tight.length
+      ? h('button', {
+        type: 'button', className: 'dshov-now-cell is-tight is-clickable',
+        onClick: function () { if (typeof onFilter === 'function') onFilter('tight') },
+        'aria-label': tr(t, 'kpi.contextTight', { n: tight.length }) + ': ' + tight.map(function (x) { return x.title + ' ' + x.pct + '%' }).join(', '),
+        title: tr(t, 'kpi.contextTightHint'),
+      },
+        h('div', { className: 'dshov-now-cap' },
+          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
+          h('span', null, tr(t, 'kpi.contextTight', { n: tight.length }))),
+        h('div', { className: 'dshov-now-val' }, tight[0].pct + '%', h('span', { className: 'dshov-now-unit' }, tr(t, 'kpi.contextPeak'))),
+        h('div', { className: 'dshov-now-hint', title: tight.map(function (x) { return x.title }).join(' · ') }, tight.map(function (x) { return x.title }).join(' · ')))
+      : null
+    return h('section', { className: 'dshov-now dshov-nowbar', 'aria-label': tr(t, 'kpi.nowAria') },
+      pending > 0
+        ? h('button', {
+          type: 'button', className: 'dshov-now-cell is-pending is-hot is-clickable',
+          onClick: function () { if (typeof onFilter === 'function') onFilter('waiting') },
+          'aria-label': tr(t, 'kpi.pendingGo', { n: pending }) + ' — ' + pendingHint,
+          title: tr(t, 'kpi.pendingGo', { n: pending }),
+        },
+          h('div', { className: 'dshov-now-cap' },
+            h('span', { className: 'dshov-kpi-pulse-dot', 'aria-hidden': 'true' }),
+            h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
+            h('span', null, tr(t, 'kpi.pending')),
+            h('span', { className: 'dshov-now-go', 'aria-hidden': 'true' }, '→')),
+          h('div', { className: 'dshov-now-val', title: pendingHint }, String(pending)),
+          h('div', { className: 'dshov-now-hint', title: pendingHint }, pendingHint))
+        : h('div', { className: 'dshov-now-cell is-pending' },
+          h('div', { className: 'dshov-now-cap' },
+            h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 14 })),
+            h('span', null, tr(t, 'kpi.pending'))),
+          h('div', { className: 'dshov-now-val', title: pendingHint }, String(pending)),
+          h('div', { className: 'dshov-now-hint', title: pendingHint }, pending > 0 ? pendingHint : tr(t, 'kpi.pendingNone'))),
+      h('div', { className: 'dshov-now-cell' },
+        h('div', { className: 'dshov-now-cap' },
+          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 14 })),
+          h('span', null, tr(t, 'kpi.active'))),
+        h('div', { className: 'dshov-now-val' }, String(c.activeSessions), h('span', { className: 'dshov-now-unit' }, tr(t, 'now.sessionsUnit'))),
+        h('div', { className: 'dshov-now-hint', title: acceptHint }, acceptHint)),
+      h('div', { className: 'dshov-now-cell' },
+        h('div', { className: 'dshov-now-cap' },
+          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 14 })),
+          h('span', null, tr(t, 'kpi.steps30')),
+          trendBars(stepVals)),
+        h('div', { className: 'dshov-now-val', title: fullNumber(d.kpi.steps) + ' ' + tr(t, 'activity.legend.model') }, fullNumber(d.kpi.steps)),
+        h('div', { className: 'dshov-now-hint', title: d.kpi.toolErrors > 0 ? tr(t, 'kpi.stepsHint', { tools: fullNumber(d.kpi.toolCalls), errors: fullNumber(d.kpi.toolErrors) }) : tr(t, 'kpi.stepsHintNoErr', { tools: fullNumber(d.kpi.toolCalls) }) },
+          d.kpi.toolErrors > 0 ? tr(t, 'kpi.stepsHint', { tools: fullNumber(d.kpi.toolCalls), errors: fullNumber(d.kpi.toolErrors) }) : tr(t, 'kpi.stepsHintNoErr', { tools: fullNumber(d.kpi.toolCalls) }))),
+      h('div', { className: 'dshov-now-cell' },
+        h('div', { className: 'dshov-now-cap' },
+          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 14 })),
+          h('span', null, tokenTitle),
+          trendBars(tokenVizVals)),
+        h('div', { className: 'dshov-now-val', title: fullNumber(tokenValue) + ' tokens' }, compactNumber(tokenValue)),
+        h('div', { className: 'dshov-now-hint', title: tokenHint }, tokenHint)),
+      tightCell)
+  }
+
+  // ── Activity pulse chart ────────────────────────────────────────────────
+
+  function ActivityPulse(props) {
+    var act = props.activity
+    var t = props.t
+    var buckets = act.buckets || []
+    var hoverState = React.useState(-1)
+    var hoverIdx = hoverState[0]
+    var setHoverIdx = hoverState[1]
+    var n = buckets.length
+    var VB_W = 600, VB_H = 68
+    var step = n > 0 ? VB_W / n : VB_W
+    var barW = Math.max(3, step - 4)
+    var maxVal = 1
+    for (var i = 0; i < n; i++) {
+      var total = (buckets[i].steps || 0) + (buckets[i].tools || 0)
+      if (total > maxVal) maxVal = total
+    }
+    // nice y max
+    var yMax = niceCeil(maxVal)
+    var plotH = 58
+    var baseY = 62
+    var bars = []
+    for (var k = 0; k < n; k++) {
+      var b = buckets[k] || emptyBucket(0)
+      var x = k * step + (step - barW) / 2
+      var hSteps = b.steps > 0 ? Math.max(1.5, (b.steps / yMax) * plotH) : 0
+      var hTools = b.tools > 0 ? Math.max(1.5, (b.tools / yMax) * plotH) : 0
+      var yTools = baseY - hSteps - hTools
+      if (hSteps > 0) bars.push(h('rect', { key: 's' + k, className: 'dshov-pbar-steps', x: x.toFixed(2), y: (baseY - hSteps).toFixed(2), width: barW.toFixed(2), height: hSteps.toFixed(2), rx: 1.2 }))
+      if (hTools > 0) bars.push(h('rect', { key: 't' + k, className: 'dshov-pbar-tools', x: x.toFixed(2), y: yTools.toFixed(2), width: barW.toFixed(2), height: hTools.toFixed(2), rx: 1.2 }))
+      if (b.errors > 0) {
+        bars.push(h('circle', { key: 'e' + k, className: 'dshov-pbar-err', cx: (x + barW / 2).toFixed(2), cy: Math.max(3, yTools - 4).toFixed(2), r: 2.4 }))
+      }
+      if (hoverIdx === k) bars.push(h('rect', { key: 'h' + k, className: 'dshov-pbar-hover', x: (k * step - 1).toFixed(2), y: 0, width: (step + 2).toFixed(2), height: VB_H, rx: 3 }))
+      // Bind the bucket index per column. (A directly captured loop var used to
+      // leave every handler pointing at index n, so hover state went out of
+      // range and the tooltip never rendered.)
+      bars.push(h('rect', Object.assign({
+        key: 'hit' + k, className: 'dshov-phit', x: (k * step).toFixed(2), y: 0, width: step.toFixed(2), height: VB_H,
+      }, hoverHandlers(k))))
+    }
+    function hoverHandlers(idx) {
+      return {
+        onMouseEnter: function () { setHoverIdx(idx) },
+        onMouseMove: function () { setHoverIdx(idx) },
+        onMouseLeave: function () { setHoverIdx(function (cur) { return cur === idx ? -1 : cur }) },
+      }
+    }
+    function onPulseKeyDown(event) {
+      if (!n) return
+      var cur = hoverIdx >= 0 ? hoverIdx : n - 1
+      var next = null
+      if (event.key === 'ArrowLeft') next = Math.max(0, cur - 1)
+      else if (event.key === 'ArrowRight') next = Math.min(n - 1, cur + 1)
+      else if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = n - 1
+      else if (event.key === 'Escape') { setHoverIdx(-1); return }
+      if (next === null) return
+      event.preventDefault()
+      setHoverIdx(next)
+    }
+    var yTicks = [0, Math.round(yMax / 2), yMax]
+    var xTicks = []
+    var now = Date.now()
+    for (var xi = 0; xi < n; xi++) {
+      var ago = n - 1 - xi
+      if (ago === 0 || ago === 5 || ago === 10 || ago === 15 || ago === 20 || ago === 25 || ago === 29) {
+        xTicks.push({ idx: xi, label: ago === 0 ? tr(t, 'activity.now') : String(ago) })
+      }
+    }
+    var peakIdx = -1, peakVal = 0
+    for (var pi = 0; pi < n; pi++) {
+      var pv = (buckets[pi].steps || 0) + (buckets[pi].tools || 0)
+      if (pv > peakVal) { peakVal = pv; peakIdx = pi }
+    }
+    var aria = peakIdx >= 0 && peakVal > 0
+      ? tr(t, 'activity.ariaPeak', { steps: act.totalSteps, tools: act.totalTools, errors: act.totalErrors, time: fmtClockShort(buckets[peakIdx].t) })
+      : tr(t, 'activity.aria', { steps: act.totalSteps || 0, tools: act.totalTools || 0, errors: act.totalErrors || 0 })
+    var hovered = hoverIdx >= 0 && hoverIdx < n ? buckets[hoverIdx] : null
+    var tipLeft = hoverIdx >= 0 ? clamp((hoverIdx + 0.5) / Math.max(1, n) * 100, 12, 88) : 0
+    return h('section', { className: 'dshov-card dshov-pulse-card', 'aria-label': tr(t, 'activity.title') },
+      h('div', { className: 'dshov-pulse-head' },
+        h('div', { className: 'dshov-pulse-title-wrap' },
+          h('div', { className: 'dshov-pulse-title-line' },
+            h('h2', { className: 'dshov-pulse-title' }, tr(t, 'activity.title')),
+            h('span', { className: 'dshov-pulse-sub' }, tr(t, 'activity.subtitle')))),
+        h('div', { className: 'dshov-legend' },
+          h('span', { className: 'dshov-legend-item' }, h('span', { className: 'dshov-swatch is-model', 'aria-hidden': 'true' }), tr(t, 'activity.legend.model')),
+          h('span', { className: 'dshov-legend-item' }, h('span', { className: 'dshov-swatch is-tools', 'aria-hidden': 'true' }), tr(t, 'activity.legend.tools')),
+          h('span', { className: 'dshov-legend-item' }, h('span', { className: 'dshov-swatch is-err', 'aria-hidden': 'true' }), tr(t, 'activity.legend.errors')))),
+      h('div', { className: 'dshov-pulse-body' },
+        h('div', { className: 'dshov-pulse-yaxis', 'aria-hidden': 'true' },
+          yTicks.map(function (v, yti) {
+            return h('span', { key: yti, className: 'dshov-pulse-ytick', style: { top: (baseY - (v / yMax) * plotH) + 'px', transform: 'translateY(-50%)' } }, v > 0 ? compactNumber(v) : '0')
+          })),
+        h('div', { className: 'dshov-pulse-plot' },
+          h('svg', {
+            className: 'dshov-pulse-svg', viewBox: '0 0 ' + VB_W + ' ' + VB_H, preserveAspectRatio: 'none',
+            role: 'img', 'aria-label': aria + ' ' + tr(t, 'activity.kbHint'), tabIndex: 0, focusable: 'true',
+            onKeyDown: onPulseKeyDown,
+            onFocus: function () { if (hoverIdx < 0 && n > 0) setHoverIdx(n - 1) },
+            onBlur: function () { setHoverIdx(-1) },
+          },
+            [4, 33, 62].map(function (y, gi) { return h('line', { key: 'g' + gi, className: 'dshov-pgrid', x1: 0, y1: y, x2: VB_W, y2: y }) }),
+            bars),
+          !act.hasData ? h('div', { className: 'dshov-pulse-empty' }, tr(t, 'activity.empty')) : null,
+          hovered ? h('div', { className: 'dshov-pulse-tip', style: { left: tipLeft + '%' }, role: 'status', 'aria-live': 'polite' },
+            h('div', { className: 'dshov-pulse-tip-title' }, tr(t, 'activity.tooltipTime', { from: fmtClockShort(hovered.t), to: fmtClockShort((hovered.t || 0) + (act.bucketMs || 60000)) })),
+            h('div', { className: 'dshov-pulse-tip-row' },
+              h('span', { className: 'dshov-swatch is-model' }), h('span', null, tr(t, 'activity.tooltipSteps', { n: hovered.steps })),
+              h('span', { className: 'dshov-swatch is-tools' }), h('span', null, tr(t, 'activity.tooltipTools', { n: hovered.tools })),
+              hovered.errors > 0 ? h('span', { className: 'dshov-swatch is-err' }) : null,
+              hovered.errors > 0 ? h('span', null, tr(t, 'activity.tooltipErrors', { n: hovered.errors })) : null),
+            hovered.tokens > 0 ? h('div', { className: 'dshov-pulse-tip-meta' }, tr(t, 'activity.tooltipTokens', { n: fullNumber(hovered.tokens) })) : null,
+            hovered.calls && hovered.calls.length ? h('div', { className: 'dshov-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
+          ) : null),
+        h('div', { className: 'dshov-pulse-xaxis', 'aria-hidden': 'true' },
+          xTicks.map(function (tk, xti) {
+            var left = n > 1 ? (tk.idx / (n - 1)) * 100 : 0
+            var tx = 'translateX(-50%)'
+            if (tk.idx === 0) tx = 'translateX(0)'
+            if (tk.idx === n - 1) tx = 'translateX(-100%)'
+            return h('span', { key: xti, className: 'dshov-pulse-xtick', style: { left: left + '%', transform: tx } }, tk.idx === n - 1 ? tr(t, 'activity.now') : tk.label)
+          }))))
+  }
+
+  function niceCeil(v) {
+    if (!(v > 0)) return 1
+    if (v <= 4) return 4
+    if (v <= 8) return 8
+    if (v <= 12) return 12
+    if (v <= 20) return 20
+    if (v <= 40) return 40
+    if (v <= 60) return 60
+    if (v <= 100) return 100
+    var mag = Math.pow(10, Math.floor(Math.log10(v)))
+    return Math.ceil(v / mag) * mag
+  }
+
+
+  // ── Token donut ──────────────────────────────────────────────────────────
+
+  var TOKEN_PARTS = [
+    { key: 'input', cls: 'is-input', tone: 'is-model', labelKey: 'tokens.input' },
+    { key: 'output', cls: 'is-output', tone: 'is-done', labelKey: 'tokens.output' },
+    { key: 'cacheRead', cls: 'is-cacheRead', tone: 'is-ok', labelKey: 'tokens.cacheRead' },
+    { key: 'cacheWrite', cls: 'is-cacheWrite', tone: 'is-warn', labelKey: 'tokens.cacheWrite' },
+  ]
+
+  function TokenDonut(props) {
+    var tk = props.tokens || { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
+    var t = props.t
+    var caption = props.caption || tr(t, 'tokens.totalLabel')
+    var total = num(tk.input) + num(tk.output) + num(tk.cacheRead) + num(tk.cacheWrite)
+    if (!total) total = num(tk.total)
+    var R = 44, C = 2 * Math.PI * R
+    var gap = 2.5
+    var segs = []
+    var offset = 0
+    for (var i = 0; i < TOKEN_PARTS.length; i++) {
+      var part = TOKEN_PARTS[i]
+      var val = num(tk[part.key])
+      if (val <= 0 || total <= 0) continue
+      var rawLen = (val / total) * C
+      var segLen = Math.max(1.5, rawLen - gap)
+      segs.push(h('circle', {
+        key: part.key, className: 'dshov-donut-seg ' + part.cls,
+        cx: 60, cy: 60, r: R, fill: 'none', strokeWidth: 12,
+        strokeDasharray: segLen.toFixed(2) + ' ' + (C - segLen).toFixed(2),
+        strokeDashoffset: (-offset).toFixed(2),
+        transform: 'rotate(-90 60 60)',
+      }, h('title', null, tr(t, part.labelKey) + ' ' + fullNumber(val) + ' (' + pctOf(val, total) + '%)')))
+      offset += rawLen
+    }
+    var aria = total > 0 ? tr(t, 'tokens.aria', {
+      label: caption, total: fullNumber(total), input: fullNumber(tk.input), output: fullNumber(tk.output),
+      cacheRead: fullNumber(tk.cacheRead), cacheWrite: fullNumber(tk.cacheWrite),
+    }) : tr(t, 'tokens.empty')
+    return h('div', { className: 'dshov-token-wrap' },
+      h('div', { className: 'dshov-donut' },
+        h('svg', { viewBox: '0 0 120 120', role: 'img', 'aria-label': aria, focusable: 'false' },
+          h('circle', { className: 'dshov-donut-track', cx: 60, cy: 60, r: R, fill: 'none', strokeWidth: 12 }),
+          segs),
+        h('div', { className: 'dshov-donut-center', 'aria-hidden': 'true' },
+          h('span', { className: 'dshov-donut-total' }, total > 0 ? compactNumber(total) : '—'),
+          h('span', { className: 'dshov-donut-caption' }, caption))),
+      total > 0
+        ? h('div', { className: 'dshov-token-legend' },
+          TOKEN_PARTS.map(function (part) {
+            var val = num(tk[part.key])
+            return h('div', { key: part.key, className: 'dshov-token-row', title: tr(t, part.labelKey) + ': ' + fullNumber(val) },
+              h('span', { className: 'dshov-swatch ' + part.tone, 'aria-hidden': 'true' }),
+              h('span', { className: 'dshov-token-name' }, tr(t, part.labelKey)),
+              h('span', { className: 'dshov-token-val' }, compactNumber(val)),
+              h('span', { className: 'dshov-token-pct' }, pctOf(val, total) + '%'))
+          }))
+        : h('div', { className: 'dshov-token-empty' }, tr(t, 'tokens.empty')))
+  }
+
+  function TokenCard(props) {
+    var d = props.derived
+    var t = props.t
+    var caption = d.tokenScope === 'today' ? tr(t, 'tokens.todayLabel') : tr(t, 'tokens.totalLabel')
+    var scopeLabel = d.tokenScope === 'today' ? tr(t, 'tokens.today') : tr(t, 'tokens.sessionTotal')
+    var mix = d.mix
+    var segs = []
+    var total = mix.sum
+    var useAll = total <= 0
+    if (useAll && mix.totalMs > 0) {
+      segs.push({ key: 'all', cls: 'is-all', label: tr(t, 'timeMix.all'), value: mix.totalMs })
+      total = mix.totalMs
+    } else {
+      segs.push({ key: 'model', cls: 'is-model', label: tr(t, 'timeMix.model'), value: mix.modelMs })
+      segs.push({ key: 'tools', cls: 'is-tools', label: tr(t, 'timeMix.tools'), value: mix.toolMs })
+      segs.push({ key: 'waiting', cls: 'is-waiting', label: tr(t, 'timeMix.waiting'), value: mix.waitingMs })
+      segs.push({ key: 'other', cls: 'is-other', label: tr(t, 'timeMix.other'), value: mix.otherMs || 0 })
+    }
+    var shown = segs.filter(function (s) { return s.value > 0 })
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'tokens.title') },
+      h('div', { className: 'dshov-card-head' },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 15 })),
+          h('h2', { className: 'dshov-card-title' }, tr(t, 'tokens.title'))),
+        h('span', { className: 'dshov-card-sub' }, scopeLabel)),
+      h(TokenDonut, { tokens: d.tokens, t: t, caption: caption }),
+      h('hr', { className: 'dshov-divider' }),
+      h('div', { className: 'dshov-timemix-head' },
+        h('span', { className: 'dshov-timemix-title' }, tr(t, 'timeMix.title')),
+        h('span', { className: 'dshov-timemix-total' }, total > 0 ? tr(t, 'timeMix.total', { time: fmtMs(total, t) }) : '')),
+      total > 0
+        ? h(React.Fragment, null,
+          h('div', { className: 'dshov-timemix-bar', role: 'img', 'aria-label': shown.map(function (s) { return s.label + ' ' + fmtMs(s.value, t) + ' ' + pctInt(s.value, total) + '%' }).join(' · ') },
+            shown.map(function (s) {
+              return h('span', { key: s.key, className: 'dshov-timemix-seg ' + s.cls, style: { width: ((s.value / total) * 100).toFixed(2) + '%' }, title: s.label + ' ' + fmtMs(s.value, t) })
+            })),
+          h('div', { className: 'dshov-timemix-legend' },
+            shown.map(function (s) {
+              return h('span', { key: s.key, className: 'dshov-timemix-item' },
+                h('span', { className: 'dshov-swatch ' + s.cls, 'aria-hidden': 'true' }),
+                h('span', null, s.label),
+                h('span', { className: 'dshov-timemix-val' }, fmtMs(s.value, t)),
+                h('span', null, pctInt(s.value, total) + '%'))
+            })))
+        : h('div', { className: 'dshov-token-empty' }, tr(t, 'timeMix.empty')),
+      h('div', { className: 'dshov-card-sub', style: { marginTop: '6px' } }, tr(t, 'timeMix.note')))
+  }
+
+  // ── Context levels ───────────────────────────────────────────────────────
+
+  function ContextCard(props) {
+    var sessions = props.sessions || []
+    var t = props.t
+    var rows = []
+    for (var i = 0; i < sessions.length; i++) {
+      var s = sessions[i]
+      var ctx = contextOf(s)
+      if (!ctx) continue
+      rows.push({ s: s, ctx: ctx })
+    }
+    if (!rows.length) return null
+    rows.sort(function (a, b) { return b.ctx.pct - a.ctx.pct })
+    rows = rows.slice(0, 5)
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'context.title') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'context.title'))),
+        h('span', { className: 'dshov-card-sub' }, tr(t, 'context.subtitle'))),
+      h('div', { className: 'dshov-ctx-list' },
+        rows.map(function (row) {
+          var title = sessionTitle(row.s, t)
+          var pct = row.ctx.pct
+          var tight = pct >= 85
+          return h('button', {
+            key: row.s.id, type: 'button', className: 'dshov-ctx-row', onClick: function () { props.onSelect(row.s.id) },
+            title: tr(t, 'context.aria', { pressure: fullNumber(row.ctx.pressure), window: fullNumber(row.ctx.window), pct: pct }),
+            style: { border: 0, background: 'transparent', padding: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer', width: '100%', display: 'block' },
+          },
+            h('div', { className: 'dshov-ctx-top' },
+              h('span', { className: 'dshov-status-dot is-sm', 'data-status': row.s.status, 'aria-hidden': 'true' }),
+              h('span', { className: 'dshov-ctx-name' }, title),
+              tight ? h('span', { className: 'dshov-chip dshov-chip-err' }, h('span', { className: 'dshov-ctx-tight', 'aria-hidden': 'true' }), tr(t, 'context.tight')) : null,
+              h('span', { className: 'dshov-ctx-pct' }, pct + '%')),
+            h('span', { className: 'dshov-ctx-track-lg', 'aria-hidden': 'true' },
+              h('span', { className: 'dshov-ctx-fill ' + ctxColorClass(pct), style: { width: pct + '%' } })))
+        })))
+  }
+
+
+  // ── Stage / pending / session card ──────────────────────────────────────
+
+  function stageView(session, t) {
+    var stage = session.stage || {}
+    var code = stage.code || 'idle'
+    var approvals = (session.pending && session.pending.approvals) || []
+    var questions = (session.pending && session.pending.questions) || []
+    if (code === 'waiting') {
+      if (approvals.length > 0) {
+        return { glyph: 'shield', label: tr(t, 'stage.waitingApproval', { tool: approvals[0].toolName || 'tool' }), detail: approvals[0].reason || '' }
+      }
+      return { glyph: 'question', label: tr(t, 'stage.waitingQuestion'), detail: questions.length ? (questions[0].title || '') : '' }
+    }
+    if (code === 'tool') return { glyph: 'wrench', label: tr(t, 'stage.tool') + (stage.tool ? ' · ' + stage.tool : ''), detail: stage.detail || '' }
+    if (code === 'model' || code === 'thinking') return { glyph: 'tokens', label: tr(t, 'stage.' + code), detail: '' }
+    if (code === 'background') return { glyph: 'job', label: tr(t, 'stage.background'), detail: '' }
+    if (code === 'queued') return { glyph: 'clock', label: tr(t, 'stage.queued'), detail: '' }
+    return { glyph: 'clock', label: tr(t, 'stage.idle'), detail: '' }
+  }
+
+  /** Find the active step/tool start time for live "已进行" hints. */
+  function activeStartedAt(session, now) {
+    var p = processOf(session)
+    if (p && p.turns.length) {
+      var last = p.turns[p.turns.length - 1]
+      var steps = arrOf(last && last.steps)
+      for (var i = steps.length - 1; i >= 0; i--) {
+        var st = steps[i]
+        if (!st) continue
+        var tools = arrOf(st.tools)
+        for (var j = tools.length - 1; j >= 0; j--) {
+          if (tools[j] && toolIsRunning(tools[j]) && tools[j].startedAt != null) return num(tools[j].startedAt)
+        }
+        if (stepIsRunning(st) && st.startedAt != null) return num(st.startedAt)
+      }
+    }
+    return session.activeSince ? num(session.activeSince) : 0
+  }
+
+  function PendingBlock(props) {
+    var session = props.session
+    var t = props.t
+    var now = props.now
+    var onOpen = props.onOpen
+    var info = pendingInfo(session)
+    if (!info.any) return null
+    var items = []
+    for (var i = 0; i < info.approvals.length; i++) {
+      (function (a, idx) {
+        items.push(h('button', {
+          key: 'a:' + (a.id || idx), type: 'button', className: 'dshov-pending-item',
+          onClick: function () { onOpen(session.id) }, title: tr(t, 'pending.act'),
+        },
+          h('span', { className: 'dshov-pending-item-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 13 })),
+          h('span', { className: 'dshov-pending-item-text' }, tr(t, 'pending.approval', { tool: a.toolName || 'tool' }), a.reason ? ' — ' + a.reason : ''),
+          h('span', { className: 'dshov-pending-item-go' }, tr(t, 'state.goHandle'), h(Glyph, { name: 'chevronRight', size: 12 }))))
+      })(info.approvals[i], i)
+    }
+    for (var j = 0; j < info.blockingQ.length; j++) {
+      (function (q, idx) {
+        items.push(h('button', {
+          key: 'q:' + (q.callId || idx), type: 'button', className: 'dshov-pending-item',
+          onClick: function () { onOpen(session.id) }, title: tr(t, 'pending.act'),
+        },
+          h('span', { className: 'dshov-pending-item-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'question', size: 13 })),
+          h('span', { className: 'dshov-pending-item-text' }, tr(t, 'pending.question', { title: q.title || tr(t, 'pending.questionUntitled') })),
+          h('span', { className: 'dshov-pending-item-go' }, tr(t, 'state.goHandle'), h(Glyph, { name: 'chevronRight', size: 12 }))))
+      })(info.blockingQ[j], j)
+    }
+    for (var k = 0; k < info.continuedQ.length; k++) {
+      (function (q, idx) {
+        items.push(h('button', {
+          key: 'cq:' + (q.callId || idx), type: 'button', className: 'dshov-pending-item',
+          onClick: function () { onOpen(session.id) }, title: tr(t, 'pending.act'),
+        },
+          h('span', { className: 'dshov-pending-item-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'chat', size: 13 })),
+          h('span', { className: 'dshov-pending-item-text' }, tr(t, 'pending.questionContinued', { title: q.title || tr(t, 'pending.questionUntitled') })),
+          h('span', { className: 'dshov-pending-item-go' }, h(Glyph, { name: 'chevronRight', size: 12 }))))
+      })(info.continuedQ[k], k)
+    }
+    for (var qz = 0; qz < info.queued.length; qz++) {
+      items.push(h('div', { key: 'u:' + qz, className: 'dshov-pending-sub' },
+        h('span', { 'aria-hidden': 'true' }, h(Glyph, { name: 'chat', size: 12 })),
+        h('span', { style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, tr(t, 'session.queued', { text: info.queued[qz] }))))
+    }
+    var waited = 0
+    if (info.count > 0 && session.activeSince && session.status === 'waiting') waited = Math.max(0, now - num(session.activeSince))
+    return h('div', { className: 'dshov-pending' },
+      h('div', { className: 'dshov-pending-head' },
+        h('span', { className: 'dshov-pending-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
+        h('span', null, tr(t, 'session.pendingTitle')),
+        waited > 0 ? h('span', { className: 'dshov-pending-head-right' }, tr(t, 'state.waitingSince', { time: fmtWatch(waited) })) : null),
+      items)
+  }
+
+  function SessionCard(props) {
+    var session = props.session
+    var t = props.t
+    var now = props.now
+    var onOpen = props.onOpen
+    var onProcess = props.onProcess
+    var kids = props.kids || []
+    var status = session.status || 'idle'
+    var title = sessionTitle(session, t)
+    var stage = stageView(session, t)
+    var p = processOf(session)
+    var summary = summaryOf(session, now)
+    var tk = tokensOf(session)
+    var ctx = contextOf(session)
+    var model = modelInfoOf(session)
+    var rb = ribbonOf(session, now)
+    var elapsed = elapsedOf(session, now, p)
+    var showElapsed = (status === 'running' || status === 'waiting' || status === 'background')
+    var started = activeStartedAt(session, now)
+    var activeRunning = (status === 'running' || status === 'waiting') && started > 0
+    var activeFor = activeRunning ? Math.max(0, now - started) : 0
+    var progress = arrOf(session.progress).slice(-2).reverse()
+    var jobs = arrOf(session.jobs)
+    var activeKids = 0
+    for (var ki = 0; ki < kids.length; ki++) if (kids[ki].status !== 'idle') activeKids++
+    var modelShort = (model.display || model.id).length > 30 ? (model.display || model.id).slice(0, 29) + '…' : (model.display || model.id)
+    var meta = []
+    if (ctx) {
+      meta.push(h('span', { key: 'ctx', className: 'dshov-meta-item', title: tr(t, 'session.contextTitle', { pressure: fullNumber(ctx.pressure), window: fullNumber(ctx.window) }) },
+        h('span', { className: 'dshov-ctx-mini' },
+          h('span', { className: 'dshov-meta-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 12 })),
+          h('span', null, tr(t, 'session.context', { pct: ctx.pct })),
+          h('span', { className: 'dshov-ctx-track', 'aria-hidden': 'true' }, h('span', { className: 'dshov-ctx-fill ' + ctxTone(ctx.pct), style: { width: ctx.pct + '%' } }))),
+        ctx.pct >= 85 ? h('span', { className: 'dshov-chip dshov-chip-err' }, tr(t, 'context.tight')) : null))
+    }
+    meta.push(h('span', { key: 'tok', className: 'dshov-meta-item', title: tr(t, 'session.tokensTitle', { input: fullNumber(tk.input), output: fullNumber(tk.output), cacheRead: fullNumber(tk.cacheRead), cacheWrite: fullNumber(tk.cacheWrite) }) },
+      h('span', { className: 'dshov-meta-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 12 })),
+      h('span', null, tr(t, 'session.tokens', { n: compactNumber(tk.total) }))))
+    if (summary.toolErrors > 0) {
+      meta.push(h('span', { key: 'err', className: 'dshov-meta-item' },
+        h('span', { className: 'dshov-err-dot', 'aria-hidden': 'true' }), tr(t, 'session.toolErrors', { n: summary.toolErrors })))
+    }
+    if (kids.length > 0) {
+      meta.push(h('button', { key: 'kids', type: 'button', className: 'dshov-linkbtn', onClick: function () { onProcess(session.id) } },
+        h(Glyph, { name: 'branch', size: 12 }), tr(t, 'session.subagentsCount', { total: kids.length, active: activeKids })))
+    }
+    if (jobs.length > 0) {
+      meta.push(h('span', { key: 'job', className: 'dshov-meta-item', title: tr(t, 'session.jobsCount', { n: jobs.length }) }, h('span', { className: 'dshov-meta-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'job', size: 12 })), tr(t, 'session.jobsCount', { n: jobs.length })))
+    }
+    var openBtn = h('button', {
+      type: 'button', className: 'dshov-open-btn', onClick: function () { onOpen(session.id) },
+      'aria-label': tr(t, 'session.open', { title: title }), title: tr(t, 'session.openHint'),
+    }, h(Glyph, { name: 'arrowUpRight', size: 15 }))
+
+    return h('article', { className: 'dshov-session', 'data-status': status, 'data-idle': status === 'idle' ? 'true' : 'false', 'aria-label': title },
+      h('div', { className: 'dshov-session-top' },
+        h('span', { className: 'dshov-status-dot', 'data-status': status, 'aria-hidden': 'true' }),
+        h('div', { className: 'dshov-session-main' },
+          h('div', { className: 'dshov-session-title-row' },
+            h('button', {
+              type: 'button', className: 'dshov-title-btn', onClick: function () { onOpen(session.id) },
+              'aria-label': tr(t, 'session.open', { title: title }), title: tr(t, 'session.openHint'),
+            }, h('span', { className: 'dshov-session-title' }, title)),
+            h('div', { className: 'dshov-session-actions' },
+              props.modelCount > 1 && model.id ? h('span', { className: 'dshov-model-chip', title: tr(t, 'session.modelLabel', { model: model.id }) }, modelShort) : null,
+              openBtn)),
+          h('div', { className: 'dshov-session-sub' },
+            h('span', { className: 'dshov-sub-status' }, tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle'))),
+            session.origin === 'subagent' ? h('span', { className: 'dshov-chip dshov-chip-soft' }, tr(t, 'session.subagent')) : null,
+            session.openTurn != null ? h('span', { className: 'dshov-num' }, 'T' + session.openTurn + (session.openStep != null ? ' · S' + session.openStep : '')) : null,
+            h('span', { title: tr(t, 'session.idTitle', { id: session.id }), style: { fontFamily: 'var(--ov-mono)' } }, shortId(session.id))),
+          h('div', { className: 'dshov-stage-row' },
+            h('span', { className: 'dshov-stage-icon', 'aria-hidden': 'true' }, h(Glyph, { name: stage.glyph, size: 14 })),
+            h('span', { className: 'dshov-stage-text' }, stage.label),
+            stage.detail ? h('span', { className: 'dshov-stage-detail', title: stage.detail }, stage.detail) : null,
+            activeRunning && activeFor > 0 ? h('span', { className: 'dshov-stage-timer' }, '· ' + tr(t, 'session.stageElapsed', { time: fmtWatch(activeFor) })) : null,
+            h('button', { type: 'button', className: 'dshov-linkbtn dshov-viewproc', onClick: function () { onProcess(session.id) } },
+              tr(t, 'session.viewProcess'), h(Glyph, { name: 'chevronRight', size: 12 }))),
+          status === 'running' && !rb ? h('div', { className: 'dshov-ribbon-meta' }, h('span', { className: 'dshov-card-sub' }, tr(t, 'session.processing'))) : null,
+          h(PendingBlock, { session: session, t: t, now: now, onOpen: onOpen }),
+          !rb && progress.length > 0 ? h('div', { className: 'dshov-progress-block' },
+            progress.map(function (item, idx) {
+              var kind = item.kind || 'event'
+              var key = 'kind.' + kind
+              var label = tr(t, key)
+              return h('div', { key: idx, className: 'dshov-progress-row' },
+                h('span', { className: 'dshov-progress-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: kindGlyph(kind), size: 12 })),
+                h('span', null,
+                  h('span', { className: 'dshov-progress-kind' }, (label === key ? tr(t, 'kind.event') : label) + ' · '),
+                  kind === 'tool-call' || kind === 'tool-error' || kind === 'approval' ? h('span', { className: 'dshov-mono' }, item.text || '') : (item.text || ''),
+                  item.detail ? h('span', { className: 'dshov-progress-kind' }, ' — ' + item.detail) : null))
+            })) : null,
+          kids.length > 0 ? h('div', { className: 'dshov-kids' }, kids.slice(0, 3).map(function (kid) {
+            var kst = kid.status || 'idle'
+            var ktitle = sessionTitle(kid, t)
+            var kp = processOf(kid)
+            var ks = summaryOf(kid, now)
+            var kel = elapsedOf(kid, now, kp)
+            var kstage = stageView(kid, t)
+            return h('button', { key: kid.id, type: 'button', className: 'dshov-kid', onClick: function () { onProcess(kid.id) }, title: tr(t, 'session.openProcess', { title: ktitle }) },
+              h('span', { className: 'dshov-status-dot is-sm', 'data-status': kst, 'aria-hidden': 'true' }),
+              h('span', { className: 'dshov-kid-title' }, ktitle),
+              kstage.label ? h('span', { className: 'dshov-kid-tool' }, kstage.detail ? kstage.detail : kstage.label) : null,
+              h('span', { className: 'dshov-kid-time' }, tr(t, 'session.steps', { n: ks.steps || (kp ? arrOf(kp.turns).length : 0) }), kel > 0 ? ' · ' + fmtDuration(kel, t) : ''))
+          }), kids.length > 3 ? h('div', { className: 'dshov-card-sub', style: { paddingLeft: '14px' } }, '+' + (kids.length - 3)) : null) : null),
+        ),
+      h('div', { className: 'dshov-meta-row' }, meta))
+  }
+
+
+  // ── Fleet tree ──────────────────────────────────────────────────────────
+
+  function FleetCard(props) {
+    var d = props.derived
+    var t = props.t
+    var now = props.now
+    var onProcess = props.onProcess
+    var sessions = d.sessions
+    var byId = props.sessionById
+    var roots = []
+    var childMap = {}
+    for (var i = 0; i < sessions.length; i++) {
+      var s = sessions[i]
+      if (s.origin === 'subagent' && s.parentSessionId && byId.has(s.parentSessionId)) {
+        if (!childMap[s.parentSessionId]) childMap[s.parentSessionId] = []
+        childMap[s.parentSessionId].push(s)
+      }
+    }
+    for (var pid in childMap) {
+      if (!Object.prototype.hasOwnProperty.call(childMap, pid)) continue
+      childMap[pid].sort(sessionSort)
+    }
+    for (var r = 0; r < sessions.length; r++) {
+      var sr = sessions[r]
+      if (!childMap[sr.id]) continue
+      roots.push(sr)
+    }
+    roots.sort(function (a, b) {
+      var ka = childMap[a.id] || [], kb = childMap[b.id] || []
+      var aa = 0, ab = 0
+      for (var x = 0; x < ka.length; x++) if (ka[x].status !== 'idle') aa++
+      for (var y = 0; y < kb.length; y++) if (kb[y].status !== 'idle') ab++
+      if (aa !== ab) return ab - aa
+      return sessionSort(a, b)
+    })
+    var activeCount = 0
+    for (var sc = 0; sc < d.subs.length; sc++) if (d.subs[sc].status !== 'idle') activeCount++
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'fleet.title') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'fleet.title'))),
+        h('span', { className: 'dshov-card-sub' }, tr(t, 'fleet.count', { total: d.subs.length, active: activeCount }))),
+      roots.length === 0
+        ? h('div', { className: 'dshov-fleet-empty' },
+          h('span', { className: 'dshov-fleet-empty-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 14 })),
+          h('span', null, tr(t, 'fleet.empty')))
+        : h('div', { className: 'dshov-fleet' }, roots.slice(0, 3).map(function (root) {
+          var kids = childMap[root.id] || []
+          var shown = kids.slice(0, 6)
+          var rs = summaryOf(root, now)
+          var rp = processOf(root)
+          var rel = elapsedOf(root, now, rp)
+          var rtitle = sessionTitle(root, t)
+          var rmeta = rs.steps ? tr(t, 'session.steps', { n: rs.steps }) : ''
+          if (!rmeta && root.openTurn != null) rmeta = 'T' + root.openTurn
+          return h('div', { key: root.id, className: 'dshov-fleet-group' },
+            h('button', { type: 'button', className: 'dshov-fleet-root', onClick: function () { onProcess(root.id) }, title: sessionFullTitle(root) || tr(t, 'session.openProcess', { title: rtitle }) },
+              h('span', { className: 'dshov-status-dot is-sm', 'data-status': root.status || 'idle', 'aria-hidden': 'true' }),
+              h('span', { className: 'dshov-fleet-title' }, rtitle),
+              rmeta ? h('span', { className: 'dshov-fleet-meta' }, rmeta) : null,
+              rel > 0 ? h('span', { className: 'dshov-fleet-meta' }, fmtDuration(rel, t)) : null),
+            h('div', { className: 'dshov-fleet-tree' }, shown.map(function (kid) {
+              var ktitle = sessionTitle(kid, t)
+              var kp = processOf(kid)
+              var ks = summaryOf(kid, now)
+              var kel = elapsedOf(kid, now, kp)
+              var kstage = stageView(kid, t)
+              return h('button', { key: kid.id, type: 'button', className: 'dshov-fleet-child', onClick: function () { onProcess(kid.id) }, title: (sessionFullTitle(kid) || ktitle) + ' · ' + tr(t, 'session.openProcess', { title: ktitle }) },
+                h('span', { className: 'dshov-status-dot is-sm', 'data-status': kid.status || 'idle', 'aria-hidden': 'true' }),
+                h('span', { className: 'dshov-fleet-title' }, ktitle),
+                kid.status === 'running' || kid.status === 'waiting'
+                  ? h('span', { className: 'dshov-fleet-meta', title: kstage.detail || kstage.label }, kstage.detail ? truncate(kstage.detail, 28) : '')
+                  : null,
+                h('span', { className: 'dshov-fleet-meta' }, kel > 0 ? fmtDuration(kel, t) : (ks.turns ? 'T' + ks.turns : '')))
+            }), kids.length > 6 ? h('div', { className: 'dshov-fleet-more' }, tr(t, 'fleet.more', { n: kids.length - 6 })) : null))
+        }))
+    )
+  }
+
+  // ── Jobs ────────────────────────────────────────────────────────────────
+
+  function jobStatusKey(status) {
+    if (status === 'running' || status === 'stopping' || status === 'completed' || status === 'killed' || status === 'failed') return 'jobs.' + status
+    return 'jobs.running'
+  }
+
+  function JobRow(props) {
+    var job = props.job
+    var t = props.t
+    var now = props.now
+    var status = job.status || 'running'
+    var elapsed = job.startedAt && (status === 'running' || status === 'stopping') ? Math.max(0, now - num(job.startedAt)) : 0
+    var ownerTitle = props.ownerTitle || ''
+    var onOpen = props.onOpen
+    var content = [
+      h('span', { key: 'top', className: 'dshov-job-top' },
+        h('span', { className: 'dshov-job-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: status === 'stopping' ? 'clock' : 'play', size: 12 })),
+        h('span', { className: 'dshov-job-label', title: job.label || job.id }, job.label || job.id),
+        h('span', { className: 'dshov-job-status' },
+          h('span', { className: 'dshov-job-status-dot', 'data-status': status, 'aria-hidden': 'true' }),
+          tr(t, jobStatusKey(status)), elapsed > 0 ? ' · ' + fmtDuration(elapsed, t) : '')),
+    ]
+    var sub = []
+    if (ownerTitle) sub.push(h('span', { key: 'owner', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, ownerTitle))
+    if (job.kind || job.detail || job.progress) sub.push(h('span', { key: 'detail', className: 'dshov-job-detail' }, job.detail || job.progress || job.kind))
+    if (sub.length) content.push(h('span', { key: 'sub', className: 'dshov-job-sub' }, sub))
+    if (onOpen && job.owner) {
+      return h('button', { type: 'button', className: 'dshov-job', onClick: function () { onOpen(job.owner) }, title: tr(t, 'jobs.open') + (ownerTitle ? ' · ' + ownerTitle : '') }, content)
+    }
+    return h('div', { className: 'dshov-job' }, content)
+  }
+
+  function JobsCard(props) {
+    var jobs = props.jobs || []
+    var t = props.t
+    var now = props.now
+    var byId = props.sessionById
+    var onOpen = props.onOpen
+    if (!jobs.length) return null
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'jobs.title') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'job', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'jobs.title'))),
+        h('span', { className: 'dshov-card-sub' }, jobs.length + '')),
+      h('div', { className: 'dshov-jobs' }, jobs.map(function (job) {
+        var owner = job.owner ? byId.get(job.owner) : null
+        return h(JobRow, {
+          key: job.id, job: job, t: t, now: now, onOpen: owner ? onOpen : null,
+          ownerTitle: owner ? sessionTitle(owner, t) : (job.owner || ''),
+        })
+      })))
+  }
+
+
+  // ── CoverageCard (v2.3): read-only host domains with honest availability ──
+  function numOr0(v) { return num(v) }
+  function CoverageCard(props) {
+    var data = props.data
+    var t = props.t
+    if (!data) return null
+    var hasAny = (data.automation !== undefined || data.plugins !== undefined || data.mcp !== undefined)
+    if (!hasAny) return null
+    function unavailable(domain) {
+      return h('span', { className: 'dshov-cov-na' }, tr(t, 'coverage.unavailable'))
+    }
+    var auto = data.automation, plg = data.plugins, mcp = data.mcp
+    var rows = []
+    if (auto && typeof auto === 'object') {
+      rows.push(h('div', { key: 'auto', className: 'dshov-cov-row' },
+        h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.automation')),
+        auto.available
+          ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.autoValue', { active: numOr0(auto.active), total: numOr0(auto.total), paused: numOr0(auto.paused) }))
+          : unavailable('automation')))
+    }
+    if (plg && typeof plg === 'object') {
+      rows.push(h('div', { key: 'plugins', className: 'dshov-cov-row' },
+        h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.plugins')),
+        plg.available
+          ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.pluginsValue', { enabled: numOr0(plg.enabled), total: numOr0(plg.total), failed: numOr0(plg.failed) }))
+          : unavailable('plugins')))
+    }
+    if (mcp && typeof mcp === 'object') {
+      rows.push(h('div', { key: 'mcp', className: 'dshov-cov-row' },
+        h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.mcp')),
+        mcp.available
+          ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.mcpValue', { connected: numOr0(mcp.connected), total: numOr0(mcp.total), tools: numOr0(mcp.tools) }))
+          : unavailable('mcp')))
+    }
+    return h('section', { className: 'dshov-card dshov-cov-card', 'aria-label': tr(t, 'coverage.title') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'coverage.title'))),
+        h('span', { className: 'dshov-card-sub' }, tr(t, 'coverage.sub'))),
+      h('div', { className: 'dshov-cov-rows' }, rows),
+      h('p', { className: 'dshov-card-sub dshov-cov-note' }, tr(t, 'coverage.hint')))
+  }
+
+  // ── Timeline ────────────────────────────────────────────────────────────
+
+  function timelineTone(kind) {
+    if (kind === 'user') return 'tone-user'
+    if (kind === 'assistant' || kind === 'tool-call' || kind === 'turn') return 'tone-tools'
+    if (kind === 'tool-error') return 'tone-err'
+    if (kind === 'approval') return 'tone-warn'
+    if (kind === 'job' || kind === 'job-end') return 'tone-ok'
+    return ''
+  }
+
+  function Timeline(props) {
+    var data = props.data
+    var t = props.t
+    var now = props.now
+    var onOpen = props.onOpen
+    var limit = props.limit
+    var onMore = props.onMore
+    var showMore = props.showMore
+    var items = arrOf(props.items || data.timeline)
+    var shown = items.slice(0, limit)
+    var byId = props.sessionById
+    var sessionName = function (id) {
+      var s = byId.get(id)
+      return s ? sessionTitle(s, t) : ''
+    }
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'timeline.title') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'clock', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'timeline.title'))),
+        h('span', { className: 'dshov-card-sub' }, items.length ? items.length + '' : tr(t, 'timeline.subtitle'))),
+      items.length === 0
+        ? h('p', { className: 'dshov-tl-empty' }, tr(t, 'timeline.empty'))
+        : h('div', { className: 'dshov-tl-list' },
+          shown.map(function (item, idx) {
+            var sid = item.sessionId
+            var known = byId.has(sid)
+            var kind = item.kind || 'event'
+            var text = item.text || ''
+            var key = 'kind.' + kind
+            var label = tr(t, key)
+            if (label === key) label = tr(t, 'kind.event')
+            var prefix = item.title || ''
+            return h('button', {
+              key: String(sid) + ':' + String(item.seq) + ':' + kind + ':' + idx, type: 'button', className: 'dshov-tl-item',
+              onClick: function () { if (known) onOpen(sid) },
+              title: known ? tr(t, 'timeline.open') + ' · ' + sessionName(sid) : undefined,
+            },
+              h('span', { className: 'dshov-tl-icon ' + timelineTone(kind), 'aria-hidden': 'true' }, h(Glyph, { name: kindGlyph(kind), size: 13 })),
+              h('span', { className: 'dshov-tl-body' },
+                h('span', { className: 'dshov-tl-top' },
+                  h('span', { className: 'dshov-tl-kind' }, label),
+                  kind === 'tool-call' || kind === 'tool-error' || kind === 'approval' ? (prefix ? h('span', { className: 'dshov-tl-name' }, prefix) : null) : null,
+                  item.durationMs != null ? h('span', { className: 'dshov-tl-kind' }, '· ' + fmtMs(item.durationMs, t)) : null,
+                  h('span', { className: 'dshov-tl-when' }, fmtAgo(item.at, now, t))),
+                text ? h('span', { className: 'dshov-tl-text' }, text) : null,
+                h('span', { className: 'dshov-tl-session' }, sessionName(sid) || (sid ? shortId(sid) : ''))))
+          }),
+          showMore && items.length > limit
+            ? h('div', { className: 'dshov-tl-more' },
+              h('button', { type: 'button', className: 'dshov-btn dshov-btn-ghost', onClick: onMore },
+                tr(t, 'timeline.more', { n: items.length - limit })))
+            : null))
+  }
+
+  // ── Overview feed ───────────────────────────────────────────────────────
+
+  function Feed(props) {
+    var d = props.derived
+    var t = props.t
+    var now = props.now
+    var filter = props.filter
+    var onFilter = props.onFilter
+    var onOpen = props.onOpen
+    var onProcess = props.onProcess
+    var showIdle = props.showIdle
+    var onToggleIdle = props.onToggleIdle
+    var sessions = d.sessions
+    var byId = props.sessionById
+    var childrenByParent = {}
+    for (var i = 0; i < sessions.length; i++) {
+      var cs = sessions[i]
+      if (cs.origin === 'subagent' && cs.parentSessionId) {
+        if (!childrenByParent[cs.parentSessionId]) childrenByParent[cs.parentSessionId] = []
+        childrenByParent[cs.parentSessionId].push(cs)
+      }
+    }
+    var top = sessions.filter(function (s) { return s.origin !== 'subagent' && s.status !== 'idle' })
+    // Active subagents whose parent is not shown become their own root.
+    var rendered = {}
+    for (var t0 = 0; t0 < top.length; t0++) rendered[top[t0].id] = true
+    var extra = []
+    for (var si = 0; si < sessions.length; si++) {
+      var s = sessions[si]
+      if (s.origin === 'subagent' && s.status !== 'idle' && !rendered[s.id]) {
+        if (s.parentSessionId && rendered[s.parentSessionId]) { rendered[s.id] = true; continue }
+        // child of an active subagent already rendered (multi-level)
+        var p = s.parentSessionId ? byId.get(s.parentSessionId) : null
+        if (p && p.status !== 'idle' && rendered[p.id]) { rendered[s.id] = true; continue }
+        rendered[s.id] = true
+        extra.push(s)
+      }
+    }
+    var allActive = top.concat(extra)
+    var idle = sessions.filter(function (s) { return s.origin !== 'subagent' && s.status === 'idle' })
+    // Counts for filter chips
+    var cRunning = 0, cWaiting = 0, cAll = allActive.length
+    for (var fi = 0; fi < allActive.length; fi++) {
+      if (blockingPendingCount(allActive[fi]) > 0) cWaiting++
+      else if (allActive[fi].status === 'running' || allActive[fi].status === 'background') cRunning++
+    }
+    cRunning = d.counts.running + d.counts.background
+    var cBackground = d.counts.background
+    var cTight = 0
+    for (var ct = 0; ct < allActive.length; ct++) {
+      var cctx = contextOf(allActive[ct])
+      if (cctx && cctx.pct >= 85) cTight++
+    }
+    function isWaitingSession(s) { return s.status === 'waiting' || blockingPendingCount(s) > 0 }
+    function isTightSession(s) { var cx = contextOf(s); return !!(cx && cx.pct >= 85) }
+    var filtered = filter === 'all' ? allActive
+      : filter === 'waiting' ? allActive.filter(isWaitingSession)
+      : filter === 'tight' ? allActive.filter(isTightSession)
+      : filter === 'background' ? allActive.filter(function (s) { return s.status === 'background' })
+      : filter === 'running' ? allActive.filter(function (s) { return s.status === 'running' || s.status === 'waiting' })
+      : []
+    var ordered = filtered.slice().sort(sessionSort)
+    var wsOrder = []
+    var wsMap = {}
+    for (var w = 0; w < d.workspaces.length; w++) {
+      var ws = d.workspaces[w]
+      if (!ws || !ws.id) continue
+      wsOrder.push(ws.id)
+      wsMap[ws.id] = { id: ws.id, title: ws.title || basename(ws.path) || tr(t, 'workspaces.untitled'), path: ws.path || '', sessions: [] }
+    }
+    for (var v = 0; v < ordered.length; v++) {
+      var sv = ordered[v]
+      var wid = sv.workspaceId && wsMap[sv.workspaceId] ? sv.workspaceId : ''
+      if (!wid) {
+        var npath = normPath(sv.cwd)
+        if (npath) {
+          for (var wk in wsMap) if (Object.prototype.hasOwnProperty.call(wsMap, wk) && normPath(wsMap[wk].path) === npath) { wid = wk; break }
+        }
+      }
+      if (wid && wsMap[wid]) wsMap[wid].sessions.push(sv)
+      else {
+        if (!wsMap['__other__']) { wsMap['__other__'] = { id: '__other__', title: tr(t, 'workspaces.unnamed'), path: '', sessions: [] }; wsOrder.push('__other__') }
+        wsMap['__other__'].sessions.push(sv)
+      }
+    }
+    var groups = []
+    for (var gi = 0; gi < wsOrder.length; gi++) {
+      var grp = wsMap[wsOrder[gi]]
+      if (grp && grp.sessions.length) groups.push(grp)
+    }
+    var els = []
+    if (groups.length === 0) {
+      els.push(h('div', { key: 'empty', className: 'dshov-state' },
+        h('span', { className: 'dshov-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 20 })),
+        h('p', { className: 'dshov-state-title' }, filter === 'all' ? tr(t, 'feed.empty.title') : tr(t, 'feed.emptyFilter')),
+        h('p', { className: 'dshov-state-body' }, filter === 'all' ? tr(t, 'feed.empty.body') : null)))
+    }
+    for (var gIdx = 0; gIdx < groups.length; gIdx++) {
+      (function (group) {
+        var cards = 0
+        var pending = 0
+        for (var ii = 0; ii < group.sessions.length; ii++) {
+          pending += blockingPendingCount(group.sessions[ii])
+          cards++
+        }
+        els.push(h('section', { key: 'ws-' + group.id, className: 'dshov-ws', 'aria-label': group.title },
+          h('div', { className: 'dshov-ws-head' },
+            h('span', { className: 'dshov-ws-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'folder', size: 14 })),
+            h('h3', { className: 'dshov-ws-title', title: group.title }, group.title),
+            group.path ? h('span', { className: 'dshov-ws-path', title: group.path }, group.path) : null,
+            h('span', { className: 'dshov-ws-chips' },
+              pending > 0 ? h('span', { className: 'dshov-chip dshov-chip-warn' }, tr(t, 'workspaces.waiting', { n: pending })) : null,
+              h('span', { className: 'dshov-chip' }, tr(t, 'workspaces.count', { n: cards })))),
+          h('div', { className: 'dshov-ws-body' }, group.sessions.map(function (s) {
+            var kids = (childrenByParent[s.id] || []).filter(function (k) { return k.status !== 'idle' })
+            return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
+          }))))
+      })(groups[gIdx])
+    }
+    // v2.2: only show chips that can actually match something. "运行中" is
+    // running+waiting sessions; background sessions get their own count; a
+    // zero "等待处理" chip and the duplicate idle chip are gone.
+    var filterDefs = [{ id: 'all', label: tr(t, 'feed.filter.all'), n: cAll }]
+    var cMainRunning = cRunning - cBackground
+    if (cMainRunning > 0) filterDefs.push({ id: 'running', label: tr(t, 'feed.filter.running'), n: cMainRunning })
+    if (cBackground > 0) filterDefs.push({ id: 'background', label: tr(t, 'feed.filter.background'), n: cBackground })
+    if (cWaiting > 0) filterDefs.push({ id: 'waiting', label: tr(t, 'feed.filter.waiting'), n: cWaiting })
+    if (cTight > 0) filterDefs.push({ id: 'tight', label: tr(t, 'feed.filter.tight'), n: cTight })
+    var totalActive = cAll
+    return h('div', null,
+      h('div', { className: 'dshov-feed-head' },
+        h('div', { className: 'dshov-feed-title-line' },
+          h('h2', { className: 'dshov-feed-title' }, tr(t, 'feed.title'))),
+        h('div', { className: 'dshov-filters', role: 'group', 'aria-label': tr(t, 'feed.title') },
+          filterDefs.map(function (fd) {
+            return h('button', {
+              key: fd.id, type: 'button', className: 'dshov-filter', 'aria-pressed': filter === fd.id ? 'true' : 'false',
+              onClick: function () { onFilter(fd.id) },
+            }, h('span', null, fd.label), h('span', { className: 'dshov-filter-num' }, String(fd.n)))
+          }))),
+      filter === 'idle'
+        ? (idle.length ? h('div', { className: 'dshov-ws-body', style: { gap: '12px' } }, idle.slice().sort(sessionSort).map(function (s) {
+            return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: [] })
+          })) : h('div', { className: 'dshov-state' }, h('p', { className: 'dshov-state-body' }, tr(t, 'feed.emptyFilter'))))
+        : els)
+  }
+
+
+  // ── Process view: left session list ─────────────────────────────────────
+
+  function ProcessList(props) {
+    var t = props.t
+    var now = props.now
+    var derived = props.derived
+    var selectedId = props.selectedId
+    var onSelect = props.onSelect
+    var groups = [
+      { id: 'waiting', label: tr(t, 'status.waiting') },
+      { id: 'running', label: tr(t, 'status.running') },
+      { id: 'background', label: tr(t, 'status.background') },
+      { id: 'idle', label: tr(t, 'status.idle') },
+    ]
+    var ordered = derived.sessions.slice().sort(sessionSort)
+    return h('aside', { className: 'dshov-card dshov-proc-left', 'aria-label': tr(t, 'process.sessions') },
+      h('div', { className: 'dshov-proc-list-head' },
+        h('span', { className: 'dshov-proc-list-title' }, tr(t, 'process.sessions')),
+        h('span', { className: 'dshov-proc-list-count' }, String(ordered.length))),
+      groups.map(function (grp) {
+        var items = ordered.filter(function (s) {
+          if (grp.id === 'running') return s.status === 'running'
+          if (grp.id === 'waiting') return s.status === 'waiting'
+          if (grp.id === 'background') return s.status === 'background'
+          return s.status !== 'running' && s.status !== 'waiting' && s.status !== 'background'
+        })
+        if (!items.length) return null
+        return h('div', { key: grp.id, className: 'dshov-proc-group' },
+          h('div', { className: 'dshov-proc-group-label' },
+            h('span', { className: 'dshov-status-dot is-sm', 'data-status': grp.id, 'aria-hidden': 'true' }),
+            h('span', null, grp.label),
+            h('span', { className: 'dshov-num' }, String(items.length))),
+          items.map(function (s) {
+            var p = processOf(s)
+            var sm = summaryOf(s, now)
+            var isSub = s.origin === 'subagent'
+            var title = sessionTitle(s, t)
+            var el = elapsedOf(s, now, p)
+            var sub = ''
+            if (s.status === 'running' || s.status === 'waiting') {
+              sub = (s.openTurn != null ? 'T' + s.openTurn : '') + (s.openStep != null ? ' · S' + s.openStep : '')
+              if (el > 0) sub += (sub ? ' · ' : '') + fmtDuration(el, t)
+            } else if (sm.steps > 0) {
+              sub = tr(t, 'session.steps', { n: sm.steps }) + ' · ' + fmtMs(sm.totalMs, t)
+            } else {
+              sub = tr(t, 'status.' + (STATUS_RANK[s.status] !== undefined ? s.status : 'idle'))
+            }
+            return h('button', {
+              key: s.id, type: 'button', className: 'dshov-proc-session' + (isSub ? ' is-sub' : ''),
+              'aria-current': selectedId === s.id ? 'true' : undefined,
+              onClick: function () { onSelect(s.id) }, title: sessionFullTitle(s) || title,
+            },
+              h('span', { className: 'dshov-status-dot is-sm', 'data-status': s.status || 'idle', 'aria-hidden': 'true' }),
+              h('span', { className: 'dshov-proc-session-body' },
+                h('span', { className: 'dshov-proc-session-title' }, (isSub ? '↳ ' : '') + title),
+                h('span', { className: 'dshov-proc-session-sub' }, sub)))
+          }))
+      }))
+  }
+
+  // ── Process view: step cards ─────────────────────────────────────────────
+
+  function ModelStepCard(props) {
+    var step = props.step
+    var t = props.t
+    var now = props.now
+    var open = props.open
+    var onToggle = props.onToggle
+    var running = stepIsRunning(step)
+    var u = usageOf(step.usage)
+    var md = step.modelMs != null && isFinite(Number(step.modelMs)) ? Math.max(0, num(step.modelMs)) : null
+    if (md == null && step.startedAt != null) {
+      var sd = stepDuration(step, now)
+      if (sd != null) md = Math.max(0, sd - num(step.toolMs) - num(step.waitingMs))
+    }
+    var cachePct = u.input + u.cacheRead > 0 ? pctInt(u.cacheRead, u.input + u.cacheRead) : 0
+    var hasDetail = u.known || md != null || step.ttftMs != null || step.streamStartAt != null
+    var rows = []
+    if (u.known) {
+      rows.push(h('div', { key: 'in', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'tokens.input')), h('span', { className: 'dshov-detail-val' }, fullNumber(u.input))))
+      rows.push(h('div', { key: 'out', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'tokens.output')), h('span', { className: 'dshov-detail-val' }, fullNumber(u.output))))
+      rows.push(h('div', { key: 'cr', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'tokens.cacheRead')), h('span', { className: 'dshov-detail-val' }, fullNumber(u.cacheRead) + ' (' + cachePct + '%)')))
+      rows.push(h('div', { key: 'cw', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'tokens.cacheWrite')), h('span', { className: 'dshov-detail-val' }, fullNumber(u.cacheWrite))))
+      rows.push(h('div', { key: 'total', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'tokens.totalValue')), h('span', { className: 'dshov-detail-val' }, fullNumber(u.total))))
+    }
+    if (step.ttftMs != null) rows.push(h('div', { key: 'ttft', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'process.ttft', { time: '' }).trim()), h('span', { className: 'dshov-detail-val' }, fmtMs(step.ttftMs, t))))
+    if (step.streamStartAt != null || step.streamEndAt != null) {
+      rows.push(h('div', { key: 'stream', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'process.streamSpan')), h('span', { className: 'dshov-detail-val is-plain' }, fmtClock(step.streamStartAt) + ' → ' + fmtClock(step.streamEndAt))))
+    }
+    if (step.startedAt != null) {
+      var spanEnd = step.endedAt != null ? fmtClock(step.endedAt) : tr(t, 'process.inProgress')
+      rows.push(h('div', { key: 'span', className: 'dshov-detail-line' },
+        h('span', { className: 'dshov-detail-key' }, tr(t, 'process.startEnd')),
+        h('span', { className: 'dshov-detail-val is-plain' }, fmtClock(step.startedAt) + ' → ' + spanEnd)))
+    }
+    if (step.waitingMs) rows.push(h('div', { key: 'wait', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'timeMix.waiting')), h('span', { className: 'dshov-detail-val' }, fmtMs(step.waitingMs, t))))
+
+    var subBits = []
+    if (u.known) {
+      subBits.push(h('span', { key: 'in' }, tr(t, 'process.tokensIn', { n: compactNumber(u.input) })))
+      subBits.push(h('span', { key: 'cr' }, tr(t, 'process.cacheReadPct', { n: compactNumber(u.cacheRead), pct: cachePct })))
+      subBits.push(h('span', { key: 'out' }, tr(t, 'process.out', { n: compactNumber(u.output) })))
+      if (u.cacheWrite > 0) subBits.push(h('span', { key: 'cw' }, tr(t, 'process.cacheWrite', { n: compactNumber(u.cacheWrite) })))
+    }
+    if (step.ttftMs != null) subBits.push(h('span', { key: 'ttft' }, tr(t, 'process.ttft', { time: fmtMs(step.ttftMs, t) })))
+    if (md != null) subBits.push(h('span', { key: 'mt' }, tr(t, 'process.modelTime', { time: fmtMs(md, t) })))
+    return h('div', { className: 'dshov-stepcard' + (running ? ' is-running' : '') + (open ? ' is-open' : ''), 'data-stepcard': 'model' },
+      h('div', { className: 'dshov-stepcard-head' },
+        h('span', { className: 'dshov-stepcard-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 13 })),
+        h('span', { className: 'dshov-stepcard-role' }, tr(t, 'process.modelRole')),
+        h('span', { className: 'dshov-stepcard-name' }, running ? tr(t, 'process.modelNameRunning') : tr(t, 'process.modelName')),
+        running ? h('span', { className: 'dshov-stepcard-state' }, h('span', { className: 'dshov-ribbon-now', 'aria-hidden': 'true' }), tr(t, 'process.inProgress')) : null,
+        h('span', { className: 'dshov-stepcard-dur' }, md != null ? fmtMs(md, t) : '—'),
+        hasDetail ? h('button', {
+          type: 'button', className: 'dshov-stepcard-chev',
+          onClick: onToggle, 'aria-expanded': open ? 'true' : 'false', 'aria-label': tr(t, 'process.stepN', { n: step.step != null ? step.step : '' }),
+        }, h(Glyph, { name: 'chevronRight', size: 13 })) : null),
+      subBits.length > 0 ? h('div', { className: 'dshov-stepcard-sub' }, subBits) : h('div', { className: 'dshov-stepcard-sub' }, tr(t, 'process.noUsage')),
+      open && hasDetail ? h('div', { className: 'dshov-stepcard-detail' }, rows) : null)
+  }
+
+  function ToolStepCard(props) {
+    var tool = props.tool
+    var step = props.step
+    var t = props.t
+    var now = props.now
+    var open = props.open
+    var onToggle = props.onToggle
+    var running = toolIsRunning(tool)
+    var isError = !!tool.isError
+    var td = toolDuration(tool, now)
+    var name = String(tool.name || 'tool')
+    var summary = String(tool.summary || '')
+    var detailRows = []
+    if (summary) detailRows.push(h('div', { key: 'sum', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'process.fullSummary')), h('span', { className: 'dshov-detail-val' }, summary)))
+    if (tool.callId) detailRows.push(h('div', { key: 'id', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'process.callId')), h('span', { className: 'dshov-detail-val' }, String(tool.callId))))
+    if (tool.startedAt != null) detailRows.push(h('div', { key: 'span', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'process.startEnd')), h('span', { className: 'dshov-detail-val is-plain' }, fmtClock(tool.startedAt) + ' → ' + (tool.endedAt != null ? fmtClock(tool.endedAt) : (running ? tr(t, 'process.inProgress') : '—')))))
+    if (td != null) detailRows.push(h('div', { key: 'dur', className: 'dshov-detail-line' }, h('span', { className: 'dshov-detail-key' }, tr(t, 'process.stepDuration')), h('span', { className: 'dshov-detail-val' }, fmtMs(td, t))))
+    return h('div', { className: 'dshov-stepcard' + (isError ? ' is-error' : '') + (running ? ' is-running' : '') + (open ? ' is-open' : ''), 'data-stepcard': 'tool' },
+      h('div', { className: 'dshov-stepcard-head' },
+        h('span', { className: 'dshov-stepcard-icon is-tool' + (isError ? ' is-error' : ''), 'aria-hidden': 'true' }, h(Glyph, { name: isError ? 'alert' : 'wrench', size: 13 })),
+        h('span', { className: 'dshov-stepcard-role' }, tr(t, 'process.toolRole')),
+        h('span', { className: 'dshov-stepcard-name is-mono' }, name),
+        running ? h('span', { className: 'dshov-stepcard-state' }, h('span', { className: 'dshov-ribbon-now', 'aria-hidden': 'true' }), tr(t, 'process.toolRunning', { time: fmtWatch(td || 0) }))
+          : isError ? h('span', { className: 'dshov-stepcard-state' }, h('span', { className: 'dshov-err-dot', 'aria-hidden': 'true' }), tr(t, 'process.toolError'))
+            : h('span', { className: 'dshov-stepcard-state' }, h(Glyph, { name: 'check', size: 12 }), tr(t, 'process.toolDone')),
+        h('span', { className: 'dshov-stepcard-dur' }, td != null ? fmtMs(td, t) : '—'),
+        h('button', {
+          type: 'button', className: 'dshov-stepcard-chev',
+          onClick: onToggle, 'aria-expanded': open ? 'true' : 'false', 'aria-label': name + ' ' + (open ? '−' : '+'),
+        }, h(Glyph, { name: 'chevronRight', size: 13 }))),
+      h('div', { className: 'dshov-stepcard-summary', title: summary }, summary || tr(t, 'process.toolSummaryEmpty')),
+      open ? h('div', { className: 'dshov-stepcard-detail' }, detailRows) : null)
+  }
+
+  function StepGroup(props) {
+    var step = props.step
+    var t = props.t
+    var now = props.now
+    var turn = props.turn
+    var expanded = props.expanded || {}
+    var onToggleStep = props.onToggleStep
+    var flashKey = props.flashKey
+    if (!step) return null
+    var tools = arrOf(step.tools)
+    var running = stepIsRunning(step)
+    var anyErr = stepState(step) === 'error'
+    for (var i = 0; i < tools.length; i++) if (tools[i] && tools[i].isError) anyErr = true
+    var dotCls = 'dshov-step-dot' + (running ? ' is-running' : anyErr ? ' is-error' : tools.length && !(step.modelMs || usageOf(step.usage).total) ? ' is-tool' : '')
+    var kids = []
+    var u = usageOf(step.usage)
+    var showModel = step.modelMs != null || u.known || running || tools.length === 0 || step.endedAt == null
+    if (showModel) {
+      var mk = 'm'
+      kids.push(h(ModelStepCard, {
+        key: mk, step: step, t: t, now: now, open: !!expanded[mk],
+        onToggle: function () { onToggleStep && onToggleStep(mk) },
+      }))
+    }
+    for (var ti = 0; ti < tools.length; ti++) {
+      (function (tool, idx) {
+        var k = 't' + idx
+        kids.push(h(ToolStepCard, {
+          key: k, tool: tool, step: step, t: t, now: now, open: !!expanded[k],
+          onToggle: function () { onToggleStep && onToggleStep(k) },
+        }))
+      })(tools[ti] || {}, ti)
+    }
+    var isFlash = !!flashKey && flashKey === String(turn && turn.turn) + ':' + String(step.step)
+    return h('div', {
+      className: 'dshov-stepgroup' + (isFlash ? ' is-flash' : ''), 'data-step': step.step,
+      id: 'dshov-step-' + String(turn && turn.turn) + '-' + String(step.step),
+    },
+      h('div', { className: 'dshov-step-gutter' },
+        h('span', { className: 'dshov-step-num' }, 'S' + (step.step != null ? step.step : '?')),
+        h('span', { className: dotCls, 'aria-hidden': 'true' })),
+      h('div', { className: 'dshov-step-cards' }, kids))
+  }
+
+  // ── Process view: turn block ─────────────────────────────────────────────
+
+  function TurnBlock(props) {
+    var turn = props.turn
+    var t = props.t
+    var now = props.now
+    var open = props.open
+    var onToggleTurn = props.onToggleTurn
+    var expandedSteps = props.expandedSteps || {}
+    var onToggleStep = props.onToggleStep
+    var flashKey = props.flashKey
+    var state = turnState(turn)
+    var isRunning = state === 'running'
+    var hasErr = state === 'error' || turnHasError(turn)
+    var steps = arrOf(turn.steps).slice().sort(function (a, b) {
+      return num(a && a.step) - num(b && b.step) || num(a && a.startedAt) - num(b && b.startedAt)
+    })
+    var totalSteps = steps.length
+    var truncatedSteps = 0
+    if (steps.length > MAX_STEPS) { truncatedSteps = steps.length - MAX_STEPS; steps = steps.slice(Math.max(0, steps.length - MAX_STEPS)) }
+    // Long turns (40 retained steps) used to open as a 7-screen wall. Default
+    // to the latest 8 steps and let the reader grow the window backwards.
+    var visibleSteps = props.visibleSteps || DEFAULT_VISIBLE_STEPS
+    if (props.minVisibleSteps && props.minVisibleSteps > visibleSteps) visibleSteps = props.minVisibleSteps
+    var hiddenStepCount = 0
+    var firstShownNo = steps.length ? steps[0].step : null
+    if (steps.length > visibleSteps) {
+      hiddenStepCount = steps.length - visibleSteps
+      steps = steps.slice(hiddenStepCount)
+      firstShownNo = steps[0].step
+    }
+    var lastShownNo = steps.length ? steps[steps.length - 1].step : null
+    var dur = turnDuration(turn, now)
+    var usage = turnUsage(turn)
+    var tools = turnToolCount(turn)
+    var title = turn.turn != null ? tr(t, 'process.turnN', { n: turn.turn }) : tr(t, 'process.turnN', { n: '—' })
+    var stateLabel = isRunning ? tr(t, 'process.turnRunning') : hasErr ? tr(t, 'process.turnError') : state === 'done' ? tr(t, 'process.turnDone') : tr(t, 'process.turnOpen')
+    var userText = turn.userPreview || turn.userText || turn.preview || ''
+    var stateDotCls = 'dshov-status-dot is-sm'
+    var body = null
+    if (open) {
+      body = h('div', { className: 'dshov-turn-body' },
+        hiddenStepCount > 0 ? h('div', { className: 'dshov-turn-more', style: { margin: '0 0 8px' } },
+          h('button', {
+            type: 'button', className: 'dshov-btn dshov-step-earlier', onClick: function () { props.onShowEarlier && props.onShowEarlier(turn.turn, EARLIER_STEP_PAGE) },
+            'aria-label': tr(t, 'process.showEarlierAria', { from: firstShownNo, to: lastShownNo }),
+          }, tr(t, 'process.showEarlier', { n: Math.min(EARLIER_STEP_PAGE, hiddenStepCount), from: firstShownNo, to: lastShownNo }))) : null,
+        steps.length === 0
+          ? h('div', { className: 'dshov-proc-empty', style: { padding: '16px 12px' } },
+            h('p', { className: 'dshov-proc-empty-body' }, tr(t, 'process.empty.title')))
+          : steps.map(function (step) {
+            var key = 's' + String(step.step)
+            var expKey = String(turn.turn) + ':' + String(step.step)
+            return h(StepGroup, {
+              key: key, step: step, turn: turn, t: t, now: now,
+              expanded: expandedSteps[expKey] || {},
+              onToggleStep: function (sub) { onToggleStep(turn.turn, step.step, sub) },
+              flashKey: flashKey,
+            })
+          }),
+        visibleSteps > DEFAULT_VISIBLE_STEPS && steps.length > DEFAULT_VISIBLE_STEPS
+          ? h('div', { className: 'dshov-turn-more', style: { marginTop: '2px' } },
+            h('button', { type: 'button', className: 'dshov-linkbtn', onClick: function () { props.onCollapseEarlier && props.onCollapseEarlier() } },
+              tr(t, 'process.collapseEarlier', { n: Math.min(DEFAULT_VISIBLE_STEPS, steps.length) }))) : null,
+        truncatedSteps > 0 ? h('div', { className: 'dshov-turn-more' }, tr(t, 'process.moreSteps', { n: MAX_STEPS, total: totalSteps })) : null,
+        isRunning
+          ? h('div', { className: 'dshov-turn-end' }, tr(t, 'process.ongoing'))
+          : h('div', { className: 'dshov-turn-end' }, tr(t, 'process.turnEnd', { time: fmtMs(dur, t), tokens: compactNumber(usage.total) })))
+    }
+    return h('div', { className: 'dshov-turn', 'data-open': open ? 'true' : 'false', 'data-turn': turn.turn },
+      h('button', { type: 'button', className: 'dshov-turn-head', onClick: onToggleTurn, 'aria-expanded': open ? 'true' : 'false' },
+        h('span', { className: 'dshov-turn-chev', 'aria-hidden': 'true' }, h(Glyph, { name: 'chevronRight', size: 13 })),
+        h('span', { className: 'dshov-turn-head-main' },
+          h('span', { className: 'dshov-turn-head-row' },
+            h('span', { className: 'dshov-turn-title' }, title),
+            h('span', { className: 'dshov-turn-state' },
+              h('span', { className: 'dshov-status-dot is-sm', 'data-status': isRunning ? 'running' : 'idle', 'aria-hidden': 'true' }),
+              stateLabel),
+            h('span', { className: 'dshov-turn-stats' },
+              h('span', { className: 'dshov-turn-dur' }, fmtMs(dur, t)),
+              h('span', null, tr(t, 'process.turnMeta', { steps: totalSteps, tools: tools, tokens: compactNumber(usage.total) })))),
+          h('span', { className: 'dshov-turn-user' }, userText ? ('“' + userText + '”') : tr(t, 'process.turnFallbackUser'))),
+        h('span', { className: 'dshov-turn-chev', 'aria-hidden': 'true' })),
+      body)
+  }
+
+  // ── Process view inspector cards ────────────────────────────────────────
+
+  function InspectorTokenCard(props) {
+    var session = props.session
+    var t = props.t
+    var tk = tokensOf(session)
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'tokens.sessionTotal') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'tokens.sessionTotal'))),
+        h('span', { className: 'dshov-card-sub' }, tr(t, 'tokens.title'))),
+      h(TokenDonut, { tokens: tk, t: t, caption: tr(t, 'tokens.totalLabel') }))
+  }
+
+  function InspectorContextCard(props) {
+    var session = props.session
+    var t = props.t
+    var ctx = contextOf(session)
+    var model = modelInfoOf(session)
+    if (!ctx && !model.id) return null
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'context.title') },
+      ctx ? h(React.Fragment, null,
+        h('div', { className: 'dshov-card-head', style: { marginBottom: '8px' } },
+          h('div', { className: 'dshov-card-head-main' },
+            h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 15 })),
+            h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'context.title'))),
+          ctx.pct >= 85 ? h('span', { className: 'dshov-chip dshov-chip-err' }, tr(t, 'context.tight')) : null),
+        h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '5px' } },
+          h('span', { className: 'dshov-statvalue', style: { fontSize: '20px' } }, ctx.pct + '%'),
+          h('span', { className: 'dshov-card-sub' }, compactNumber(ctx.pressure) + ' / ' + compactNumber(ctx.window))),
+        h('span', { className: 'dshov-ctx-track-lg', style: { height: '8px', display: 'block' }, title: tr(t, 'context.aria', { pressure: fullNumber(ctx.pressure), window: fullNumber(ctx.window), pct: ctx.pct }), role: 'img', 'aria-label': tr(t, 'context.aria', { pressure: fullNumber(ctx.pressure), window: fullNumber(ctx.window), pct: ctx.pct }) },
+          h('span', { className: 'dshov-ctx-fill ' + ctxTone(ctx.pct), style: { width: ctx.pct + '%' } }))) : null,
+      ctx && model.id ? h('hr', { className: 'dshov-divider' }) : null,
+      model.id ? h('div', null,
+        h('div', { className: 'dshov-ins-section-title' }, tr(t, 'process.modelLabel')),
+        h('div', { className: 'dshov-ins-model' }, model.display || model.id),
+        model.reasoningEffort ? h('div', { className: 'dshov-card-sub', style: { marginTop: '2px' } }, tr(t, 'process.reasoningEffort', { level: model.reasoningEffort })) : null) : null)
+  }
+
+  function InspectorSubagentsCard(props) {
+    var kids = props.kids
+    if (!kids || !kids.length) return null
+    var t = props.t
+    var now = props.now
+    var onSelect = props.onSelect
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'process.subagents') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'process.subagents'))),
+        h('span', { className: 'dshov-card-sub' }, String(kids.length))),
+      h('div', { className: 'dshov-fleet-tree', style: { marginLeft: '4px' } }, kids.map(function (kid) {
+        var kp = processOf(kid)
+        var ks = summaryOf(kid, now)
+        var kel = elapsedOf(kid, now, kp)
+        return h('button', { key: kid.id, type: 'button', className: 'dshov-fleet-child', onClick: function () { onSelect(kid.id) } },
+          h('span', { className: 'dshov-status-dot is-sm', 'data-status': kid.status || 'idle', 'aria-hidden': 'true' }),
+          h('span', { className: 'dshov-fleet-title' }, sessionTitle(kid, t)),
+          h('span', { className: 'dshov-fleet-meta' }, kel > 0 ? fmtDuration(kel, t) : tr(t, 'session.steps', { n: ks.steps || 0 })))
+      })))
+  }
+
+  function InspectorStatsCard(props) {
+    var s = props.session
+    var sm = props.summary
+    var t = props.t
+    var cells = [
+      { k: 'turns', label: tr(t, 'process.stats.turns'), v: String(sm.turns || 0) },
+      { k: 'steps', label: tr(t, 'process.stats.steps'), v: String(sm.steps || 0) },
+      { k: 'tools', label: tr(t, 'process.stats.tools'), v: String(sm.toolCalls || 0) },
+    ]
+    if (sm.toolErrors > 0) cells.push({ k: 'failed', label: tr(t, 'process.stats.failed'), v: String(sm.toolErrors) })
+    if (sm.modelMs > 0) cells.push({ k: 'model', label: tr(t, 'process.stats.model'), v: fmtMs(sm.modelMs, t) })
+    if (sm.toolMs > 0) cells.push({ k: 'tool', label: tr(t, 'process.stats.tool'), v: fmtMs(sm.toolMs, t) })
+    if (sm.waitingMs > 0) cells.push({ k: 'wait', label: tr(t, 'timeMix.waiting'), v: fmtMs(sm.waitingMs, t) })
+    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'process.stats.title') },
+      h('div', { className: 'dshov-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshov-card-head-main' },
+          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 15 })),
+          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'process.stats.title')))),
+      h('div', { className: 'dshov-statgrid' }, cells.map(function (c) {
+        return h('div', { key: c.k, className: 'dshov-statcell' },
+          h('div', { className: 'dshov-statvalue' }, c.v),
+          h('div', { className: 'dshov-statlabel' }, c.label))
+      })))
+  }
+
+  // ── Process view root ───────────────────────────────────────────────────
+
+  function ProcessView(props) {
+    var data = props.data
+    var derived = props.derived
+    var t = props.t
+    var now = props.now
+    var selectedId = props.selectedId
+    var onSelect = props.onSelect
+    var onOpen = props.onOpen
+    var onBack = props.onBack
+    var focus = props.focus
+    var timelineLimit = props.timelineLimit
+    var setTimelineLimit = props.setTimelineLimit
+    var byId = props.sessionById
+
+    var expandedState = React.useState({})
+    var expanded = expandedState[0]
+    var setExpanded = expandedState[1]
+    var stepsState = React.useState({})
+    var expandedSteps = stepsState[0]
+    var setExpandedSteps = stepsState[1]
+    var visibleState = React.useState({})
+    var visibleCounts = visibleState[0]
+    var setVisibleCounts = visibleState[1]
+    var flashState = React.useState(null)
+    var flashKey = flashState[0]
+    var setFlashKey = flashState[1]
+    var centerRef = React.useRef(null)
+
+    // Reset turn/step expansion when switching sessions.
+    React.useEffect(function () {
+      setExpanded({})
+      setExpandedSteps({})
+      setVisibleCounts({})
+    }, [selectedId])
+
+    // Focus: scroll to the requested step, briefly flash it. The step window
+    // (and turn expansion) are derived from flashKey, so the effect also
+    // re-runs once flashKey is set and the target node actually exists.
+    React.useEffect(function () {
+      if (!focus || !centerRef.current) return undefined
+      var root = centerRef.current
+      var target = null
+      try {
+        target = root.querySelector('[data-step="' + String(focus.step) + '"]')
+      } catch (err) {}
+      if (flashKey === null) {
+        setFlashKey(String(focus.turn) + ':' + String(focus.step))
+        return undefined
+      }
+      if (target && typeof target.scrollIntoView === 'function') {
+        try { target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch (err) {}
+      }
+      var id = setTimeout(function () { setFlashKey(null) }, 1600)
+      return function () { clearTimeout(id) }
+    }, [focus, selectedId, flashKey])
+
+    var session = selectedId ? byId.get(selectedId) : null
+
+    if (!session) {
+      var noSessions = !arrOf(data && data.sessions).length
+      return h('div', { className: 'dshov-process', style: { gridTemplateColumns: 'minmax(0,1fr)' } },
+        h('div', { className: 'dshov-state' },
+          h('span', { className: 'dshov-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 20 })),
+          h('p', { className: 'dshov-state-title' }, tr(t, noSessions ? 'process.noSessions.title' : 'process.missing.title')),
+          h('p', { className: 'dshov-state-body' }, tr(t, noSessions ? 'process.noSessions.body' : 'process.missing.body')),
+          h('div', { className: 'dshov-state-action' }, h('button', { type: 'button', className: 'dshov-btn', onClick: onBack }, tr(t, 'process.backOverview')))))
+    }
+
+    var p = processOf(session)
+    var sm = summaryOf(session, now)
+    var title = sessionTitle(session, t)
+    var status = session.status || 'idle'
+    var model = modelInfoOf(session)
+    var ctx = contextOf(session)
+    var allTurns = p ? p.turns : []
+    var shownStart = Math.max(0, allTurns.length - MAX_TURNS)
+    if (flashTurn !== null) {
+      // A ribbon click can anchor a step in an older turn: never hide it.
+      for (var fti = 0; fti < allTurns.length; fti++) {
+        if (String(allTurns[fti] && allTurns[fti].turn) === flashTurn) { if (fti < shownStart) shownStart = fti; break }
+      }
+    }
+    var shownTurns = allTurns.slice(shownStart)
+    var hiddenTurns = shownStart
+    var kids = childrenOf(session.id, derived.sessions)
+    var ownedJobs = derived.jobs.filter(function (j) { return j.owner === session.id && (j.status === 'running' || j.status === 'stopping') })
+    var pending = pendingInfo(session)
+    var lastTurn = shownTurns.length ? shownTurns[shownTurns.length - 1] : null
+    var lastKey = lastTurn ? String(lastTurn.turn) : ''
+    var flashTurn = flashKey ? flashKey.split(':')[0] : null
+    var flashStep = flashKey ? flashKey.split(':')[1] : null
+
+    function isOpen(turn) {
+      var k = String(turn.turn)
+      if (expanded[k] !== undefined) return !!expanded[k]
+      if (flashTurn !== null && k === flashTurn) return true
+      return k === lastKey
+    }
+
+    // How many trailing steps the focused turn must expose to include the
+    // anchored step (0 when this turn is not the focus target).
+    function focusVisibleFor(key) {
+      if (flashTurn === null || String(key) !== String(flashTurn)) return 0
+      for (var i = 0; i < shownTurns.length; i++) {
+        if (String(shownTurns[i].turn) !== String(key)) continue
+        var st = arrOf(shownTurns[i].steps).slice().sort(function (a, b) { return num(a && a.step) - num(b && b.step) })
+        for (var j = 0; j < st.length; j++) if (String(st[j].step) === String(flashStep)) return st.length - j
+      }
+      return 0
+    }
+
+    var centerEls = []
+    centerEls.push(h('header', { key: 'head', className: 'dshov-card dshov-proc-head' },
+      h('div', { className: 'dshov-proc-head-top' },
+        h('div', { style: { minWidth: 0, flex: '1 1 auto' } },
+          h('h2', { className: 'dshov-proc-title' }, title)),
+        h('div', { className: 'dshov-proc-head-actions' },
+          h('button', { type: 'button', className: 'dshov-btn', onClick: function () { onOpen(session.id) }, 'aria-label': tr(t, 'session.open', { title: title }) },
+            tr(t, 'process.open'), h(Glyph, { name: 'arrowUpRight', size: 14 })))),
+      h('div', { className: 'dshov-proc-head-meta' },
+        h('span', { className: 'dshov-sub-status' }, h('span', { className: 'dshov-status-dot is-sm', 'data-status': status, 'aria-hidden': 'true' }), tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle'))),
+        model.id ? h('span', { className: 'dshov-model-chip', title: model.id + (model.reasoningEffort ? ' · ' + model.reasoningEffort : '') }, (model.display || model.id).length > 30 ? (model.display || model.id).slice(0, 29) + '…' : (model.display || model.id)) : null,
+        session.startedAt || session.createdAt ? h('span', null, fmtClock(session.startedAt || session.createdAt) + ' · ') : null,
+        h('span', null, tr(t, 'session.turnMeta', {
+          time: fmtDuration(elapsedOf(session, now, p), t),
+          steps: sm.steps || 0, tools: sm.toolCalls || 0, tokens: compactNumber(tokensOf(session).total),
+        }))),
+      session.origin === 'subagent' && session.parentSessionId && byId.has(session.parentSessionId)
+        ? h('div', { className: 'dshov-proc-head-meta', style: { marginTop: '4px' } },
+          h('span', { className: 'dshov-card-sub' }, '↳ '),
+          h('button', { type: 'button', className: 'dshov-linkbtn', onClick: function () { onSelect(session.parentSessionId) } }, sessionTitle(byId.get(session.parentSessionId), t)))
+        : null))
+
+    if (!p || !allTurns.length) {
+      centerEls.push(h('div', { key: 'empty', className: 'dshov-proc-empty' },
+        h('span', { className: 'dshov-proc-empty-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 19 })),
+        h('p', { className: 'dshov-proc-empty-title' }, tr(t, 'process.empty.title')),
+        h('p', { className: 'dshov-proc-empty-body' }, tr(t, 'process.empty.body')),
+        arrOf(session.progress).length ? h('div', { style: { marginTop: '14px', textAlign: 'left', display: 'inline-block', maxWidth: '460px' } },
+          h('div', { className: 'dshov-progress-block-label' }, tr(t, 'process.empty.legacy')),
+          arrOf(session.progress).slice(-6).reverse().map(function (item, idx) {
+            var kind = item.kind || 'event'
+            var key = 'kind.' + kind
+            var label = tr(t, key)
+            return h('div', { key: idx, className: 'dshov-progress-row' },
+              h('span', { className: 'dshov-progress-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: kindGlyph(kind), size: 12 })),
+              h('span', null, h('span', { className: 'dshov-progress-kind' }, (label === key ? tr(t, 'kind.event') : label) + ' · '),
+                kind === 'tool-call' || kind === 'tool-error' || kind === 'approval' ? h('span', { className: 'dshov-mono' }, item.text || '') : (item.text || ''),
+                item.detail ? h('span', { className: 'dshov-progress-kind' }, ' — ' + item.detail) : null))
+          })) : null,
+        h('div', { className: 'dshov-state-action' },
+          h('button', { type: 'button', className: 'dshov-btn', onClick: function () { onOpen(session.id) } }, tr(t, 'process.open'), h(Glyph, { name: 'arrowUpRight', size: 14 })))))
+    } else {
+      var turnEls = []
+      if (hiddenTurns > 0) turnEls.push(h('div', { key: 'older', className: 'dshov-turn-more' }, tr(t, 'process.olderOnly', { n: hiddenTurns })))
+      for (var ti = 0; ti < shownTurns.length; ti++) {
+        (function (turn) {
+          var key = String(turn.turn)
+          turnEls.push(h(TurnBlock, {
+            key: key, turn: turn, t: t, now: now, open: isOpen(turn),
+            onToggleTurn: function () { setExpanded(function (prev) { var next = Object.assign({}, prev); next[key] = !isOpen(turn); return next }) },
+            expandedSteps: expandedSteps,
+            visibleSteps: visibleCounts[key] || DEFAULT_VISIBLE_STEPS,
+            minVisibleSteps: focusVisibleFor(key),
+            onShowEarlier: function (turnNo, page) {
+              setVisibleCounts(function (prev) {
+                var next = Object.assign({}, prev)
+                next[key] = (prev[key] || DEFAULT_VISIBLE_STEPS) + page
+                return next
+              })
+            },
+            onCollapseEarlier: function () {
+              setVisibleCounts(function (prev) {
+                var next = Object.assign({}, prev)
+                next[key] = DEFAULT_VISIBLE_STEPS
+                return next
+              })
+            },
+            onToggleStep: function (turnNo, stepNo, subKey) {
+              var full = String(turnNo) + ':' + String(stepNo)
+              setExpandedSteps(function (prev) {
+                var next = Object.assign({}, prev)
+                var cur = Object.assign({}, next[full] || {})
+                cur[subKey] = !cur[subKey]
+                next[full] = cur
+                return next
+              })
+            },
+            flashKey: flashKey,
+          }))
+        })(shownTurns[ti])
+      }
+      centerEls.push(h('div', { key: 'turns', className: 'dshov-proc-turns' }, turnEls))
+      if (pending.any) {
+        centerEls.push(h('div', { key: 'wait', className: 'dshov-waitbar' },
+          h('span', { className: 'dshov-pending-glyph', 'aria-hidden': 'true', style: { color: 'var(--ov-warn)' } }, h(Glyph, { name: 'alert', size: 14 })),
+          h('span', { className: 'dshov-waitbar-text' },
+            pending.approvals.length ? tr(t, 'pending.approval', { tool: (pending.approvals[0] && pending.approvals[0].toolName) || 'tool' })
+              : tr(t, 'pending.question', { title: (pending.blockingQ[0] && pending.blockingQ[0].title) || tr(t, 'pending.questionUntitled') }),
+            (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason) ? h('span', { className: 'dshov-waitbar-sub' }, (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason)) : null),
+          h('button', { type: 'button', className: 'dshov-btn', onClick: function () { onOpen(session.id) } }, tr(t, 'state.goHandle'), h(Glyph, { name: 'chevronRight', size: 12 }))))
+      }
+      if (p.truncated) centerEls.push(h('div', { key: 'trunc', className: 'dshov-turn-more' }, tr(t, 'process.truncated', { n: p.stepCount || sm.steps || 0 })))
+    }
+
+    return h('div', { className: 'dshov-process', ref: undefined },
+      h(ProcessList, { t: t, now: now, derived: derived, selectedId: selectedId, onSelect: onSelect }),
+      h('main', { className: 'dshov-proc-center', ref: centerRef }, centerEls),
+      h('aside', { className: 'dshov-proc-right' },
+        h(InspectorStatsCard, { session: session, summary: sm, t: t }),
+        h(InspectorTokenCard, { session: session, t: t }),
+        h(InspectorContextCard, { session: session, t: t }),
+        h(InspectorSubagentsCard, { kids: kids, t: t, now: now, onSelect: onSelect }),
+        ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null))
+  }
+
+
+  // ── Loading / error / empty ─────────────────────────────────────────────
+
+  function LoadingSkeleton(props) {
+    var t = props.t
+    return h('div', { 'aria-busy': 'true', 'aria-label': tr(t, 'loading') },
+      h('div', { className: 'dshov-kpis' }, [0, 1, 2, 3].map(function (i) {
+        return h('div', { key: i, className: 'dshov-kpi dshov-skel-kpi' },
+          h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '42%', height: '12px' } }),
+          h('div', { className: 'dshov-skel', style: { width: '58%', height: '30px', marginTop: '9px' } }),
+          h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '72%', marginTop: '6px' } }),
+          h('div', { className: 'dshov-skel', style: { width: '100%', height: '24px', marginTop: '10px' } }))
+      })),
+      h('div', { className: 'dshov-card', style: { marginBottom: '16px' } },
+        h('div', { className: 'dshov-skel', style: { width: '140px', height: '16px', marginBottom: '12px' } }),
+        h('div', { className: 'dshov-skel dshov-skel-block', style: { height: '104px' } })),
+      h('div', { className: 'dshov-grid' },
+        h('div', { className: 'dshov-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+          [0, 1].map(function (i) {
+            return h('div', { key: i, className: 'dshov-card' },
+              h('div', { className: 'dshov-skel', style: { width: '52%', height: '18px' } }),
+              h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '32%', marginTop: '9px' } }),
+              h('div', { className: 'dshov-skel', style: { width: '100%', height: '27px', marginTop: '11px' } }),
+              h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '72%', marginTop: '10px' } }))
+          })),
+        h('div', { className: 'dshov-side' },
+          h('div', { className: 'dshov-card' }, h('div', { className: 'dshov-skel dshov-skel-block', style: { height: '178px' } })),
+          h('div', { className: 'dshov-card' }, h('div', { className: 'dshov-skel dshov-skel-block', style: { height: '96px' } })))))
+  }
+
+  function ErrorState(props) {
+    var t = props.t
+    return h('div', { className: 'dshov-state dshov-state-error', role: 'alert' },
+      h('span', { className: 'dshov-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 20 })),
+      h('p', { className: 'dshov-state-title' }, tr(t, 'error.title')),
+      h('p', { className: 'dshov-state-body' }, errorText(props.error, t)),
+      h('div', { className: 'dshov-state-action' },
+        h('button', { type: 'button', className: 'dshov-btn dshov-btn-primary', onClick: props.onRetry }, tr(t, 'error.retry'))))
+  }
+
+  // ── Overview body ───────────────────────────────────────────────────────
+
+  function OverviewBody(props) {
+    var d = props.derived
+    var t = props.t
+    var now = props.now
+    var data = props.data
+    var byId = props.sessionById
+    var filter = props.filter
+    var setFilter = props.setFilter
+    var showIdle = props.showIdle
+    var setShowIdle = props.setShowIdle
+    var limit = props.timelineLimit
+    var setLimit = props.setTimelineLimit
+
+    // Loose jobs: active jobs whose owner is not an active session card.
+    var activeIds = {}
+    for (var i = 0; i < d.sessions.length; i++) {
+      if (d.sessions[i].status !== 'idle') activeIds[d.sessions[i].id] = true
+    }
+    var looseJobs = d.jobs.filter(function (j) {
+      return (j.status === 'running' || j.status === 'stopping') && (!j.owner || !activeIds[j.owner])
+    })
+    // v2.2 IA: the first screen is "who needs me → who is running → 30-minute
+    // pulse". Everything else (token mix, agent fleet, context ranking, loose
+    // jobs, recent timeline) lives in a collapsed disclosure below the feed, so
+    // the same numbers are no longer shown twice side by side.
+    var secondary = [
+      h(CoverageCard, { key: 'coverage', data: data, t: t }),
+      h(TokenCard, { key: 'token', derived: d, t: t }),
+      h(FleetCard, { key: 'fleet', derived: d, t: t, now: now, onProcess: props.onProcess, sessionById: byId }),
+      h(ContextCard, { key: 'ctx', sessions: d.sessions, t: t, onSelect: props.onProcess }),
+      looseJobs.length ? h(JobsCard, { key: 'jobs', jobs: looseJobs, t: t, now: now, sessionById: byId, onOpen: props.onOpen }) : null,
+      h(Timeline, {
+        key: 'timeline', data: data, t: t, now: now, onOpen: props.onOpen, sessionById: byId,
+        limit: limit, showMore: true,
+        onMore: function () { setLimit(function (n) { return n + TIMELINE_STEP }) },
+      }),
+    ]
+    return h('div', null,
+      h(KpiRow, { derived: d, t: t, onFilter: setFilter }),
+      h(ActivityPulse, { activity: d.activity, t: t }),
+      h(Feed, {
+        derived: d, t: t, now: now, sessionById: byId,
+        onOpen: props.onOpen, onProcess: props.onProcess,
+        filter: filter, onFilter: setFilter,
+        showIdle: showIdle, onToggleIdle: function () { setShowIdle(function (v) { return !v }) },
+        modelCount: props.modelCount,
+      }),
+      h('details', { className: 'dshov-details' },
+        h('summary', null, tr(t, 'details.summary', { n: secondary.length })),
+        h('div', { className: 'dshov-details-body' }, secondary)))
+  }
+
+  // ── Storage helpers for view state ──────────────────────────────────────
+
+  var STORAGE_KEY = 'dsh.view-overview.refreshMs'
+  var VIEW_KEY = 'dsh.view-overview.view'
+  var SEL_KEY = 'dsh.view-overview.session'
+
+  function readSavedRefresh() {
+    try {
+      var raw = window.localStorage && window.localStorage.getItem(STORAGE_KEY)
+      if (raw === null || raw === undefined || raw === '') return DEFAULT_REFRESH_MS
+      var value = Number(raw)
+      if (REFRESH_OPTIONS.indexOf(value) >= 0) return value
+    } catch (err) {}
+    return DEFAULT_REFRESH_MS
+  }
+
+  function saveRefresh(value) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, String(value))
+    } catch (err) {}
+  }
+
+  function readSavedView() {
+    try {
+      if (window.localStorage && window.localStorage.getItem(VIEW_KEY) === 'process') return 'process'
+    } catch (err) {}
+    return 'overview'
+  }
+
+  function saveView(value) {
+    try { if (window.localStorage) window.localStorage.setItem(VIEW_KEY, value) } catch (err) {}
+  }
+
+  function readSavedSession() {
+    try {
+      if (window.localStorage) return window.localStorage.getItem(SEL_KEY) || null
+    } catch (err) {}
+    return null
+  }
+
+  function saveSession(id) {
+    try { if (window.localStorage) { if (id) window.localStorage.setItem(SEL_KEY, id); else window.localStorage.removeItem(SEL_KEY) } } catch (err) {}
+  }
+
+  /** Pick a default session to inspect: waiting → running → background → idle. */
+  function pickDefaultSession(data) {
+    var sessions = arrOf(data && data.sessions)
+    if (!sessions.length) return null
+    var ordered = sessions.slice().sort(sessionSort)
+    for (var i = 0; i < ordered.length; i++) if (ordered[i].origin !== 'subagent') return ordered[i].id
+    return ordered[0].id
+  }
+
+  // ── The page ────────────────────────────────────────────────────────────
+
+  function OverviewPage(props) {
+    var t = props.t
+    var runtime = props.runtime
+    var stateTuple = React.useState(function () { return { data: null, error: null, loading: true, refreshing: false, updatedAt: 0 } })
+    var state = stateTuple[0]
+    var setState = stateTuple[1]
+    var nowTuple = React.useState(function () { return Date.now() })
+    var now = nowTuple[0]
+    var setNow = nowTuple[1]
+    var refreshTuple = React.useState(function () { return runtime.defaultRefreshMs })
+    var refreshMs = refreshTuple[0]
+    var setRefreshMs = refreshTuple[1]
+    var viewTuple = React.useState(function () { return readSavedView() })
+    var view = viewTuple[0]
+    var setView = viewTuple[1]
+    var selTuple = React.useState(function () { return readSavedSession() })
+    var selectedId = selTuple[0]
+    var setSelectedId = selTuple[1]
+    var filterTuple = React.useState('all')
+    var filter = filterTuple[0]
+    var setFilter = filterTuple[1]
+    var idleTuple = React.useState(false)
+    var showIdle = idleTuple[0]
+    var setShowIdle = idleTuple[1]
+    var limitTuple = React.useState(TIMELINE_PAGE)
+    var timelineLimit = limitTuple[0]
+    var setTimelineLimit = limitTuple[1]
+    var focusTuple = React.useState(null)
+    var focus = focusTuple[0]
+    var setFocus = focusTuple[1]
+    var abortRef = React.useRef(null)
+    var mountedRef = React.useRef(true)
+    var rootRef = React.useRef(null)
+
+    var load = React.useCallback(function () {
+      if (abortRef.current) {
+        try { abortRef.current.abort() } catch (err) {}
+      }
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+      abortRef.current = controller
+      setState(function (prev) {
+        return { data: prev.data, error: null, loading: prev.data === null, refreshing: true, updatedAt: prev.updatedAt }
+      })
+      fetchSnapshot(controller ? controller.signal : undefined).then(function (json) {
+        if (!mountedRef.current || abortRef.current !== controller) return
+        abortRef.current = null
+        setState({ data: json, error: null, loading: false, refreshing: false, updatedAt: Date.now() })
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return
+        if (!mountedRef.current || abortRef.current !== controller) return
+        abortRef.current = null
+        setState(function (prev) {
+          return { data: prev.data, error: err, loading: false, refreshing: false, updatedAt: prev.updatedAt }
+        })
+      })
+    }, [])
+
+    React.useEffect(function () {
+      mountedRef.current = true
+      load()
+      return function () {
+        mountedRef.current = false
+        if (abortRef.current) {
+          try { abortRef.current.abort() } catch (err) {}
+          abortRef.current = null
+        }
+      }
+    }, [load])
+
+    React.useEffect(function () {
+      var id = setInterval(function () { setNow(Date.now()) }, 1000)
+      return function () { clearInterval(id) }
+    }, [])
+
+    React.useEffect(function () {
+      var ms = refreshMs
+      if (!ms || ms <= 0) return undefined
+      function tick() {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+        load()
+      }
+      var id = setInterval(tick, ms)
+      return function () { clearInterval(id) }
+    }, [refreshMs, load])
+
+    // Scroll the page back to the top whenever the main view changes.
+    React.useEffect(function () {
+      if (rootRef.current) rootRef.current.scrollTop = 0
+    }, [view])
+
+    var onRefresh = React.useCallback(function () { load() }, [load])
+    var onChooseRefresh = React.useCallback(function (event) {
+      var value = Number(event.target.value) || 0
+      setRefreshMs(value)
+      runtime.saveRefreshMs(value)
+    }, [])
+    var onOpen = React.useCallback(function (sessionId) { runtime.openSession(sessionId) }, [])
+    var onRetry = React.useCallback(function () { load() }, [load])
+
+    var data = state.data
+    var derived = data ? deriveView(data, now) : null
+    var sessionById = React.useMemo(function () {
+      var map = new Map()
+      if (data) for (var i = 0; i < data.sessions.length; i++) map.set(data.sessions[i].id, data.sessions[i])
+      return map
+    }, [data])
+
+    var onProcess = React.useCallback(function (sessionId, turnNo, stepNo) {
+      setView('process')
+      saveView('process')
+      if (sessionId) { setSelectedId(sessionId); saveSession(sessionId) }
+      setFocus(turnNo != null ? { turn: turnNo, step: stepNo != null ? stepNo : null } : null)
+    }, [])
+
+    var onSelectProcess = React.useCallback(function (sessionId) {
+      setSelectedId(sessionId)
+      saveSession(sessionId)
+      setFocus(null)
+    }, [])
+
+    var onTab = React.useCallback(function (next) {
+      setView(next)
+      saveView(next)
+      if (next === 'process') setFocus(null)
+    }, [])
+
+    var onTabKeyDown = React.useCallback(function (event) {
+      var key = event.key
+      if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'Home' && key !== 'End') return
+      event.preventDefault()
+      var next = key === 'Home' ? 'overview' : key === 'End' ? 'process' : (view === 'overview' ? 'process' : 'overview')
+      onTab(next)
+      // Focus the target tab directly. Querying [aria-selected="true"] here
+      // (before React commits) returned the OLD tab, leaving focus on the
+      // now-unselected tab with tabIndex=-1.
+      var el = typeof document !== 'undefined' ? document.getElementById('dshov-tab-' + next) : null
+      if (el && el.focus) { try { el.focus() } catch (err) {} }
+    }, [view, onTab])
+
+    var resolvedSelectedId = selectedId && sessionById.has(selectedId)
+      ? selectedId
+      : (data && view === 'process' ? pickDefaultSession(data) : selectedId)
+
+    var stale = state.error && data
+    var updatedLabel = ''
+    if (data) {
+      updatedLabel = state.error
+        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
+        : updatedText(now, state.updatedAt, t)
+    }
+    var intervalLabel = refreshMs > 0 ? tr(t, 'header.seconds', { n: Math.round(refreshMs / 1000) }) : tr(t, 'header.off')
+    // Screen-reader announcements only on refresh completion / new failure —
+    // never the once-per-second relative "updated" label.
+    var liveText = ''
+    if (data) {
+      liveText = state.error
+        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
+        : tr(t, 'state.refreshed', { time: fmtClock(state.updatedAt) })
+    }
+
+    var bodyEl = null
+    if (data === null) {
+      bodyEl = state.loading
+        ? h(LoadingSkeleton, { t: t })
+        : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
+    } else if (view === 'process') {
+      bodyEl = h(ProcessView, {
+        data: data, derived: derived, t: t, now: now, selectedId: resolvedSelectedId,
+        onSelect: onSelectProcess, onOpen: onOpen,
+        onBack: function () { onTab('overview') },
+        focus: focus,
+        timelineLimit: timelineLimit,
+        setTimelineLimit: setTimelineLimit,
+        sessionById: sessionById,
+      })
+    } else {
+      bodyEl = h(OverviewBody, {
+        derived: derived, t: t, now: now, data: data, sessionById: sessionById,
+        onOpen: onOpen, onProcess: onProcess,
+        filter: filter, setFilter: setFilter,
+        showIdle: showIdle, setShowIdle: setShowIdle,
+        timelineLimit: timelineLimit, setTimelineLimit: setTimelineLimit,
+        modelCount: modelCount,
+      })
+    }
+
+
+    // v2.3: one model in use -> a single toolbar hint; several models ->
+    // toolbar says how many and each session card carries its own chip.
+    var modelHint = null
+    var modelCount = 0
+    if (derived && derived.sessions && derived.sessions.length) {
+      var modelIds = {}
+      var modelLabel = ''
+      var firstModelMissing = false
+      for (var mi = 0; mi < derived.sessions.length; mi++) {
+        var mm = derived.sessions[mi].model
+        if (!mm) continue
+        var mid = mm.id || mm.model || ''
+        if (!mid) continue
+        if (!modelIds[mid]) { modelIds[mid] = true; if (!modelLabel) modelLabel = mm.display || mm.id || mm.model || '' }
+      }
+      modelCount = Object.keys(modelIds).length
+      if (modelCount === 1 && modelLabel) modelHint = { text: tr(t, 'toolbar.model', { model: modelLabel }), title: tr(t, 'toolbar.modelTitle', { model: modelLabel }) }
+      else if (modelCount > 1) modelHint = { text: tr(t, 'toolbar.models', { n: modelCount }), title: tr(t, 'toolbar.modelsTitle', { n: modelCount }) }
+    }
+    return h(React.Fragment, null,
+      h('style', null, CSS),
+      h('div', { className: 'dshov-root', ref: rootRef },
+        h('div', { className: 'dshov-shell' },
+          h('header', { className: 'dshov-header' },
+            h('div', { className: 'dshov-heading' },
+              h('p', { className: 'dshov-eyebrow' }, h('span', { className: 'dshov-live-dot', 'aria-hidden': 'true' }), tr(t, 'page.eyebrow')),
+              h('h1', { className: 'dshov-title' }, tr(t, 'page.title')),
+              h('p', { className: 'dshov-subtitle' }, tr(t, 'page.subtitle'))),
+            h('div', { className: 'dshov-controls' },
+              h('div', { className: 'dshov-controls-row' },
+                h('label', { className: 'dshov-select-wrap', title: tr(t, 'header.autoRefresh') },
+                  h('span', { 'aria-hidden': 'true' }, tr(t, 'header.autoRefresh')),
+                  h('select', {
+                    className: 'dshov-select', value: String(refreshMs), onChange: onChooseRefresh,
+                    'aria-label': tr(t, 'header.autoRefresh'),
+                  }, REFRESH_OPTIONS.map(function (ms) {
+                    return h('option', { key: ms, value: String(ms) }, ms > 0 ? tr(t, 'header.seconds', { n: Math.round(ms / 1000) }) : tr(t, 'header.off'))
+                  }))),
+                h('button', {
+                  type: 'button', className: 'dshov-btn', onClick: onRefresh, disabled: !!state.refreshing,
+                  'aria-busy': state.refreshing ? 'true' : undefined,
+                },
+                  h('span', { className: state.refreshing ? 'dshov-spin' : undefined, style: { display: 'inline-flex' }, 'aria-hidden': 'true' }, h(Glyph, { name: 'refresh', size: 14 })),
+                  h('span', null, state.refreshing ? tr(t, 'header.refreshing') : tr(t, 'header.refreshNow')))),
+              h('div', { className: 'dshov-updated' }, updatedLabel))),
+          h('div', { className: 'dshov-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveText),
+          h('div', { className: 'dshov-toolbar' },
+            h('div', { className: 'dshov-tabs', role: 'tablist', 'aria-label': tr(t, 'view.tablist'), onKeyDown: onTabKeyDown },
+              h('button', {
+                type: 'button', role: 'tab', className: 'dshov-tab', id: 'dshov-tab-overview',
+                'aria-selected': view === 'overview' ? 'true' : 'false', 'aria-controls': 'dshov-panel',
+                tabIndex: view === 'overview' ? 0 : -1, onClick: function () { onTab('overview') },
+              }, h(Glyph, { name: 'overview', size: 14 }), tr(t, 'view.overview')),
+              h('button', {
+                type: 'button', role: 'tab', className: 'dshov-tab', id: 'dshov-tab-process',
+                'aria-selected': view === 'process' ? 'true' : 'false', 'aria-controls': 'dshov-panel',
+                tabIndex: view === 'process' ? 0 : -1, onClick: function () { onTab('process') },
+              }, h(Glyph, { name: 'activity', size: 14 }), tr(t, 'view.process'),
+                derived && derived.counts.activeSessions > 0 ? h('span', { className: 'dshov-tab-count' }, String(derived.counts.activeSessions)) : null)),
+            modelHint ? h('span', { className: 'dshov-model-hint', title: modelHint.title }, modelHint.text) : null),
+          stale
+            ? h('div', { className: 'dshov-stale', role: 'status' },
+              h('span', { className: 'dshov-stale-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 15 })),
+              h('span', { className: 'dshov-stale-text' },
+                tr(t, 'header.stale', { time: fmtClock(state.updatedAt) }) + ' — ' + errorText(state.error, t),
+                h('small', null, tr(t, 'footer.staleHint'))),
+              h('button', { type: 'button', className: 'dshov-btn', onClick: onRefresh }, tr(t, 'state.retry')))
+            : null,
+          h('div', { id: 'dshov-panel', role: 'tabpanel', 'aria-labelledby': view === 'overview' ? 'dshov-tab-overview' : 'dshov-tab-process' }, bodyEl),
+          h('footer', { className: 'dshov-footer' },
+            h('span', null, refreshMs > 0 ? tr(t, 'footer.auto', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'footer.manual')),
+            h('span', { 'aria-hidden': 'true', className: 'dshov-footer-sep' }, String.fromCharCode(183)),
+            h('span', null, tr(t, 'footer.interval', { label: intervalLabel }))))))
+  }
+
+  /** Runtime bridge handed to the page: timers/navigation/interval preference. */
+  function makeRuntime(ctx) {
+    var runtime = {
+      defaultRefreshMs: readSavedRefresh(),
+      saveRefreshMs: function (value) { saveRefresh(value) },
+      openSession: function (sessionId) {
+        try {
+          var uiWorkspace = ctx.get('uiWorkspace')
+          if (uiWorkspace && typeof uiWorkspace.openSession === 'function') {
+            uiWorkspace.openSession(sessionId)
+            return
+          }
+        } catch (err) {}
+        try {
+          var sessions = ctx.get('sessions')
+          if (sessions && typeof sessions.select === 'function') {
+            sessions.select(sessionId)
+            ctx.layout.selectPanel(null)
+            return
+          }
+        } catch (err) {}
+        try { ctx.layout.selectPanel(null) } catch (err) {}
+      },
+    }
+    return runtime
+  }
+
+  function OverviewEntry(props) {
+    return h(OverviewPage, Object.assign({}, props, { runtime: runtimeRef || fallbackRuntime }))
+  }
+
+  // Defensive stand-in used only if a stale render outlives teardown.
+  var fallbackRuntime = {
+    defaultRefreshMs: DEFAULT_REFRESH_MS,
+    saveRefreshMs: function () {},
+    openSession: function () {},
+  }
+
+  // The runtime object is created inside apply(); the page reads it from here.
+  // It lives only as long as the plugin's effect scope.
+  var runtimeRef = null
+
+  function factory(require) {
+    React = require('react')
+    h = React.createElement
+    return {
+      name: 'dsh-view-overview-client',
+      inject: ['slots', 'layout', 'locale'],
+      apply: function (ctx) {
+        var runtime = makeRuntime(ctx)
+        runtimeRef = runtime
+        ctx.effect(function () { return ctx.locale.register(NS, { zh: zh, en: en }) }, 'dsh-view-overview: dictionaries')
+        var t = ctx.locale.bind(NS)
+        var disposers = []
+        disposers.push(ctx.slots.inject('sidebar.panellist', function () {
+          return ctx.slots.register({
+            name: 'sidebar.panellist',
+            id: PANEL_ID,
+            order: 40,
+            label: function () { return tr(t, 'entry.label') },
+            locale: NS,
+          }, EntryIcon)
+        }))
+        disposers.push(ctx.slots.inject('main', function () {
+          return ctx.slots.register({
+            name: 'main',
+            key: PANEL_ID,
+            locale: NS,
+          }, OverviewEntry)
+        }))
+        ctx.effect(function () {
+          return function () {
+            for (var i = 0; i < disposers.length; i++) {
+              try { disposers[i]() } catch (err) {}
+            }
+            if (runtimeRef === runtime) runtimeRef = null
+          }
+        }, 'dsh-view-overview: slots')
+      },
+    }
+  }
+
+  window.__ModuleLoader__.load({
+    id: PACKAGE,
+    factory: factory,
+  })
+})()
+
