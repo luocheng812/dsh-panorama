@@ -18,7 +18,7 @@
   var React = null
   var h = null
 
-  var PACKAGE = '@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d'
+  var PACKAGE = 'dsh-run-desk'
   var PANEL_ID = 'dsh-view-overview'
   var NS = 'dshViewOverview'
   var SNAPSHOT_URL = 'api/dsh-view-overview/snapshot'

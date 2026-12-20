@@ -20,7 +20,7 @@
   }
 
   /** Find the active step/tool start time for live "已进行" hints. */
-  function activeStartedAt(session, now) {
+  function activeStartedAt(session) {
     var p = processOf(session)
     if (p && p.turns.length) {
       var last = p.turns[p.turns.length - 1]
@@ -104,15 +104,12 @@
     var status = session.status || 'idle'
     var title = sessionTitle(session, t)
     var stage = stageView(session, t)
-    var p = processOf(session)
     var summary = summaryOf(session, now)
     var tk = tokensOf(session)
     var ctx = contextOf(session)
     var model = modelInfoOf(session)
     var rb = ribbonOf(session, now)
-    var elapsed = elapsedOf(session, now, p)
-    var showElapsed = (status === 'running' || status === 'waiting' || status === 'background')
-    var started = activeStartedAt(session, now)
+    var started = activeStartedAt(session)
     var activeRunning = (status === 'running' || status === 'waiting') && started > 0
     var activeFor = activeRunning ? Math.max(0, now - started) : 0
     var progress = arrOf(session.progress).slice(-2).reverse()

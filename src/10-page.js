@@ -48,8 +48,6 @@
     var byId = props.sessionById
     var filter = props.filter
     var setFilter = props.setFilter
-    var showIdle = props.showIdle
-    var setShowIdle = props.setShowIdle
     var limit = props.timelineLimit
     var setLimit = props.setTimelineLimit
 
@@ -84,7 +82,6 @@
         derived: d, t: t, now: now, sessionById: byId,
         onOpen: props.onOpen, onProcess: props.onProcess,
         filter: filter, onFilter: setFilter,
-        showIdle: showIdle, onToggleIdle: function () { setShowIdle(function (v) { return !v }) },
         modelCount: props.modelCount,
       }),
       h('details', { className: 'dshov-details' },
@@ -168,9 +165,6 @@
     var filterTuple = React.useState('all')
     var filter = filterTuple[0]
     var setFilter = filterTuple[1]
-    var idleTuple = React.useState(false)
-    var showIdle = idleTuple[0]
-    var setShowIdle = idleTuple[1]
     var limitTuple = React.useState(TIMELINE_PAGE)
     var timelineLimit = limitTuple[0]
     var setTimelineLimit = limitTuple[1]
@@ -327,7 +321,6 @@
         derived: derived, t: t, now: now, data: data, sessionById: sessionById,
         onOpen: onOpen, onProcess: onProcess,
         filter: filter, setFilter: setFilter,
-        showIdle: showIdle, setShowIdle: setShowIdle,
         timelineLimit: timelineLimit, setTimelineLimit: setTimelineLimit,
         modelCount: modelCount,
       })
@@ -341,7 +334,6 @@
     if (derived && derived.sessions && derived.sessions.length) {
       var modelIds = {}
       var modelLabel = ''
-      var firstModelMissing = false
       for (var mi = 0; mi < derived.sessions.length; mi++) {
         var mm = derived.sessions[mi].model
         if (!mm) continue

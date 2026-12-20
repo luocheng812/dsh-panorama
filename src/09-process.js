@@ -122,7 +122,6 @@
 
   function ToolStepCard(props) {
     var tool = props.tool
-    var step = props.step
     var t = props.t
     var now = props.now
     var open = props.open
@@ -236,7 +235,6 @@
     var title = turn.turn != null ? tr(t, 'process.turnN', { n: turn.turn }) : tr(t, 'process.turnN', { n: '—' })
     var stateLabel = isRunning ? tr(t, 'process.turnRunning') : hasErr ? tr(t, 'process.turnError') : state === 'done' ? tr(t, 'process.turnDone') : tr(t, 'process.turnOpen')
     var userText = turn.userPreview || turn.userText || turn.preview || ''
-    var stateDotCls = 'dshov-status-dot is-sm'
     var body = null
     if (open) {
       body = h('div', { className: 'dshov-turn-body' },
@@ -348,7 +346,6 @@
   }
 
   function InspectorStatsCard(props) {
-    var s = props.session
     var sm = props.summary
     var t = props.t
     var cells = [
@@ -384,8 +381,6 @@
     var onOpen = props.onOpen
     var onBack = props.onBack
     var focus = props.focus
-    var timelineLimit = props.timelineLimit
-    var setTimelineLimit = props.setTimelineLimit
     var byId = props.sessionById
 
     var expandedState = React.useState({})
@@ -456,7 +451,6 @@
     var title = sessionTitle(session, t)
     var status = session.status || 'idle'
     var model = modelInfoOf(session)
-    var ctx = contextOf(session)
     var allTurns = p ? p.turns : []
     var flashTurn = flashKey ? flashKey.split(':')[0] : null
     var flashStep = flashKey ? flashKey.split(':')[1] : null

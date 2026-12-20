@@ -8,44 +8,61 @@ export function makeSession({ id = 'sess-test', events = [], seq, header = {}, r
   const maxSeq = events.reduce((m, e) => (typeof e.seq === 'number' && e.seq > m ? e.seq : m), -1)
   const total = seq !== undefined ? seq : maxSeq + 1
   const session = {
-    id, seq: total,
+    id,
+    seq: total,
     header: { id, cwd: 'C:\\work\\demo', createdAt: 1000, title: 'Demo', ...header },
     async readEvents(from, to) {
       calls.push([from, to])
       if (readImpl) return readImpl(from, to)
-      if (to === undefined) return events.filter(e => typeof e.seq !== 'number' || e.seq >= from)
-      return events.filter(e => typeof e.seq !== 'number' || (e.seq >= from && e.seq < to))
-    },
+      if (to === undefined) return events.filter((e) => typeof e.seq !== 'number' || e.seq >= from)
+      return events.filter((e) => typeof e.seq !== 'number' || (e.seq >= from && e.seq < to))
+    }
   }
   return { session, calls, total }
 }
 
 export function makeCtx(sessionSpecs, opts = {}) {
-  const built = sessionSpecs.map(spec => spec && spec.session ? spec : (spec && typeof spec.readEvents === 'function' ? { session: spec, calls: [], total: spec.seq } : makeSession(spec)))
-  const sessions = built.map(b => b.session)
-  const liveAgents = opts.noAgents ? [] : sessions.map(s => ({
-    id: s.id, status: opts.status || 'running', session: s, inbox: { nextTurn: [], nextStep: [] },
-  }))
-  const records = sessions.map(s => ({
+  const built = sessionSpecs.map((spec) =>
+    spec && spec.session ? spec : spec && typeof spec.readEvents === 'function' ? { session: spec, calls: [], total: spec.seq } : makeSession(spec)
+  )
+  const sessions = built.map((b) => b.session)
+  const liveAgents = opts.noAgents
+    ? []
+    : sessions.map((s) => ({
+        id: s.id,
+        status: opts.status || 'running',
+        session: s,
+        inbox: { nextTurn: [], nextStep: [] }
+      }))
+  const records = sessions.map((s) => ({
     header: { id: s.id, cwd: s.header.cwd, createdAt: s.header.createdAt, title: s.header.title },
-    live: true,
+    live: true
   }))
-  const valuesFor = opts.valuesFor || (() => ({
-    title: 'Demo',
-    tokenUsage: { uncachedInputTokens: 1, outputTokens: 2, cacheReadTokens: 3, cacheWriteTokens: 4 },
-  }))
+  const valuesFor =
+    opts.valuesFor ||
+    (() => ({
+      title: 'Demo',
+      tokenUsage: { uncachedInputTokens: 1, outputTokens: 2, cacheReadTokens: 3, cacheWriteTokens: 4 }
+    }))
   const ctx = {
     get(name) {
       switch (name) {
-        case 'agents': return { list: () => liveAgents, turnBoundaryOf: opts.boundaryFor ? s => opts.boundaryFor(s) : undefined }
-        case 'sessions': return { list: () => sessions, get: id => sessions.find(s => s.id === id) }
-        case 'sessionQuery': return { listSessions: async () => opts.noRecords ? [] : records }
-        case 'sessionProjections': return { getProjections: s => ({ values: valuesFor(s) }) }
-        case 'jobs': return { list: () => opts.jobs || [] }
-        case 'workspaceRegistry': return { list: () => opts.workspaces || [], archivedSessionIds: [] }
-        default: return undefined
+        case 'agents':
+          return { list: () => liveAgents, turnBoundaryOf: opts.boundaryFor ? (s) => opts.boundaryFor(s) : undefined }
+        case 'sessions':
+          return { list: () => sessions, get: (id) => sessions.find((s) => s.id === id) }
+        case 'sessionQuery':
+          return { listSessions: async () => (opts.noRecords ? [] : records) }
+        case 'sessionProjections':
+          return { getProjections: (s) => ({ values: valuesFor(s) }) }
+        case 'jobs':
+          return { list: () => opts.jobs || [] }
+        case 'workspaceRegistry':
+          return { list: () => opts.workspaces || [], archivedSessionIds: [] }
+        default:
+          return undefined
       }
-    },
+    }
   }
   return { ctx, built, sessions }
 }
@@ -57,22 +74,30 @@ export const stepStart = (seq, time, turn, step) => ({ type: 'step/start', seq, 
 export const stepEnd = (seq, time, turn, step) => ({ type: 'step/end', seq, time, data: { turn, step } })
 export function assistant(seq, time, turn, step, { text = 'ok', input = 10, output = 5, cacheRead = 0, cacheWrite = 0, stream = [] } = {}) {
   return {
-    type: 'assistant/message', seq, time,
+    type: 'assistant/message',
+    seq,
+    time,
     data: {
-      turn, step,
+      turn,
+      step,
       usage: { inputTokens: input, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, totalTokens: input + output + cacheRead + cacheWrite },
       message: { role: 'assistant', content: [{ type: 'text', text }], source: { kind: 'model', provider: 'p', model: 'm1' } },
-      stream,
-    },
+      stream
+    }
   }
 }
 export const toolCall = (seq, time, turn, step, callId, name = 'read', args = '{"file_path":"a.txt"}') => ({
-  type: 'tool/call', seq, time, data: { turn, step, callId, name, arguments: args },
+  type: 'tool/call',
+  seq,
+  time,
+  data: { turn, step, callId, name, arguments: args }
 })
 export function toolResult(seq, time, turn, step, callId, { isError = false, text = 'ok', surfaceOp, sourceEventSeqs } = {}) {
   const event = {
-    type: 'tool/result', seq, time,
-    data: { turn, step, message: { source: { kind: 'tool', callId }, isError, content: [{ type: 'text', text }] } },
+    type: 'tool/result',
+    seq,
+    time,
+    data: { turn, step, message: { source: { kind: 'tool', callId }, isError, content: [{ type: 'text', text }] } }
   }
   if (surfaceOp !== undefined) event.surfaceOp = surfaceOp
   if (sourceEventSeqs !== undefined) event.sourceEventSeqs = sourceEventSeqs

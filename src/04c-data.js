@@ -231,8 +231,3 @@
     return (b.lastEventAt || 0) - (a.lastEventAt || 0)
   }
 
-  function sessionModelId(session) {
-    var mi = modelInfoOf(session)
-    if (!mi.id) return ''
-    return mi.id
-  }

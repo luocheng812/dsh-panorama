@@ -195,10 +195,6 @@
     return n
   }
 
-  function turnStepCount(turn) {
-    return arrOf(turn && turn.steps).length
-  }
-
   function turnUsage(turn) {
     if (!turn) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
     var u = usageOf(turn.usage)

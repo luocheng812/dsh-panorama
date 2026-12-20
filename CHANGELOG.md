@@ -1,11 +1,40 @@
 # Changelog
 
-All notable changes to **运行台** (`@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d`).
+All notable changes to **运行台 / Run desk** (`dsh-run-desk`).
+
+> 2.4.0 及以前用临时本机包名 `@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d`；2.5.0 起改为公开名 `dsh-run-desk`，仓库迁到 `D:\Projects\dsh-plugins\dsh-run-desk`（GitHub `luocheng812/dsh-run-desk`）。
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 - 暂无。
+
+## [2.5.0] — 2026-12-21
+
+公开身份 + 仓库工程化（用户要求「作为一个插件弄个 git 仓库，并严格按 dsh-plugins 要求规范化：代码规范 lint、代码设计、文档」）。
+
+### Changed
+
+- 包名 `@dsh-local/view-8eed0a62-…` → **`dsh-run-desk`**（npm 包名、cordis.patch.yml row id/name、client PACKAGE 全部同步；旧名仅留迁移说明）。
+- `package.json` 补 `repository` / `homepage` / `bugs` / 结构化 `author`；不再使用本机 link 名。
+- 仓库迁至 `D:\Projects\dsh-plugins\dsh-run-desk`（与 dsh-vidglean 等并列的 dsh-plugins 容器约定），并推 GitHub `luocheng812/dsh-run-desk`。
+
+### Added — 代码规范
+
+- **ESLint 9**（flat config `eslint.config.mjs`）：js recommended + node/browser globals；`npm run lint` = `eslint . --max-warnings=0`，当前 **0 error / 0 warning**。
+- **Prettier 3**（`.prettierrc.json`、`.prettierignore`）+ `.editorconfig`；`npm run format:check`。
+- 清掉 v2.4 遗留的 **27 个 no-unused-vars + 1 个 no-dupe-keys**：删除死代码（`cx`、`turnStepCount`、`sessionModelId`、`unionDuration`、`anyErr`、`oMs`、`turned`、`endAt` 等）与 2.3 遗留的 idle 折叠开关（`showIdle/setShowIdle/onToggleIdle`，已被 idle 筛选 chip 取代）；测试里的未用 import / 重复 key 修正。
+- `.github/workflows/ci.yml`：Node 20/22 × ubuntu/windows 矩阵，跑 `check + lint + format:check + test + verify + npm pack --dry-run`。
+
+### Added — 文档
+
+- `docs/ARCHITECTURE.md`（Host/Client 分层、数据流、路由、安全边界、目录）；`CONTRIBUTING.md` 补开发/提交/发布；`SECURITY.md` 补范围；README 加仓库/许可证/开发命令。
+- `docs/PUBLISHING.md` 更至 2.5.0（公开名 / 仓库已就位；npm publish 与索引仍待发布账号）。
+
+### Migration
+
+- 本机 profile 里旧 bundle 条目需改用新包名（uninstall 旧 `@dsh-local/…` → install `dsh-run-desk`）；旧 bundle 删除前不删用户 UI 偏好键（storage key 未变）。
+
 
 ## [2.4.0] — 2026-12-20
 

@@ -27,7 +27,11 @@ test('ghost turns from stale tool/result without a matching tool/call are not cr
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)
   const s = snap.sessions[0]
-  assert.deepEqual(s.process.turns.map(t => t.turn), [6], 'only the real current turn survives')
+  assert.deepEqual(
+    s.process.turns.map((t) => t.turn),
+    [6],
+    'only the real current turn survives'
+  )
   assert.equal(s.process.stepCount, 1)
   assert.equal(s.processSummary.toolCalls, 0)
   assert.equal(s.process.turns[0].state, 'running', 'the real turn 6 is still running')
@@ -36,7 +40,11 @@ test('ghost turns from stale tool/result without a matching tool/call are not cr
   assert.equal(s.processSummary.totalMs, NOW - (T + 1000))
   assert.ok(s.processSummary.modelMs <= NOW - (T + 1100), 'model time is the real open step span only')
   assert.equal(s.processSummary.currentTurnMs, NOW - (T + 1000))
-  assert.deepEqual(snap.timeline.filter(x => x.kind === 'tool-call' || x.kind === 'tool-error'), [], 'stale results never enter the timeline')
+  assert.deepEqual(
+    snap.timeline.filter((x) => x.kind === 'tool-call' || x.kind === 'tool-error'),
+    [],
+    'stale results never enter the timeline'
+  )
   assert.equal(snap.timeline.length, 1, 'only the real user prompt is on the timeline')
   assert.equal(snap.timeline[0].kind, 'user')
 })
@@ -61,12 +69,16 @@ test('surfaceOp replace tool/result: updates an existing tool only, never create
     toolResult(++seq, T + 5010, 4, 45, 'old-call-2', { surfaceOp: { op: 'replace', startSeq: 5, endSeq: 5 }, sourceEventSeqs: [5], text: 'stale' }),
     toolResult(++seq, T + 6000, 2, 1, 'c2', { text: 'done' }),
     stepEnd(++seq, T + 6500, 2, 1),
-    turnEnd(++seq, T + 7000, 2),
+    turnEnd(++seq, T + 7000, 2)
   ]
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)
   const s = snap.sessions[0]
-  assert.deepEqual(s.process.turns.map(t => t.turn), [1, 2], 'no ghost turn 4')
+  assert.deepEqual(
+    s.process.turns.map((t) => t.turn),
+    [1, 2],
+    'no ghost turn 4'
+  )
   const t1 = s.process.turns[0]
   const tool1 = t1.steps[0].tools[0]
   assert.equal(tool1.callId, 'c1')
@@ -75,7 +87,7 @@ test('surfaceOp replace tool/result: updates an existing tool only, never create
   const t2 = s.process.turns[1]
   assert.equal(t2.steps[0].tools[0].endedAt, T + 6000)
   assert.equal(t2.steps[0].tools[0].durationMs, 5000)
-  assert.equal(snap.timeline.filter(x => x.kind === 'tool-error').length, 0)
+  assert.equal(snap.timeline.filter((x) => x.kind === 'tool-error').length, 0)
 })
 
 test('replace user/message checkpoint is not treated as the live user prompt or timeline row', async () => {
@@ -88,12 +100,16 @@ test('replace user/message checkpoint is not treated as the live user prompt or 
     assistant(++seq, T + 100, 1, 1),
     turnEnd(++seq, T + 200, 1),
     // Compaction checkpoint: user/message with replace and sourceEventSeqs.
-    { ...userMessage(++seq, T + 3000, undefined, 'This is an automatically generated checkpoint condensing an earlier span of the conversation'), surfaceOp: { op: 'replace', startSeq: 1, endSeq: 5 }, sourceEventSeqs: [1, 2, 3, 4, 5] },
+    {
+      ...userMessage(++seq, T + 3000, undefined, 'This is an automatically generated checkpoint condensing an earlier span of the conversation'),
+      surfaceOp: { op: 'replace', startSeq: 1, endSeq: 5 },
+      sourceEventSeqs: [1, 2, 3, 4, 5]
+    },
     turnStart(++seq, T + 4000, 2),
     stepStart(++seq, T + 4010, 2, 1),
     userMessage(++seq, T + 4020, 2, 'second prompt'),
     assistant(++seq, T + 4100, 2, 1),
-    turnEnd(++seq, T + 4200, 2),
+    turnEnd(++seq, T + 4200, 2)
   ]
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)
@@ -101,25 +117,33 @@ test('replace user/message checkpoint is not treated as the live user prompt or 
   assert.equal(s.lastUser && s.lastUser.text, 'second prompt', 'checkpoint text must not become lastUser')
   assert.equal(s.process.turns[0].userPreview, 'real prompt')
   assert.equal(s.process.turns[1].userPreview, 'second prompt')
-  assert.ok(!snap.timeline.some(t => /checkpoint condensing/.test(t.text || '')), 'checkpoint text not in timeline')
-  assert.ok(!(s.progress || []).some(p => /checkpoint condensing/.test(p.text || '')), 'checkpoint text not in progress')
+  assert.ok(!snap.timeline.some((t) => /checkpoint condensing/.test(t.text || '')), 'checkpoint text not in timeline')
+  assert.ok(!(s.progress || []).some((p) => /checkpoint condensing/.test(p.text || '')), 'checkpoint text not in progress')
 })
 
 test('sourceEventSeqs alone (no surfaceOp) is treated as a replay as well', async () => {
   const T = NOW - 60000
   let seq = 0
   const events = [
-    turnStart(++seq, T, 1), stepStart(++seq, T + 10, 1, 1), assistant(++seq, T + 100, 1, 1),
+    turnStart(++seq, T, 1),
+    stepStart(++seq, T + 10, 1, 1),
+    assistant(++seq, T + 100, 1, 1),
     toolCall(++seq, T + 200, 1, 1, 'c1', 'read'),
     toolResult(++seq, T + 400, 1, 1, 'c1', { text: 'ok' }),
-    stepEnd(++seq, T + 500, 1, 1), turnEnd(++seq, T + 600, 1),
-    turnStart(++seq, T + 700, 2), stepStart(++seq, T + 710, 2, 1), assistant(++seq, T + 800, 2, 1),
+    stepEnd(++seq, T + 500, 1, 1),
+    turnEnd(++seq, T + 600, 1),
+    turnStart(++seq, T + 700, 2),
+    stepStart(++seq, T + 710, 2, 1),
+    assistant(++seq, T + 800, 2, 1),
     // No surfaceOp object, but it points at an earlier source event.
-    { ...toolResult(++seq, T + 3000, 9, 9, 'nonexistent', { text: 'x' }), sourceEventSeqs: [6] },
+    { ...toolResult(++seq, T + 3000, 9, 9, 'nonexistent', { text: 'x' }), sourceEventSeqs: [6] }
   ]
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)
-  assert.deepEqual(snap.sessions[0].process.turns.map(t => t.turn), [1, 2])
+  assert.deepEqual(
+    snap.sessions[0].process.turns.map((t) => t.turn),
+    [1, 2]
+  )
   assert.equal(snap.sessions[0].processSummary.toolCalls, 1)
 })
 
@@ -127,13 +151,16 @@ test('duplicate tool/call and duplicate tool/result are idempotent; first result
   const T = NOW - 60000
   let seq = 0
   const events = [
-    turnStart(++seq, T, 1), stepStart(++seq, T + 10, 1, 1), assistant(++seq, T + 100, 1, 1),
+    turnStart(++seq, T, 1),
+    stepStart(++seq, T + 10, 1, 1),
+    assistant(++seq, T + 100, 1, 1),
     toolCall(++seq, T + 200, 1, 1, 'c1', 'pwsh'),
     toolResult(++seq, T + 400, 1, 1, 'c1', { text: 'first' }),
-    stepEnd(++seq, T + 500, 1, 1), turnEnd(++seq, T + 600, 1),
+    stepEnd(++seq, T + 500, 1, 1),
+    turnEnd(++seq, T + 600, 1),
     // Replayed tool/call + duplicate result (append-origin) without a long gap.
     toolCall(++seq, T + 3000, 1, 1, 'c1', 'pwsh'),
-    toolResult(++seq, T + 3500, 1, 1, 'c1', { text: 'second' }),
+    toolResult(++seq, T + 3500, 1, 1, 'c1', { text: 'second' })
   ]
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)
@@ -156,7 +183,7 @@ test('a tool that ends after its step is clamped to the step end (real 4ae35ef5 
     toolResult(++seq, T + 6000, 9, 2, 'c1', { text: 'first' }),
     stepEnd(++seq, T + 8000, 9, 2),
     // Replace result arrives 15 s later, outside the step that contains the call.
-    toolResult(++seq, T + 23000, 9, 2, 'c1', { surfaceOp: { op: 'replace', startSeq: 5, endSeq: 5 }, sourceEventSeqs: [5], text: 'rewrite' }),
+    toolResult(++seq, T + 23000, 9, 2, 'c1', { surfaceOp: { op: 'replace', startSeq: 5, endSeq: 5 }, sourceEventSeqs: [5], text: 'rewrite' })
   ]
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)
@@ -190,9 +217,13 @@ test('real-ish compaction flood: 12 stale replaced results across 2 finished tur
   for (let i = 0; i < 12; i++) {
     const turn = i % 2 === 0 ? 1 : 2
     const step = (i % 3) + 1
-    events.push(toolResult(++seq, finishTime + 40000 + i * 5, turn, step, 't' + turn + '-' + step, {
-      surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 }, sourceEventSeqs: [1], text: 'rewrite ' + i,
-    }))
+    events.push(
+      toolResult(++seq, finishTime + 40000 + i * 5, turn, step, 't' + turn + '-' + step, {
+        surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 },
+        sourceEventSeqs: [1],
+        text: 'rewrite ' + i
+      })
+    )
   }
   // A real new turn 3 starts after the flood.
   events.push(turnStart(++seq, finishTime + 60000, 3))
@@ -202,7 +233,10 @@ test('real-ish compaction flood: 12 stale replaced results across 2 finished tur
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)
   const s = snap.sessions[0]
-  assert.deepEqual(s.process.turns.map(t => t.turn), [1, 2, 3])
+  assert.deepEqual(
+    s.process.turns.map((t) => t.turn),
+    [1, 2, 3]
+  )
   assert.equal(s.process.turns[0].modelMs, 1200, '3 steps x (first tool at +400ms)')
   assert.equal(s.process.turns[1].modelMs, 1200)
   assert.equal(s.process.turns[2].modelMs, 890, 'assistant at +890ms from step start')
@@ -212,26 +246,36 @@ test('real-ish compaction flood: 12 stale replaced results across 2 finished tur
   assert.equal(s.processSummary.steps, 7)
   assert.equal(s.processSummary.toolCalls, 6)
   // step parts must close for each kept step
-  for (const t of s.process.turns) for (const st of t.steps) {
-    if (st.startedAt !== null && st.endedAt !== null) {
-      assert.equal(st.modelMs + st.toolMs + st.waitingMs + st.otherMs, st.durationMs, 'parts close ' + t.turn + '/' + st.step)
+  for (const t of s.process.turns)
+    for (const st of t.steps) {
+      if (st.startedAt !== null && st.endedAt !== null) {
+        assert.equal(st.modelMs + st.toolMs + st.waitingMs + st.otherMs, st.durationMs, 'parts close ' + t.turn + '/' + st.step)
+      }
     }
-  }
-  assert.equal(s.activity.buckets.reduce((n, b) => n + b.toolErrors, 0), 0)
+  assert.equal(
+    s.activity.buckets.reduce((n, b) => n + b.toolErrors, 0),
+    0
+  )
 })
 
 test('replace tool/result can annotate an existing tool but cannot revive an ended older turn', async () => {
   const T = NOW - 90000
   let seq = 0
   const events = [
-    turnStart(++seq, T, 1), stepStart(++seq, T + 10, 1, 1), assistant(++seq, T + 100, 1, 1),
+    turnStart(++seq, T, 1),
+    stepStart(++seq, T + 10, 1, 1),
+    assistant(++seq, T + 100, 1, 1),
     toolCall(++seq, T + 200, 1, 1, 'c1', 'read'),
     toolResult(++seq, T + 500, 1, 1, 'c1', { text: 'ok' }),
-    stepEnd(++seq, T + 600, 1, 1), turnEnd(++seq, T + 700, 1),
-    turnStart(++seq, T + 800, 2), stepStart(++seq, T + 810, 2, 1), assistant(++seq, T + 900, 2, 1),
+    stepEnd(++seq, T + 600, 1, 1),
+    turnEnd(++seq, T + 700, 1),
+    turnStart(++seq, T + 800, 2),
+    stepStart(++seq, T + 810, 2, 1),
+    assistant(++seq, T + 900, 2, 1),
     // Result for a tool that is NOT in the window, aimed at the already-ended turn 1.
     toolResult(++seq, T + 2000, 1, 1, 'unknown-old', { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 }, sourceEventSeqs: [1], isError: true }),
-    stepEnd(++seq, T + 3000, 2, 1), turnEnd(++seq, T + 3100, 2),
+    stepEnd(++seq, T + 3000, 2, 1),
+    turnEnd(++seq, T + 3100, 2)
   ]
   const { ctx } = build(events)
   const snap = await collectOverview(ctx, NOW)

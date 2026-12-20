@@ -110,10 +110,9 @@
       var step = steps[si] || {}
       var running = stepIsRunning(step)
       var stTools = arrOf(step.tools)
-      var anyToolRunning = false, anyErr = false
+      var anyToolRunning = false
       for (var q = 0; q < stTools.length; q++) {
         if (toolIsRunning(stTools[q])) anyToolRunning = true
-        if (stTools[q] && stTools[q].isError) anyErr = true
       }
       var u = usageOf(step.usage)
       var hasModel = (step.modelMs != null && num(step.modelMs) > 0) || u.total > 0 || stTools.length === 0 || running

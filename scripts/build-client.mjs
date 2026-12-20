@@ -6,8 +6,11 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const srcDir = path.join(root, 'src')
-const files = fs.readdirSync(srcDir).filter(f => f.endsWith('.js')).sort()
-const out = files.map(f => fs.readFileSync(path.join(srcDir, f), 'utf8').replace(/[\r\n]+$/, '')).join('\n\n') + '\n\n'
+const files = fs
+  .readdirSync(srcDir)
+  .filter((f) => f.endsWith('.js'))
+  .sort()
+const out = files.map((f) => fs.readFileSync(path.join(srcDir, f), 'utf8').replace(/[\r\n]+$/, '')).join('\n\n') + '\n\n'
 const target = path.join(root, 'client.js')
 fs.writeFileSync(target, out, 'utf8')
 console.log('built client.js from', files.length, 'parts:', Buffer.byteLength(out, 'utf8'), 'bytes')

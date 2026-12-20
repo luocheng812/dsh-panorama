@@ -1,19 +1,19 @@
 # 安装、升级、停用、卸载与回滚
 
-适用版本：**运行台 2.4.0**（包名 `@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d`）· DSH `^0.3.0-rc.4`。
+适用版本：**运行台 2.5.0**（包名 `dsh-run-desk`）· DSH `^0.3.0-rc.4`。
 
 > 本插件是 profile 级 bundle：安装进某个 DSH profile（`desktop` 为桌面版默认 profile），只对该 profile 生效。它不改动任何会话数据；所有操作都可以通过「插件」页完成，或（Windows 上需先**完全退出 DSH**）通过 `dsh plugin --profile <name> …` CLI 完成。
 
 ## 0. 准备
 
 - 已安装 DeepSeek Harness **0.3.0-rc.4 或 0.3.x 的后续版本**。DSH 版本不在 `engines.dsh`（`^0.3.0-rc.4`）范围内时，安装/启用会被拒绝并报 `incompatible-version`（带 `runtimeVersion` 与未满足的 `requirements`）。**不要**用 `dsh plugin … allow-version` 绕过——插件的事件解析依赖该版本的事件形状，越过护栏只会在运行时静默错值。
-- 发布物：仓库根部的 `dist/dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.4.0.tgz`（`npm pack` 产物，解包后的 `package/` 目录即 bundle 根目录，里面有 `package.json`、`cordis.patch.yml`、`index.js`、`client.js` 等）。
+- 发布物：仓库根部的 `dist/dsh-run-desk-2.5.0.tgz`（`npm pack` 产物，解包后的 `package/` 目录即 bundle 根目录，里面有 `package.json`、`cordis.patch.yml`、`index.js`、`client.js` 等）。
 - 不需要 `npm install`，插件运行时**零第三方依赖**。
 
 安装前自检（可选，推荐做一次）：
 
 ```sh
-tar -tzf dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.4.0.tgz | head -40
+tar -tzf dsh-run-desk-2.5.0.tgz | head -40
 # 应包含 package/index.js、package/client.js、package/cordis.patch.yml、package/locale/*.json、package/docs/、package/test/、package/icon.svg
 ```
 
@@ -25,7 +25,7 @@ tar -tzf dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.4.0.tgz | head -4
 
    ```powershell
    New-Item -ItemType Directory -Force C:\dsh-plugins | Out-Null
-   tar -xzf .\dist\dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.4.0.tgz -C C:\dsh-plugins
+   tar -xzf .\dist\dsh-run-desk-2.5.0.tgz -C C:\dsh-plugins
    # 得到 C:\dsh-plugins\package\ —— 之后不要移动或删除这个目录
    ```
 
@@ -43,7 +43,7 @@ tar -tzf dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.4.0.tgz | head -4
 先**完全退出 DSH**（托盘退出，不留后台进程），然后在终端执行：
 
 ```powershell
-dsh plugin --profile desktop add C:\path\to\dsh-local-view-8eed0a62-9da0-4bb8-81db-37cc14b0727d-2.4.0.tgz
+dsh plugin --profile desktop add C:\path\to\dsh-run-desk-2.5.0.tgz
 ```
 
 再启动 DSH。非桌面 profile 把 `desktop` 换成目标 profile 名即可（例如 `web`、`demo`）。桌面 profile 的 `dsh plugin` 要求 profile 已由应用初始化过，并且退出 DSH 后再运行。
@@ -61,18 +61,27 @@ dsh plugin --profile desktop add C:\dsh-plugins\package
 - 左侧栏入口 **运行台** 打开后：标题「运行台」、两个 tab「总览 / 过程」；顶部「此刻」摘要条、「活动脉搏」、按工作区的会话卡，页尾可展开「用量、编队与最近活动」。
 - 若刚重启过且 `engines.dsh` 不匹配，插件页会显示不兼容信息而不是页面空白。
 
+## 1.1 从旧本机名（@dsh-local/view-…）迁到公开名 dsh-run-desk
+
+2.5.0 起包名从 `@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d` 改为 **`dsh-run-desk`**，同时把仓库迁到 `D:\Projects\dsh-plugins\dsh-run-desk`（GitHub `luocheng812/dsh-run-desk`）。若你要保留旧 profile 的已装状态，做下面一次迁移（先备份旧目录）：
+
+1. 备份旧安装：`Copy-Item C:\Users\Administrator\.dsh\profiles\desktop\created-plugins\8eed0a62-9da0-4bb8-81db-37cc14b0727d <备份目录> -Recurse`。
+2. 插件页 → 旧「运行台」→ **卸载**（或在 DSH 完全退出后 `dsh plugin --profile desktop remove @dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d`）。
+3. 按 §1 安装新包（从 `dist/dsh-run-desk-2.5.0.tgz` 解包后用「添加插件」指向目录，或 `dsh plugin --profile desktop add <tgz>`）。
+4. 重启 DSH 或重开插件页确认：插件详情里版本 **2.5.0**、侧栏「运行台」→ 总览正常。UI 偏好键（`dsh.view-overview.*`）不变，无需迁移。
+
 ## 2. 升级
 
-升级前先记下当前版本（插件详情里显示版本号；或看 `package.json` 的 `version`），并保留旧 tarball 以便回滚。**v2.4.0 的相对路径、storage key 与 v1.0.0 / v2 预览版完全一致**（`dsh.view-overview.refreshMs` / `.view` / `.session`），会话与设置不会迁移也不会丢。
+升级前先记下当前版本（插件详情里显示版本号；或看 `package.json` 的 `version`），并保留旧 tarball 以便回滚。**v2.5.0 的相对路径、storage key 与 v1.0.0 / v2 预览版完全一致**（`dsh.view-overview.refreshMs` / `.view` / `.session`），会话与设置不会迁移也不会丢。
 
-### 2.1 从目录（link）安装升级到 2.4.0
+### 2.1 从目录（link）安装升级到 2.5.0
 
 如果旧版是以 `link:`（本地目录）方式安装的，按任一方式替换：
 
 - **推荐（可回滚）**：在插件页对旧版点 **卸载** → 按 §1 方式 A 从新的解压目录重新安装。旧的 `link:` 目录在自己确认新版本可用后再删除。
 - **原地覆盖（仅维护者）**：把 tarball 解出的 `package/` 内容覆盖进旧的 `link:` 目标目录（例如 profile 的 `created-plugins/<id>/` 目录），然后在下一次启动 DSH 后自动生效，或在插件页对 **运行台** 重新开关一次以触发重新加载。覆盖前先备份整个旧目录。
 
-把 `link:` 安装换成 tarball 安装属于「换安装位置」：插件管理器要求在安装新位置之前先卸载旧包（否则会报 *An installed package now resolves to another directory…*）。
+把 `link:` 安装换成 tarball 安装属于「换安装位置」：插件管理器要求在安装新位置之前先卸载旧包（否则会报 _An installed package now resolves to another directory…_）。
 
 ### 2.2 从 tarball 升到更新版本（2.x → 2.x）
 
@@ -113,7 +122,7 @@ npm test
 完全退出 DSH 后：
 
 ```powershell
-dsh plugin --profile desktop remove @dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d
+dsh plugin --profile desktop remove dsh-run-desk
 ```
 
 ### 卸载后的残留
@@ -124,7 +133,7 @@ dsh plugin --profile desktop remove @dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc
 
 ### 5.1 回滚到上一个 2.x 版本
 
-保留旧 tarball（例如 `…-2.4.0.tgz`）。按 §4 卸载当前版本 → 按 §1 安装旧 tarball（解包目录或 CLI add）→ 重启 / 重新启用。UI 偏好键不变，无需迁移。
+保留旧 tarball（例如 `…-2.5.0.tgz`）。按 §4 卸载当前版本 → 按 §1 安装旧 tarball（解包目录或 CLI add）→ 重启 / 重新启用。UI 偏好键不变，无需迁移。
 
 ### 5.2 回滚到更早版本
 
@@ -136,14 +145,14 @@ dsh plugin --profile desktop remove @dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc
 
 ## 6. 故障排查
 
-| 现象 | 可能原因与处理 |
-|---|---|
-| 插件页看不到条目 / 侧栏没有入口 | 确认已安装且启用；若刚覆盖文件，重启 DSH 或在插件页重新开关一次；确认安装目录没被移动 / 删除。 |
-| 安装报 `incompatible-version` | 当前 DSH 版本不在 `^0.3.0-rc.4` 内。升级 / 换回兼容的 DSH，或使用支持该 DSH 的插件版本；不要 allow-version。 |
-| 安装报 *An installed package now resolves to another directory…* | 已装的是旧 `link:` 副本。先卸载旧版，再从新目录 / tarball 安装。 |
-| 安装报找不到 `pnpm` | DSH 插件管理需要 pnpm 在 PATH 上（或启动器提供的包管理器）。装好 pnpm 后重试，或使用桌面版自带管理器。 |
-| 页面打开是空白 / 401 | 页面由 DSH 登录态保护；确认用同一 DSH 实例的地址访问。刷新页面；看 DSH 日志里 `dsh-view-overview` 的加载错误。 |
-| 页面有数据但某个区块为空 | 该数据段在宿主不可用或快照尚未产生：例如没有任何 live 会话时总览为空态。空闲会话默认不混在「正在发生」里，点筛选「空闲」查看。 |
-| 过程视图只有 8 步 | 这是默认值：每轮默认展开最后 8 步，点「显示更早步骤」继续；上限为最近 4 轮 / 40 步（界面会标注截断）。 |
-| 升级后界面看起来没变 | 确认实际加载的是新版：插件详情里的版本号应为 `2.4.0`；若用本地目录覆盖安装，需重启 DSH 或重新开关 bundle 以重载 Host 与 Client。 |
-| 卸载后想彻底清理 | 删除解压目录 / 旧 link 目录，以及浏览器 localStorage 的 `dsh.view-overview.*` 三个键（见 §4「卸载后的残留」）。 |
+| 现象                                                             | 可能原因与处理                                                                                                                   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 插件页看不到条目 / 侧栏没有入口                                  | 确认已安装且启用；若刚覆盖文件，重启 DSH 或在插件页重新开关一次；确认安装目录没被移动 / 删除。                                   |
+| 安装报 `incompatible-version`                                    | 当前 DSH 版本不在 `^0.3.0-rc.4` 内。升级 / 换回兼容的 DSH，或使用支持该 DSH 的插件版本；不要 allow-version。                     |
+| 安装报 _An installed package now resolves to another directory…_ | 已装的是旧 `link:` 副本。先卸载旧版，再从新目录 / tarball 安装。                                                                 |
+| 安装报找不到 `pnpm`                                              | DSH 插件管理需要 pnpm 在 PATH 上（或启动器提供的包管理器）。装好 pnpm 后重试，或使用桌面版自带管理器。                           |
+| 页面打开是空白 / 401                                             | 页面由 DSH 登录态保护；确认用同一 DSH 实例的地址访问。刷新页面；看 DSH 日志里 `dsh-view-overview` 的加载错误。                   |
+| 页面有数据但某个区块为空                                         | 该数据段在宿主不可用或快照尚未产生：例如没有任何 live 会话时总览为空态。空闲会话默认不混在「正在发生」里，点筛选「空闲」查看。   |
+| 过程视图只有 8 步                                                | 这是默认值：每轮默认展开最后 8 步，点「显示更早步骤」继续；上限为最近 4 轮 / 40 步（界面会标注截断）。                           |
+| 升级后界面看起来没变                                             | 确认实际加载的是新版：插件详情里的版本号应为 `2.5.0`；若用本地目录覆盖安装，需重启 DSH 或重新开关 bundle 以重载 Host 与 Client。 |
+| 卸载后想彻底清理                                                 | 删除解压目录 / 旧 link 目录，以及浏览器 localStorage 的 `dsh.view-overview.*` 三个键（见 §4「卸载后的残留」）。                  |

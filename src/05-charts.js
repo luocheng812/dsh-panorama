@@ -189,7 +189,6 @@
     }
     var yTicks = [0, Math.round(yMax / 2), yMax]
     var xTicks = []
-    var now = Date.now()
     for (var xi = 0; xi < n; xi++) {
       var ago = n - 1 - xi
       if (ago === 0 || ago === 5 || ago === 10 || ago === 15 || ago === 20 || ago === 25 || ago === 29) {

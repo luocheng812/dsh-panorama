@@ -1,9 +1,12 @@
 {
-  "name": "@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d",
-  "version": "2.4.0",
-  "description": "运行台（Run desk）：只读的跨会话实时值班台。此刻谁在跑、谁在等你、卡在哪一步 — 此刻条、活动脉搏、会话卡与过程时间线。只覆盖当前进程 live 会话；不含自动化任务、MCP、插件健康与系统资源（快照附只读 automation/plugins/mcp 三域，缺 service 时 available:false）。",
+  "name": "dsh-run-desk",
+  "version": "2.5.0",
+  "description": "运行台（Run desk）：DSH 的只读跨会话实时值班台 — 此刻谁在跑、谁在等你、卡在哪一步。含实时摘要、活动脉搏、按工作区会话卡与单会话过程时间线；只读、不写会话。",
   "license": "MIT",
-  "author": "Run desk contributors",
+  "author": {
+    "name": "klausluo",
+    "url": "https://github.com/luocheng812"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -43,8 +46,11 @@
     "verify": "node scripts/verify-package.mjs",
     "manifest": "node scripts/release-manifest.mjs",
     "test": "node --test test/",
-    "pack:dist": "npm pack --pack-destination ../dist",
-    "prepublishOnly": "npm run check && npm test && npm run verify"
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pack:dist": "npm pack --pack-destination dist",
+    "prepublishOnly": "npm run check && npm run lint && npm run format:check && npm test && npm run verify"
   },
   "engines": {
     "dsh": "^0.3.0-rc.4",
@@ -64,5 +70,19 @@
         "@deepseek-ai/dsh-client-locale"
       ]
     }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "prettier": "^3.10.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luocheng812/dsh-run-desk.git"
+  },
+  "homepage": "https://github.com/luocheng812/dsh-run-desk#readme",
+  "bugs": {
+    "url": "https://github.com/luocheng812/dsh-run-desk/issues"
   }
 }

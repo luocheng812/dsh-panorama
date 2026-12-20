@@ -5,7 +5,11 @@ import assert from 'node:assert/strict'
 import { collectOverview } from '../index.js'
 import { makeCtx, makeSession, NOW, turnStart, turnEnd, stepStart, stepEnd, assistant, toolCall, toolResult } from './host-helpers.mjs'
 
-function localMidnight(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() }
+function localMidnight(ms) {
+  const d = new Date(ms)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
 // Pick a NOW such that local midnight is safely in the past, and all our test
 // events can sit between midnight and NOW without crossing it.
 const T = NOW
@@ -39,22 +43,37 @@ test('global 30-min activity unions concurrent sessions instead of adding their 
   const { ctx } = makeCtx([sa, sb])
   const snap = await collectOverview(ctx, T)
   const idx = Math.floor(start / 60000) * 60000
-  const bucket = snap.activity.buckets.find(x => x.t === idx)
+  const bucket = snap.activity.buckets.find((x) => x.t === idx)
   assert.ok(bucket, 'bucket for the overlapping minute exists')
   // A: [start, start+30000]; B: [start+5000, start+35000] => union 35000ms (not 60000).
   assert.equal(bucket.modelMs, 35000, 'union of overlapping model intervals, not a sum')
   assert.ok(bucket.modelMs + bucket.toolMs + bucket.waitingMs <= 60000)
   // Per-session sums still add (each session's own bucket is 30000).
-  assert.equal(snap.sessions.reduce((n, s) => n + s.activity.buckets.reduce((m, x) => m + x.modelMs, 0), 0), 60000)
+  assert.equal(
+    snap.sessions.reduce((n, s) => n + s.activity.buckets.reduce((m, x) => m + x.modelMs, 0), 0),
+    60000
+  )
   // No bucket anywhere can exceed 60 seconds.
   for (const b of snap.activity.buckets) {
     assert.ok(b.modelMs + b.toolMs + b.waitingMs <= 60000, 'bucket <= 60s at ' + b.t)
   }
   // Global activity totals are the sums of global buckets.
-  assert.equal(snap.activity.totalSteps, snap.activity.buckets.reduce((n, x) => n + x.steps, 0))
-  assert.equal(snap.activity.totalTools, snap.activity.buckets.reduce((n, x) => n + x.tools, 0))
-  assert.equal(snap.activity.totalTokens, snap.activity.buckets.reduce((n, x) => n + x.tokens, 0))
-  assert.equal(snap.activity.totalErrors, snap.activity.buckets.reduce((n, x) => n + x.toolErrors, 0))
+  assert.equal(
+    snap.activity.totalSteps,
+    snap.activity.buckets.reduce((n, x) => n + x.steps, 0)
+  )
+  assert.equal(
+    snap.activity.totalTools,
+    snap.activity.buckets.reduce((n, x) => n + x.tools, 0)
+  )
+  assert.equal(
+    snap.activity.totalTokens,
+    snap.activity.buckets.reduce((n, x) => n + x.tokens, 0)
+  )
+  assert.equal(
+    snap.activity.totalErrors,
+    snap.activity.buckets.reduce((n, x) => n + x.toolErrors, 0)
+  )
 })
 
 test('cross-layer overlap (model vs tool, wait vs model) is counted once and never > 60 s', async () => {
@@ -67,7 +86,7 @@ test('cross-layer overlap (model vs tool, wait vs model) is counted once and nev
   const { ctx } = makeCtx([sa, sb])
   const snap = await collectOverview(ctx, T)
   const idx = Math.floor(start / 60000) * 60000
-  const bkt = snap.activity.buckets.find(x => x.t === idx)
+  const bkt = snap.activity.buckets.find((x) => x.t === idx)
   assert.ok(bkt)
   assert.ok(bkt.modelMs + bkt.toolMs + bkt.waitingMs <= 60000, 'no double counting across layers')
   assert.ok(bkt.modelMs <= 60000, 'model union can be up to 60s but never more')
@@ -87,7 +106,12 @@ test('KPI aliases equal the 30-minute buckets; retained-process stats stay separ
   const { ctx } = makeCtx([sm])
   const snap = await collectOverview(ctx, T)
   const sums = { steps: 0, tools: 0, toolErrors: 0, tokens: 0 }
-  for (const x of snap.activity.buckets) { sums.steps += x.steps; sums.tools += x.tools; sums.toolErrors += x.toolErrors; sums.tokens += x.tokens }
+  for (const x of snap.activity.buckets) {
+    sums.steps += x.steps
+    sums.tools += x.tools
+    sums.toolErrors += x.toolErrors
+    sums.tokens += x.tokens
+  }
   assert.equal(snap.stats.steps30m, sums.steps)
   assert.equal(snap.stats.toolCalls30m, sums.tools)
   assert.equal(snap.stats.toolErrors30m, sums.toolErrors)
@@ -131,9 +155,11 @@ test('tokensToday counts the whole local day, including events older than the 16
   const s = snap.sessions[0]
   assert.equal(s.process.windowStartSeq, seq - 1600, 'window starts at seq 12')
   assert.ok(s.process.windowStartSeq > 6, 'window actually clips the early today events')
-  for (const t of s.process.turns) for (const st of t.steps) for (const tool of st.tools) {
-    assert.notEqual(tool.callId, 'oc1', 'the early turn is outside the read window')
-  }
+  for (const t of s.process.turns)
+    for (const st of t.steps)
+      for (const tool of st.tools) {
+        assert.notEqual(tool.callId, 'oc1', 'the early turn is outside the read window')
+      }
   // old (1000+100+5000=6100) + new (20+7+3=30)
   assert.equal(s.tokensToday.total, 6130, 'all of today, not only the 1600-event tail')
   assert.equal(s.tokensToday.input, 1020)
@@ -141,7 +167,10 @@ test('tokensToday counts the whole local day, including events older than the 16
   assert.equal(s.tokensToday.cacheRead, 5003)
   assert.equal(snap.stats.tokensToday.total, 6130)
   // The in-window turn's usage equals the retained process sum (early one is absent).
-  assert.equal(s.process.turns.reduce((n, t) => n + t.usage.total, 0), 30)
+  assert.equal(
+    s.process.turns.reduce((n, t) => n + t.usage.total, 0),
+    30
+  )
 })
 
 test('tokensToday excludes events before local midnight', async () => {
@@ -172,7 +201,14 @@ test('tokensToday excludes replacement assistant copies (no double counting)', a
 
 test('model.contextWindow falls back to projection / contextPressure values', async () => {
   let seq = 0
-  const events = [turnStart(seq++, T - 5000, 1), stepStart(seq++, T - 4900, 1, 1), assistant(seq++, T - 4000, 1, 1), toolCall(seq++, T - 3900, 1, 1, 'cc', 'read'), stepEnd(seq++, T - 3000, 1, 1), turnEnd(seq++, T - 2900, 1)]
+  const events = [
+    turnStart(seq++, T - 5000, 1),
+    stepStart(seq++, T - 4900, 1, 1),
+    assistant(seq++, T - 4000, 1, 1),
+    toolCall(seq++, T - 3900, 1, 1, 'cc', 'read'),
+    stepEnd(seq++, T - 3000, 1, 1),
+    turnEnd(seq++, T - 2900, 1)
+  ]
   const sm = makeSession({ id: 'CW', events, seq })
   const { ctx } = makeCtx([sm], { valuesFor: () => ({ title: 'CW', contextPressure: { pressureTokens: 5, contextWindow: 1000000 } }) })
   const snap = await collectOverview(ctx, T)
@@ -191,6 +227,8 @@ test('all 30 buckets: invariants and ordering', async () => {
   assert.equal(snap.activity.endAt, Math.ceil(T / 60000) * 60000, 'buckets are aligned to ceil(now)')
   for (const b of snap.activity.buckets) {
     assert.ok(b.modelMs + b.toolMs + b.waitingMs <= 60000)
-    assert.equal(b.model, b.modelMs); assert.equal(b.tool, b.toolMs); assert.equal(b.errors, b.toolErrors)
+    assert.equal(b.model, b.modelMs)
+    assert.equal(b.tool, b.toolMs)
+    assert.equal(b.errors, b.toolErrors)
   }
 })

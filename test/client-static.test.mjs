@@ -8,8 +8,11 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const srcDir = path.join(root, 'src')
-const parts = fs.readdirSync(srcDir).filter(f => f.endsWith('.js')).sort()
-const read = f => fs.readFileSync(path.join(srcDir, f), 'utf8')
+const parts = fs
+  .readdirSync(srcDir)
+  .filter((f) => f.endsWith('.js'))
+  .sort()
+const read = (f) => fs.readFileSync(path.join(srcDir, f), 'utf8')
 const src = parts.map(read).join('\n\n')
 const client = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
 const css = read('03-css.js')
@@ -19,11 +22,10 @@ const data = read('04c-data.js')
 const page = read('10-page.js')
 const processJs = read('09-process.js')
 const sessionJs = read('07-session.js')
-const bdata = read('04b-data.js')
 
 // ── build reproducibility ────────────────────────────────────────────────
 test('client.js is the deterministic concatenation of src/*.js', () => {
-  const built = parts.map(f => read(f).replace(/[\r\n]+$/, '')).join('\n\n') + '\n\n'
+  const built = parts.map((f) => read(f).replace(/[\r\n]+$/, '')).join('\n\n') + '\n\n'
   assert.equal(client, built)
 })
 
@@ -166,7 +168,25 @@ test('hardcoded Total / Stream / reasoningEffort / 过程数据生成中 labels 
 test('zh and en dictionaries define the same new keys', () => {
   const zh = i18n.slice(i18n.indexOf('var zh = {'), i18n.indexOf('var en = {'))
   const en = i18n.slice(i18n.indexOf('var en = {'))
-  for (const k of ['process.showEarlier', 'process.collapseEarlier', 'process.noSessions.title', 'process.noSessions.body', 'activity.kbHint', 'kpi.tokensHintTotal', 'state.refreshed', 'session.jobsCount', 'session.processing', 'band.tooltipStep', 'band.tooltipStepError', 'tokens.totalValue', 'band.toolsN', 'band.thinkingN', 'band.waitingN', 'band.tooltipAgg', 'band.tooltipAggError']) {
+  for (const k of [
+    'process.showEarlier',
+    'process.collapseEarlier',
+    'process.noSessions.title',
+    'process.noSessions.body',
+    'activity.kbHint',
+    'kpi.tokensHintTotal',
+    'state.refreshed',
+    'session.jobsCount',
+    'session.processing',
+    'band.tooltipStep',
+    'band.tooltipStepError',
+    'tokens.totalValue',
+    'band.toolsN',
+    'band.thinkingN',
+    'band.waitingN',
+    'band.tooltipAgg',
+    'band.tooltipAggError'
+  ]) {
     assert.ok(zh.includes("'" + k + "'"), 'zh has ' + k)
     assert.ok(en.includes("'" + k + "'"), 'en has ' + k)
   }

@@ -143,7 +143,7 @@
     if (!data) return null
     var hasAny = (data.automation !== undefined || data.plugins !== undefined || data.mcp !== undefined)
     if (!hasAny) return null
-    function unavailable(domain) {
+    function unavailable() {
       return h('span', { className: 'dshov-cov-na' }, tr(t, 'coverage.unavailable'))
     }
     var auto = data.automation, plg = data.plugins, mcp = data.mcp
@@ -153,21 +153,21 @@
         h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.automation')),
         auto.available
           ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.autoValue', { active: numOr0(auto.active), total: numOr0(auto.total), paused: numOr0(auto.paused) }))
-          : unavailable('automation')))
+          : unavailable()))
     }
     if (plg && typeof plg === 'object') {
       rows.push(h('div', { key: 'plugins', className: 'dshov-cov-row' },
         h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.plugins')),
         plg.available
           ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.pluginsValue', { enabled: numOr0(plg.enabled), total: numOr0(plg.total), failed: numOr0(plg.failed) }))
-          : unavailable('plugins')))
+          : unavailable()))
     }
     if (mcp && typeof mcp === 'object') {
       rows.push(h('div', { key: 'mcp', className: 'dshov-cov-row' },
         h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.mcp')),
         mcp.available
           ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.mcpValue', { connected: numOr0(mcp.connected), total: numOr0(mcp.total), tools: numOr0(mcp.tools) }))
-          : unavailable('mcp')))
+          : unavailable()))
     }
     return h('section', { className: 'dshov-card dshov-cov-card', 'aria-label': tr(t, 'coverage.title') },
       h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
@@ -255,8 +255,6 @@
     var onFilter = props.onFilter
     var onOpen = props.onOpen
     var onProcess = props.onProcess
-    var showIdle = props.showIdle
-    var onToggleIdle = props.onToggleIdle
     var sessions = d.sessions
     var byId = props.sessionById
     var childrenByParent = {}
@@ -374,7 +372,6 @@
     if (cWaiting > 0) filterDefs.push({ id: 'waiting', label: tr(t, 'feed.filter.waiting'), n: cWaiting })
     if (cTight > 0) filterDefs.push({ id: 'tight', label: tr(t, 'feed.filter.tight'), n: cTight })
     if (idle.length > 0) filterDefs.push({ id: 'idle', label: tr(t, 'feed.filter.idle'), n: idle.length })
-    var totalActive = cAll
     return h('div', null,
       h('div', { className: 'dshov-feed-head' },
         h('div', { className: 'dshov-feed-title-line' },

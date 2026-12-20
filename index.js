@@ -102,8 +102,11 @@ function zeroUsage() {
 function copyUsage(u) {
   const r = rec(u) || {}
   return {
-    input: num(r.input), output: num(r.output), cacheRead: num(r.cacheRead),
-    cacheWrite: num(r.cacheWrite), total: num(r.total),
+    input: num(r.input),
+    output: num(r.output),
+    cacheRead: num(r.cacheRead),
+    cacheWrite: num(r.cacheWrite),
+    total: num(r.total)
   }
 }
 
@@ -124,7 +127,7 @@ function usageFromAssistant(data) {
     input: num(u.inputTokens),
     output: num(u.outputTokens),
     cacheRead: num(u.cacheReadTokens),
-    cacheWrite: num(u.cacheWriteTokens),
+    cacheWrite: num(u.cacheWriteTokens)
   }
   out.total = out.input + out.output + out.cacheRead + out.cacheWrite
   if (out.total === 0) out.total = num(u.totalTokens)
@@ -199,36 +202,6 @@ function streamTiming(data, startedAt) {
   return { ttftMs, streamStartAt: firstAt, streamEndAt: lastAt || null }
 }
 
-/** Wall-clock length of the union of [start, end] intervals. */
-function unionDuration(intervals) {
-  const list = []
-  for (const raw of arr(intervals)) {
-    if (!Array.isArray(raw)) continue
-    const a = numOrNull(raw[0])
-    const b = numOrNull(raw[1])
-    if (a === null || b === null || b < a) continue
-    list.push([a, b])
-  }
-  if (list.length === 0) return 0
-  list.sort((x, y) => x[0] - y[0] || x[1] - y[1])
-  let total = 0
-  let cs = list[0][0]
-  let ce = list[0][1]
-  for (let i = 1; i < list.length; i++) {
-    const s = list[i][0]
-    const e = list[i][1]
-    if (s <= ce) {
-      if (e > ce) ce = e
-    } else {
-      total += ce - cs
-      cs = s
-      ce = e
-    }
-  }
-  total += ce - cs
-  return Math.max(0, total)
-}
-
 /* ------------------------------------------------------------------ *
  * Process / activity analytics (derived read-only from the event tail)
  * ------------------------------------------------------------------ */
@@ -296,8 +269,18 @@ function emptyActivity(now) {
   for (let i = 0; i < ACTIVITY_BUCKETS; i++) {
     buckets.push({
       t: startAt + i * ACTIVITY_BUCKET_MS,
-      tools: 0, toolErrors: 0, errors: 0, steps: 0, tokens: 0,
-      usage: zeroUsage(), modelMs: 0, toolMs: 0, waitingMs: 0, model: 0, tool: 0, calls: [],
+      tools: 0,
+      toolErrors: 0,
+      errors: 0,
+      steps: 0,
+      tokens: 0,
+      usage: zeroUsage(),
+      modelMs: 0,
+      toolMs: 0,
+      waitingMs: 0,
+      model: 0,
+      tool: 0,
+      calls: []
     })
   }
   return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets }
@@ -311,7 +294,7 @@ function modelFromValues(values) {
   for (const key of candidates) {
     const m = rec(v[key])
     if (!m) continue
-    const name = typeof m.model === 'string' ? m.model : (typeof m.name === 'string' ? m.name : '')
+    const name = typeof m.model === 'string' ? m.model : typeof m.name === 'string' ? m.name : ''
     if (!name) continue
     const provider = typeof m.provider === 'string' && m.provider ? m.provider : null
     return {
@@ -319,7 +302,7 @@ function modelFromValues(values) {
       model: name,
       id: (provider ? provider + '/' : '') + name,
       reasoningEffort: typeof m.reasoningEffort === 'string' ? m.reasoningEffort : null,
-      contextWindow: typeof m.contextWindow === 'number' && Number.isFinite(m.contextWindow) ? m.contextWindow : null,
+      contextWindow: typeof m.contextWindow === 'number' && Number.isFinite(m.contextWindow) ? m.contextWindow : null
     }
   }
   if (typeof v.modelName === 'string' && v.modelName) {
@@ -331,16 +314,31 @@ function modelFromValues(values) {
 function emptyProcessData(now) {
   return {
     process: {
-      turns: [], stepCount: 0, truncated: false,
-      windowStartSeq: 0, windowEndSeq: 0, maxTurns: PROCESS_MAX_TURNS, maxSteps: PROCESS_MAX_STEPS,
+      turns: [],
+      stepCount: 0,
+      truncated: false,
+      windowStartSeq: 0,
+      windowEndSeq: 0,
+      maxTurns: PROCESS_MAX_TURNS,
+      maxSteps: PROCESS_MAX_STEPS
     },
     processSummary: {
-      turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, nestedToolCalls: 0, nestedToolErrors: 0,
-      modelMs: 0, toolMs: 0, waitingMs: 0, otherMs: 0, totalMs: 0, currentTurnMs: null,
+      turns: 0,
+      steps: 0,
+      toolCalls: 0,
+      toolErrors: 0,
+      nestedToolCalls: 0,
+      nestedToolErrors: 0,
+      modelMs: 0,
+      toolMs: 0,
+      waitingMs: 0,
+      otherMs: 0,
+      totalMs: 0,
+      currentTurnMs: null
     },
     activity: emptyActivity(now),
     model: null,
-    tokensToday: zeroUsage(),
+    tokensToday: zeroUsage()
   }
 }
 
@@ -387,12 +385,8 @@ function collectProcessData(events, options) {
       provider: prov,
       model: nm,
       id: (prov ? prov + '/' : '') + nm,
-      reasoningEffort: typeof ex.reasoningEffort === 'string' && ex.reasoningEffort
-        ? ex.reasoningEffort
-        : (changed ? null : model.reasoningEffort),
-      contextWindow: typeof ex.contextWindow === 'number' && Number.isFinite(ex.contextWindow)
-        ? ex.contextWindow
-        : (changed ? null : model.contextWindow),
+      reasoningEffort: typeof ex.reasoningEffort === 'string' && ex.reasoningEffort ? ex.reasoningEffort : changed ? null : model.reasoningEffort,
+      contextWindow: typeof ex.contextWindow === 'number' && Number.isFinite(ex.contextWindow) ? ex.contextWindow : changed ? null : model.contextWindow
     }
   }
 
@@ -400,11 +394,21 @@ function collectProcessData(events, options) {
     const hasNo = typeof data?.turn === 'number' && Number.isFinite(data.turn)
     let t = hasNo ? turnByNo.get(data.turn) : currentTurn
     if (!t) {
-      const no = hasNo ? data.turn : (turns.length ? num(turns[turns.length - 1].turn) + 1 : 1)
+      const no = hasNo ? data.turn : turns.length ? num(turns[turns.length - 1].turn) + 1 : 1
       t = {
-        turn: no, startedAt: null, _startObserved: false, endedAt: null, reason: null,
-        userPreview: '', userAt: null, steps: [],
-        _firstAt: at, _lastAt: at, _ended: false, _currentStep: null, _implicitEnd: false,
+        turn: no,
+        startedAt: null,
+        _startObserved: false,
+        endedAt: null,
+        reason: null,
+        userPreview: '',
+        userAt: null,
+        steps: [],
+        _firstAt: at,
+        _lastAt: at,
+        _ended: false,
+        _currentStep: null,
+        _implicitEnd: false
       }
       turns.push(t)
       turnByNo.set(no, t)
@@ -424,17 +428,32 @@ function collectProcessData(events, options) {
     let s = null
     if (hasNo) {
       for (const x of t.steps) {
-        if (x.step === stepNo) { s = x; break }
+        if (x.step === stepNo) {
+          s = x
+          break
+        }
       }
     }
     if (!s && t._currentStep && (!hasNo || t._currentStep.step === stepNo)) s = t._currentStep
     if (!s) {
-      const no = hasNo ? stepNo : (t.steps.length ? num(t.steps[t.steps.length - 1].step) + 1 : 1)
+      const no = hasNo ? stepNo : t.steps.length ? num(t.steps[t.steps.length - 1].step) + 1 : 1
       s = {
-        step: no, startedAt: null, _startObserved: false, endedAt: null, tools: [],
-        usage: zeroUsage(), _firstAt: at, _lastAt: at, _assistantAt: null, _assistantPreview: '',
-        _finishReason: null, _ttftMs: null, _streamStartAt: null, _streamEndAt: null,
-        _hasAssistant: false, _synthetic: false,
+        step: no,
+        startedAt: null,
+        _startObserved: false,
+        endedAt: null,
+        tools: [],
+        usage: zeroUsage(),
+        _firstAt: at,
+        _lastAt: at,
+        _assistantAt: null,
+        _assistantPreview: '',
+        _finishReason: null,
+        _ttftMs: null,
+        _streamStartAt: null,
+        _streamEndAt: null,
+        _hasAssistant: false,
+        _synthetic: false
       }
       t.steps.push(s)
       t._currentStep = s
@@ -476,9 +495,7 @@ function collectProcessData(events, options) {
       }
       switch (e.type) {
         case 'turn/start': {
-          const tn = typeof data.turn === 'number' && Number.isFinite(data.turn)
-            ? data.turn
-            : (turns.length ? num(turns[turns.length - 1].turn) + 1 : 1)
+          const tn = typeof data.turn === 'number' && Number.isFinite(data.turn) ? data.turn : turns.length ? num(turns[turns.length - 1].turn) + 1 : 1
           let t = turnByNo.get(tn)
           if (!t) t = turnOf({ turn: tn }, at)
           if (currentTurn && currentTurn !== t && !currentTurn._ended) {
@@ -558,8 +575,14 @@ function collectProcessData(events, options) {
           const t = turnOf(data, at)
           const s = stepOf(t, data.step, at)
           const tool = {
-            callId, name: str(data.name, 80), summary: shortArgsAny(data.arguments),
-            startedAt: at, endedAt: null, _isError: false, _children: [], _partial: false,
+            callId,
+            name: str(data.name, 80),
+            summary: shortArgsAny(data.arguments),
+            startedAt: at,
+            endedAt: null,
+            _isError: false,
+            _children: [],
+            _partial: false
           }
           s.tools.push(tool)
           callById.set(callId, tool)
@@ -586,7 +609,10 @@ function collectProcessData(events, options) {
             let maxNo = -Infinity
             let maxTurn = null
             for (const x of turns) {
-              if (typeof x.turn === 'number' && x.turn > maxNo) { maxNo = x.turn; maxTurn = x }
+              if (typeof x.turn === 'number' && x.turn > maxNo) {
+                maxNo = x.turn
+                maxTurn = x
+              }
             }
             if (maxTurn && data.turn < maxNo) break
             if (maxTurn && maxTurn._ended && maxTurn !== currentTurn) break
@@ -600,8 +626,14 @@ function collectProcessData(events, options) {
           const ss = stepOf(tt, data.step, at)
           if (ss.tools.length < STEP_MAX_TOOLS) {
             const late = {
-              callId: cid, name: '', summary: '', startedAt: null, endedAt: at,
-              _isError: msg.isError === true, _children: [], _partial: true,
+              callId: cid,
+              name: '',
+              summary: '',
+              startedAt: null,
+              endedAt: at,
+              _isError: msg.isError === true,
+              _children: [],
+              _partial: true
             }
             ss.tools.push(late)
             if (cid) callById.set(cid, late)
@@ -609,7 +641,7 @@ function collectProcessData(events, options) {
           break
         }
         case 'approval/asked': {
-          const id = String(data.id ?? data.approvalId ?? data.requestId ?? ('evt-' + num(e.seq)))
+          const id = String(data.id ?? data.approvalId ?? data.requestId ?? 'evt-' + num(e.seq))
           const w = { id, start: at, end: null }
           approvalWaits.push(w)
           approvalById.set(id, w)
@@ -631,8 +663,12 @@ function collectProcessData(events, options) {
           const parent = callById.get(root)
           if (!parent) break
           const sub = {
-            callId: subId, name: str(data.name, 80), summary: shortArgsAny(data.arguments),
-            startedAt: at, endedAt: null, _isError: false,
+            callId: subId,
+            name: str(data.name, 80),
+            summary: shortArgsAny(data.arguments),
+            startedAt: at,
+            endedAt: null,
+            _isError: false
           }
           if (parent._children.length < TOOL_MAX_CHILDREN) parent._children.push(sub)
           subCallById.set(subId, sub)
@@ -645,8 +681,12 @@ function collectProcessData(events, options) {
             const parent = callById.get(str(data.rootCallId, 120))
             if (parent && parent._children.length < TOOL_MAX_CHILDREN) {
               sub = {
-                callId: subId, name: str(data.name, 80), summary: shortArgsAny(data.arguments),
-                startedAt: null, endedAt: at, _isError: false,
+                callId: subId,
+                name: str(data.name, 80),
+                summary: shortArgsAny(data.arguments),
+                startedAt: null,
+                endedAt: at,
+                _isError: false
               }
               parent._children.push(sub)
               subCallById.set(subId, sub)
@@ -676,14 +716,14 @@ function collectProcessData(events, options) {
           const cfg = rec(rec(data.header)?.config) || rec(data.config)
           if (cfg) {
             updateModel(cfg.provider, cfg.model, {
-              reasoningEffort: typeof cfg.reasoningEffort === 'string' ? cfg.reasoningEffort : null,
+              reasoningEffort: typeof cfg.reasoningEffort === 'string' ? cfg.reasoningEffort : null
             })
           }
           break
         }
         case 'model/selection': {
           updateModel(data.provider, data.model, {
-            reasoningEffort: typeof data.reasoningEffort === 'string' ? data.reasoningEffort : null,
+            reasoningEffort: typeof data.reasoningEffort === 'string' ? data.reasoningEffort : null
           })
           break
         }
@@ -714,7 +754,7 @@ function collectProcessData(events, options) {
       t._synthetic = true
     }
     if (t && boundary.lastStepBoundary && boundary.lastStepBoundary.kind === 'start' && !t._currentStep) {
-      const s = stepOf(t, -1, (t._lastAt || now))
+      const s = stepOf(t, -1, t._lastAt || now)
       s._synthetic = true
       t._currentStep = s
     }
@@ -749,7 +789,7 @@ function collectProcessData(events, options) {
         startedAt: cs,
         endedAt: ce,
         durationMs: cs !== null && ce !== null ? Math.max(0, ce - cs) : null,
-        isError: ch._isError === true,
+        isError: ch._isError === true
       })
     }
     return {
@@ -760,9 +800,9 @@ function collectProcessData(events, options) {
       endedAt,
       durationMs: startedAt !== null && endedAt !== null ? Math.max(0, endedAt - startedAt) : null,
       isError,
-      state: isError ? 'error' : endedAt !== null ? 'done' : (t.state === 'running' ? 'running' : 'open'),
+      state: isError ? 'error' : endedAt !== null ? 'done' : t.state === 'running' ? 'running' : 'open',
       children,
-      partial: tool._partial === true,
+      partial: tool._partial === true
     }
   }
 
@@ -771,10 +811,10 @@ function collectProcessData(events, options) {
     const t = turns[ti]
     if (t.startedAt === null || t.startedAt === undefined) t.startedAt = t._firstAt ?? null
     const isLast = ti === turns.length - 1
-    t.state = t.endedAt !== null ? 'done' : (isLast ? 'running' : 'open')
+    t.state = t.endedAt !== null ? 'done' : isLast ? 'running' : 'open'
     const turnEnded = t.state === 'done'
     const nextStart = !isLast && turns[ti + 1] ? numOrNull(turns[ti + 1].startedAt) : null
-    const turnEffEnd = t.endedAt !== null ? t.endedAt : (isLast ? now : (nextStart !== null ? nextStart : t._lastAt))
+    const turnEffEnd = t.endedAt !== null ? t.endedAt : isLast ? now : nextStart !== null ? nextStart : t._lastAt
     const turnStart = t.startedAt
     const serializedSteps = []
     const turnIntervals = { model: [], tool: [], wait: [] }
@@ -788,9 +828,9 @@ function collectProcessData(events, options) {
       const endedAt = numOrNull(s.endedAt)
       const effEnd = endedAt !== null ? endedAt : turnEffEnd
       const canMeasure = startedAt !== null && effEnd !== null
-      const stepStart = startedAt !== null ? startedAt : (effEnd !== null ? effEnd : now)
+      const stepStart = startedAt !== null ? startedAt : effEnd !== null ? effEnd : now
       const span = canMeasure ? Math.max(0, effEnd - stepStart) : 0
-      const tools = s.tools.map(tool => serializeTool(tool, t, s))
+      const tools = s.tools.map((tool) => serializeTool(tool, t, s))
       const rawTool = []
       let firstToolAt = null
       for (const tool of s.tools) {
@@ -803,7 +843,7 @@ function collectProcessData(events, options) {
       if (s.tools.length > 0) {
         modelEnd = firstToolAt !== null ? Math.min(firstToolAt, effEnd) : effEnd
       } else {
-        modelEnd = s._streamEndAt !== null ? s._streamEndAt : (s._assistantAt !== null ? s._assistantAt : effEnd)
+        modelEnd = s._streamEndAt !== null ? s._streamEndAt : s._assistantAt !== null ? s._assistantAt : effEnd
         if (modelEnd !== null && modelEnd > effEnd) modelEnd = effEnd
       }
       if (modelEnd === null || modelEnd < stepStart) modelEnd = stepStart
@@ -831,16 +871,19 @@ function collectProcessData(events, options) {
         startedAt,
         endedAt,
         durationMs: endedAt !== null && startedAt !== null ? Math.max(0, endedAt - startedAt) : null,
-        state: endedAt !== null ? 'done' : (turnEnded ? 'open' : 'running'),
+        state: endedAt !== null ? 'done' : turnEnded ? 'open' : 'running',
         usage: copyUsage(s.usage),
         tools,
-        modelMs, toolMs, waitingMs, otherMs,
+        modelMs,
+        toolMs,
+        waitingMs,
+        otherMs,
         ttftMs: s._ttftMs ?? null,
         streamStartAt: s._streamStartAt ?? null,
         streamEndAt: s._streamEndAt ?? null,
         assistantPreview: s._assistantPreview || '',
         finishReason: s._finishReason ?? null,
-        partial,
+        partial
       })
     }
     const totalMs = canMeasureTurn(turnStart, turnEffEnd) ? Math.max(0, turnEffEnd - turnStart) : 0
@@ -884,8 +927,8 @@ function collectProcessData(events, options) {
       _intervals: {
         model: clipIntervals(mergeIntervals(turnIntervals.model), turnStart ?? 0, turnEffEnd ?? 0),
         tool: clipIntervals(mergeIntervals(turnIntervals.tool), turnStart ?? 0, turnEffEnd ?? 0),
-        wait: clipIntervals(mergeIntervals(turnIntervals.wait), turnStart ?? 0, turnEffEnd ?? 0),
-      },
+        wait: clipIntervals(mergeIntervals(turnIntervals.wait), turnStart ?? 0, turnEffEnd ?? 0)
+      }
     })
   }
 
@@ -909,14 +952,20 @@ function collectProcessData(events, options) {
     }
     // Recompute every per-turn roll-up from the steps actually kept, so that
     // turn totals, step totals and processSummary always agree after trimming.
-    let mMs = 0, tMs = 0, wMs = 0, oMs = 0, usage = zeroUsage()
-    let toolCalls = 0, toolErrors = 0, nestedToolCalls = 0, nestedToolErrors = 0
-    let firstAt = null, lastAt = null
+    let mMs = 0,
+      tMs = 0,
+      wMs = 0,
+      usage = zeroUsage()
+    let toolCalls = 0,
+      toolErrors = 0,
+      nestedToolCalls = 0,
+      nestedToolErrors = 0
+    let firstAt = null,
+      lastAt = null
     for (const st of steps) {
       mMs += st.modelMs
       tMs += st.toolMs
       wMs += st.waitingMs
-      oMs += st.otherMs
       addUsage(usage, st.usage)
       toolCalls += st.tools.length
       for (const tool of st.tools) {
@@ -925,10 +974,9 @@ function collectProcessData(events, options) {
         for (const ch of tool.children) if (ch.isError) nestedToolErrors += 1
       }
       if (st.startedAt !== null && (firstAt === null || st.startedAt < firstAt)) firstAt = st.startedAt
-      const stEnd = st.endedAt !== null ? st.endedAt : (st.startedAt !== null ? now : null)
+      const stEnd = st.endedAt !== null ? st.endedAt : st.startedAt !== null ? now : null
       if (stEnd !== null && (lastAt === null || stEnd > lastAt)) lastAt = stEnd
     }
-    const turned = tr.state !== 'done' || tr.endedAt === null
     // When the oldest retained turn is cut mid-way, re-anchor its wall-clock
     // span to the first kept step so durationMs / totalMs / part sums agree.
     let startedAt = tr.startedAt
@@ -957,12 +1005,12 @@ function collectProcessData(events, options) {
       toolErrors,
       nestedToolCalls,
       nestedToolErrors,
-      totalMs,
+      totalMs
     }
     keptTurn._intervals = {
       model: firstAt !== null && lastAt !== null ? clipIntervals(tr._intervals.model, firstAt, lastAt) : [],
       tool: firstAt !== null && lastAt !== null ? clipIntervals(tr._intervals.tool, firstAt, lastAt) : [],
-      wait: firstAt !== null && lastAt !== null ? clipIntervals(tr._intervals.wait, firstAt, lastAt) : [],
+      wait: firstAt !== null && lastAt !== null ? clipIntervals(tr._intervals.wait, firstAt, lastAt) : []
     }
     budget -= steps.length
     keptSteps += steps.length
@@ -972,10 +1020,10 @@ function collectProcessData(events, options) {
   const keptTurns = keptReversed.reverse()
   const totalSteps = allTurns.reduce((acc, t) => acc + t.steps.length, 0)
   const seqFrom = numOrNull(opts.windowStartSeq)
-  const windowStartSeq = seqFrom !== null ? seqFrom : (firstSeq !== null ? firstSeq : 0)
+  const windowStartSeq = seqFrom !== null ? seqFrom : firstSeq !== null ? firstSeq : 0
   const windowEndSeq = lastSeq !== null ? lastSeq : (numOrNull(opts.windowEndSeq) ?? 0)
   const process = {
-    turns: keptTurns.map(t => ({
+    turns: keptTurns.map((t) => ({
       turn: t.turn,
       startedAt: t.startedAt,
       endedAt: t.endedAt,
@@ -996,14 +1044,14 @@ function collectProcessData(events, options) {
       nestedToolCalls: t.nestedToolCalls,
       nestedToolErrors: t.nestedToolErrors,
       partial: t.partial,
-      steps: t.steps,
+      steps: t.steps
     })),
     stepCount: keptSteps,
     truncated: allTurns.length !== keptTurns.length || totalSteps !== keptSteps || windowStartSeq > 0,
     windowStartSeq,
     windowEndSeq,
     maxTurns: PROCESS_MAX_TURNS,
-    maxSteps: PROCESS_MAX_STEPS,
+    maxSteps: PROCESS_MAX_STEPS
   }
 
   const processSummary = {
@@ -1018,7 +1066,7 @@ function collectProcessData(events, options) {
     waitingMs: 0,
     otherMs: 0,
     totalMs: 0,
-    currentTurnMs: null,
+    currentTurnMs: null
   }
   for (const t of keptTurns) {
     processSummary.toolCalls += t.toolCalls
@@ -1043,7 +1091,6 @@ function collectProcessData(events, options) {
   const activity = emptyActivity(now)
   const buckets = activity.buckets
   const startAt = activity.startAt
-  const endAt = activity.endAt
   const bucketIndex = (at) => {
     if (typeof at !== 'number' || !Number.isFinite(at)) return -1
     const idx = Math.floor((at - startAt) / ACTIVITY_BUCKET_MS)
@@ -1125,7 +1172,7 @@ function collectProcessData(events, options) {
     b.model = b.modelMs
     b.tool = b.toolMs
     const calls = [...callAgg[i].values()].sort((x, y) => y.count - x.count || y.ms - x.ms)
-    b.calls = calls.slice(0, 6).map(c => ({ name: c.name, count: c.count, ms: Math.round(c.ms) }))
+    b.calls = calls.slice(0, 6).map((c) => ({ name: c.name, count: c.count, ms: Math.round(c.ms) }))
   }
   Object.assign(activity, activityTotals(buckets))
 
@@ -1141,7 +1188,7 @@ function collectProcessData(events, options) {
     activity,
     activitySpans,
     model,
-    tokensToday,
+    tokensToday
   }
 }
 
@@ -1176,10 +1223,10 @@ async function readSessionRange(session, from, to) {
   if (!session || !(to > from)) return []
   try {
     if (typeof session.readEvents === 'function') {
-      return arr(await session.readEvents(from, to)).filter(e => sessionSeqInRange(e, from, to))
+      return arr(await session.readEvents(from, to)).filter((e) => sessionSeqInRange(e, from, to))
     }
     if (typeof session.snapshotEvents === 'function') {
-      return arr(session.snapshotEvents(from, to)).filter(e => sessionSeqInRange(e, from, to))
+      return arr(session.snapshotEvents(from, to)).filter((e) => sessionSeqInRange(e, from, to))
     }
   } catch {}
   return []
@@ -1217,10 +1264,15 @@ async function readEventAtSeq(session, seq) {
     let chunk = []
     if (typeof session.readEvents === 'function') chunk = arr(await session.readEvents(seq, seq + 1))
     else if (typeof session.snapshotEvents === 'function') chunk = arr(session.snapshotEvents(seq, seq + 1))
-    for (const raw of chunk) { const e = rec(raw); if (e && e.seq === seq) return e }
+    for (const raw of chunk) {
+      const e = rec(raw)
+      if (e && e.seq === seq) return e
+    }
     const first = rec(chunk[0])
     return first && first.seq === seq ? first : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -1237,7 +1289,10 @@ async function readTodayUsageBeforeWindow(session, windowFromSeq, todayStart) {
   while (lo < hi) {
     const mid = (lo + hi) >> 1
     const e = await readEventAtSeq(session, mid)
-    if (!e) { lo = mid + 1; continue }
+    if (!e) {
+      lo = mid + 1
+      continue
+    }
     if (num(e.time) >= todayStart) hi = mid
     else lo = mid + 1
   }
@@ -1267,7 +1322,10 @@ function collectTimeline(session, events, title, process) {
   const jobTimes = new Map()
   for (let i = 0; i < events.length; i++) {
     const e = rec(events[i])
-    if (!e) { turnOfSeq.push(curTurn); continue }
+    if (!e) {
+      turnOfSeq.push(curTurn)
+      continue
+    }
     if (e.type === 'turn/start') curTurn = num(e.data?.turn) || curTurn
     else if (e.type === 'turn/end') curTurn = null
     turnOfSeq.push(curTurn)
@@ -1293,7 +1351,7 @@ function collectTimeline(session, events, title, process) {
     const base = { sessionId: session.id, at, seq: num(e.seq), turn: turnNo ?? null }
     const stepKey = turnNo !== null && data.step !== undefined ? String(turnNo) + ':' + String(data.step) : null
     const st = stepKey ? stepInfo.get(stepKey) : null
-    const stepNo = data.step !== undefined ? num(data.step) : (st ? st.step : null)
+    const stepNo = data.step !== undefined ? num(data.step) : st ? st.step : null
     switch (e.type) {
       case 'user/message': {
         const text = previewFromEvent(e)
@@ -1335,9 +1393,8 @@ function collectTimeline(session, events, title, process) {
         const label = str(data.label, 140)
         if (label) {
           const started = data.jobId ? jobTimes.get(String(data.jobId)) : undefined
-          const durationMs = typeof started === 'number' && data.finishedAt
-            ? Math.max(0, num(data.finishedAt) - started)
-            : (typeof started === 'number' ? Math.max(0, at - started) : null)
+          const durationMs =
+            typeof started === 'number' && data.finishedAt ? Math.max(0, num(data.finishedAt) - started) : typeof started === 'number' ? Math.max(0, at - started) : null
           out.push({ ...base, kind: 'job-end', title: label, text: str(data.status || data.cause || '', 40), durationMs })
         }
         break
@@ -1356,7 +1413,7 @@ function analyzeSession(session, docs, events, boundary, agent) {
   const inbox = rec(agent?.inbox) || rec(session?.inbox)
   const nextTurn = arr(inbox?.nextTurn)
   const nextStep = arr(inbox?.nextStep)
-  const queued = [...nextStep, ...nextTurn].map(m => str(textOfContent(rec(m)?.content), 160)).filter(Boolean)
+  const queued = [...nextStep, ...nextTurn].map((m) => str(textOfContent(rec(m)?.content), 160)).filter(Boolean)
   const pendingApprovals = []
   const pendingQuestions = []
   let openTurn = null
@@ -1428,7 +1485,7 @@ function analyzeSession(session, docs, events, boundary, agent) {
           callId: str(msg?.source?.callId, 120),
           isError: msg?.isError === true,
           text: textOfContent(msg?.content),
-          at,
+          at
         }
         if (lastToolResult.callId) openCalls.delete(lastToolResult.callId)
         break
@@ -1438,7 +1495,7 @@ function analyzeSession(session, docs, events, boundary, agent) {
           id: String(data.id ?? ''),
           toolName: str(data.toolName, 80),
           reason: str(data.reason, 160),
-          at,
+          at
         })
         break
       case 'approval/decided':
@@ -1452,17 +1509,20 @@ function analyzeSession(session, docs, events, boundary, agent) {
   // pending while its tool call has no result yet.
   for (const [callId, call] of openCalls) {
     if (!/ask[_-]?user[_-]?question|user[_-]?question/i.test(call.name)) continue
-    if (pendingQuestions.some(q => q.callId && q.callId === callId)) continue
+    if (pendingQuestions.some((q) => q.callId && q.callId === callId)) continue
     let parsed = null
     try {
       parsed = JSON.parse(call.arguments)
     } catch {}
-    const list = arr(parsed?.questions).map(q => {
+    const list = arr(parsed?.questions).map((q) => {
       const qq = rec(q) || {}
       return {
         question: str(qq.question, 180),
         header: str(qq.header, 80),
-        options: arr(qq.options).map(o => str(typeof o === 'string' ? o : rec(o)?.label, 80)).filter(Boolean).slice(0, 6),
+        options: arr(qq.options)
+          .map((o) => str(typeof o === 'string' ? o : rec(o)?.label, 80))
+          .filter(Boolean)
+          .slice(0, 6)
       }
     })
     pendingQuestions.push({
@@ -1470,7 +1530,7 @@ function analyzeSession(session, docs, events, boundary, agent) {
       state: 'open',
       blocking: true,
       questions: list,
-      title: questionTitle(list) || call.name,
+      title: questionTitle(list) || call.name
     })
   }
   if (boundary && boundary.openTurnStartSeq !== null && boundary.openTurnStartSeq !== undefined) {
@@ -1494,12 +1554,15 @@ function analyzeSession(session, docs, events, boundary, agent) {
     for (const q of arr(userQuestions.active)) {
       const item = rec(q)
       if (!item) continue
-      const questions = arr(item.questions).map(question => {
+      const questions = arr(item.questions).map((question) => {
         const qq = rec(question) || {}
         return {
           question: str(qq.question, 180),
           header: str(qq.header, 80),
-          options: arr(qq.options).map(o => str(rec(o)?.label, 80)).filter(Boolean).slice(0, 6),
+          options: arr(qq.options)
+            .map((o) => str(rec(o)?.label, 80))
+            .filter(Boolean)
+            .slice(0, 6)
         }
       })
       pendingQuestions.push({
@@ -1507,7 +1570,7 @@ function analyzeSession(session, docs, events, boundary, agent) {
         state: item.state === 'continued' ? 'continued' : 'open',
         blocking: item.state !== 'continued',
         questions,
-        title: questionTitle(questions),
+        title: questionTitle(questions)
       })
     }
   }
@@ -1517,7 +1580,7 @@ function analyzeSession(session, docs, events, boundary, agent) {
     input: num(usage.uncachedInputTokens),
     output: num(usage.outputTokens),
     cacheRead: num(usage.cacheReadTokens),
-    cacheWrite: num(usage.cacheWriteTokens),
+    cacheWrite: num(usage.cacheWriteTokens)
   }
   tokens.total = tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite
   return {
@@ -1536,17 +1599,17 @@ function analyzeSession(session, docs, events, boundary, agent) {
     contextWindow: typeof pressure.contextWindow === 'number' ? pressure.contextWindow : null,
     tokens,
     queued,
-    lastEventAt: lastEventAt || null,
+    lastEventAt: lastEventAt || null
   }
 }
 
 function stageFor(agent, analysis, liveJobs) {
-  const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter(q => q.blocking !== false).length
+  const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
   if (pendingTotal > 0) {
     return {
       code: 'waiting',
       waiting: analysis.pendingApprovals[0]?.toolName || analysis.pendingQuestions[0]?.title || '',
-      detail: analysis.pendingApprovals[0]?.reason || '',
+      detail: analysis.pendingApprovals[0]?.reason || ''
     }
   }
   if (agent && agent.status === 'running') {
@@ -1620,7 +1683,7 @@ export async function collectOverview(ctx, now = Date.now()) {
       createdAt: num(header.createdAt),
       origin: header.origin,
       parentSession: header.parentSession,
-      live: true,
+      live: true
     })
   }
   for (const sid of liveById.keys()) {
@@ -1632,7 +1695,7 @@ export async function collectOverview(ctx, now = Date.now()) {
       createdAt: num(header.createdAt),
       origin: header.origin,
       parentSession: header.parentSession,
-      live: true,
+      live: true
     })
   }
 
@@ -1671,7 +1734,7 @@ export async function collectOverview(ctx, now = Date.now()) {
     }
     // Registry list() without a caller only returns unowned jobs; owned jobs
     // are fenced by their owner Session id. Union every live Session's view.
-    const byJobId = new Map(jobViews.map(j => [str(j.id, 120), j]))
+    const byJobId = new Map(jobViews.map((j) => [str(j.id, 120), j]))
     for (const sid of liveById.keys()) {
       try {
         for (const rawJob of arr(jobsRegistry.list(sid))) {
@@ -1685,18 +1748,31 @@ export async function collectOverview(ctx, now = Date.now()) {
 
   const pathToWorkspace = new Map()
   for (const [wid, w] of workspaceById) {
-    const path = String(w.path ?? '').replace(/[\\/]+$/, '').toLowerCase()
+    const path = String(w.path ?? '')
+      .replace(/[\\/]+$/, '')
+      .toLowerCase()
     if (path) pathToWorkspace.set(path, wid)
   }
 
   const sessionsOut = []
   const timeline = []
   const statsAcc = {
-    tokenTotals: zeroUsage(), tokensToday: zeroUsage(),
-    modelMs: 0, toolMs: 0, waitingMs: 0, otherMs: 0, totalMs: 0,
-    turns: 0, steps: 0, toolCalls: 0, toolErrors: 0,
-    nestedToolCalls: 0, nestedToolErrors: 0,
-    eventCount: 0, activeElapsedMs: 0, oldestActiveSince: null,
+    tokenTotals: zeroUsage(),
+    tokensToday: zeroUsage(),
+    modelMs: 0,
+    toolMs: 0,
+    waitingMs: 0,
+    otherMs: 0,
+    totalMs: 0,
+    turns: 0,
+    steps: 0,
+    toolCalls: 0,
+    toolErrors: 0,
+    nestedToolCalls: 0,
+    nestedToolErrors: 0,
+    eventCount: 0,
+    activeElapsedMs: 0,
+    oldestActiveSince: null
   }
   const activityAgg = emptyActivity(now)
   const activityAggCalls = activityAgg.buckets.map(() => new Map())
@@ -1704,7 +1780,7 @@ export async function collectOverview(ctx, now = Date.now()) {
   const todayStart = localDayStart(now)
   for (const [sid, header] of headerById) {
     const agent = liveById.get(sid)
-    const liveSession = agent?.session || (typeof sessions?.get === 'function' ? sessions.get(sid) : undefined) || liveSessions.find(s => s?.id === sid)
+    const liveSession = agent?.session || (typeof sessions?.get === 'function' ? sessions.get(sid) : undefined) || liveSessions.find((s) => s?.id === sid)
     // Persisted, non-live sessions are history: they carry no current work.
     if (!agent && !liveSession && header.live !== true) continue
     let docs = null
@@ -1716,8 +1792,7 @@ export async function collectOverview(ctx, now = Date.now()) {
       }
     }
     const events = await readSessionEvents(liveSession)
-    const windowFromSeq = liveSession && typeof liveSession.seq === 'number'
-      ? Math.max(0, liveSession.seq - READ_WINDOW) : 0
+    const windowFromSeq = liveSession && typeof liveSession.seq === 'number' ? Math.max(0, liveSession.seq - READ_WINDOW) : 0
     let tokenUsageBeforeWindow = zeroUsage()
     if (liveSession && windowFromSeq > 0) {
       try {
@@ -1743,22 +1818,21 @@ export async function collectOverview(ctx, now = Date.now()) {
       analysis.tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
       analysis.queued = []
     }
-    const ownedJobs = jobViews.filter(j => str(j.owner, 160) === sid && (j.status === 'running' || j.status === 'stopping'))
+    const ownedJobs = jobViews.filter((j) => str(j.owner, 160) === sid && (j.status === 'running' || j.status === 'stopping'))
     const agentRunning = agent?.status === 'running'
-    const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter(q => q.blocking !== false).length
+    const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
     // "waiting" is about the user's attention, so it wins over the agent's
     // own running flag (an agent blocked on approval is still running).
-    const status = pendingTotal > 0 ? 'waiting'
-      : (agentRunning || analysis.queued.length > 0) ? 'running'
-        : ownedJobs.length > 0 ? 'background'
-          : 'idle'
+    const status = pendingTotal > 0 ? 'waiting' : agentRunning || analysis.queued.length > 0 ? 'running' : ownedJobs.length > 0 ? 'background' : 'idle'
     const progress = summarizeProgress(events)
     let processData = emptyProcessData(now)
     try {
       processData = collectProcessData(events, {
-        now, boundary, values: docs?.values,
+        now,
+        boundary,
+        values: docs?.values,
         windowStartSeq: windowFromSeq,
-        usageBeforeWindow: tokenUsageBeforeWindow,
+        usageBeforeWindow: tokenUsageBeforeWindow
       })
     } catch {
       processData = emptyProcessData(now)
@@ -1771,18 +1845,22 @@ export async function collectOverview(ctx, now = Date.now()) {
     const norm = cwd.replace(/[\\/]+$/, '').toLowerCase()
     const createdAt = num(header.createdAt)
     const lastEventAt = analysis.lastEventAt || (events.length ? num(events[events.length - 1]?.time) : createdAt)
-    const jobStarts = ownedJobs.map(j => num(j.startedAt)).filter(v => v > 0)
-    const approvalTimes = analysis.pendingApprovals.map(a => a.at).filter(v => v > 0)
+    const jobStarts = ownedJobs.map((j) => num(j.startedAt)).filter((v) => v > 0)
+    const approvalTimes = analysis.pendingApprovals.map((a) => a.at).filter((v) => v > 0)
     // Start of the current activity: the open turn while the agent runs, the
     // oldest pending approval, the oldest running job, or the latest event.
-    const activeSince = status === 'idle' ? null
-      : (status === 'running' && agentRunning)
-        ? (analysis.openTurnSince || analysis.lastUser?.at || createdAt)
-        : pendingTotal > 0
-          ? (approvalTimes.length ? Math.min(...approvalTimes) : (analysis.lastEventAt || createdAt))
-          : ownedJobs.length > 0
-            ? Math.min(...jobStarts)
-            : (analysis.lastEventAt || createdAt)
+    const activeSince =
+      status === 'idle'
+        ? null
+        : status === 'running' && agentRunning
+          ? analysis.openTurnSince || analysis.lastUser?.at || createdAt
+          : pendingTotal > 0
+            ? approvalTimes.length
+              ? Math.min(...approvalTimes)
+              : analysis.lastEventAt || createdAt
+            : ownedJobs.length > 0
+              ? Math.min(...jobStarts)
+              : analysis.lastEventAt || createdAt
     const isSubagent = header.origin === 'subagent'
     sessionsOut.push({
       id: sid,
@@ -1802,7 +1880,7 @@ export async function collectOverview(ctx, now = Date.now()) {
       pending: {
         approvals: analysis.pendingApprovals,
         questions: analysis.pendingQuestions,
-        queued: analysis.queued,
+        queued: analysis.queued
       },
       lastUser: analysis.lastUser,
       lastAssistant: analysis.lastAssistant,
@@ -1817,11 +1895,17 @@ export async function collectOverview(ctx, now = Date.now()) {
       activity: processData.activity,
       model: processData.model,
       tokensToday: processData.tokensToday,
-      jobs: ownedJobs.map(j => ({
-        id: str(j.id, 120), kind: str(j.kind, 40), label: str(j.label, 160), status: str(j.status, 20),
-        progress: str(j.progress, 160), detail: str(j.detail, 160),
-        startedAt: num(j.startedAt), finishedAt: num(j.finishedAt) || null, owner: sid,
-      })),
+      jobs: ownedJobs.map((j) => ({
+        id: str(j.id, 120),
+        kind: str(j.kind, 40),
+        label: str(j.label, 160),
+        status: str(j.status, 20),
+        progress: str(j.progress, 160),
+        detail: str(j.detail, 160),
+        startedAt: num(j.startedAt),
+        finishedAt: num(j.finishedAt) || null,
+        owner: sid
+      }))
     })
     if (events.length > 0 && liveSession) {
       try {
@@ -1914,12 +1998,14 @@ export async function collectOverview(ctx, now = Date.now()) {
     b.errors = b.toolErrors
     b.model = b.modelMs
     b.tool = b.toolMs
-    b.calls = [...activityAggCalls[i].values()].sort((x, y) => y.count - x.count || y.ms - x.ms)
-      .slice(0, 8).map(c => ({ name: c.name, count: c.count, ms: Math.round(c.ms) }))
+    b.calls = [...activityAggCalls[i].values()]
+      .sort((x, y) => y.count - x.count || y.ms - x.ms)
+      .slice(0, 8)
+      .map((c) => ({ name: c.name, count: c.count, ms: Math.round(c.ms) }))
   }
   Object.assign(activityAgg, activityTotals(activityAgg.buckets))
   statsAcc.otherMs = Math.max(0, statsAcc.totalMs - statsAcc.modelMs - statsAcc.toolMs - statsAcc.waitingMs)
-  const topJobs = jobViews.filter(j => j.status === 'running' || j.status === 'stopping')
+  const topJobs = jobViews.filter((j) => j.status === 'running' || j.status === 'stopping')
   let pendingApprovalsTotal = 0
   let pendingQuestionsTotal = 0
   let runningSessions = 0
@@ -1982,20 +2068,20 @@ export async function collectOverview(ctx, now = Date.now()) {
     activeElapsedMs: statsAcc.activeElapsedMs,
     oldestActiveSince: statsAcc.oldestActiveSince,
     sessions: sessionsOut.length,
-    liveSessions: sessionsOut.filter(s => s.live).length,
+    liveSessions: sessionsOut.filter((s) => s.live).length,
     activeSessions: runningSessions + waitingSessions + backgroundSessions,
     runningSessions,
     waitingSessions,
     backgroundSessions,
     idleSessions,
-    subagents: sessionsOut.filter(s => s.origin === 'subagent').length,
+    subagents: sessionsOut.filter((s) => s.origin === 'subagent').length,
     activeSubagents,
     runningJobs: topJobs.length,
     pendingApprovals: pendingApprovalsTotal,
     pendingQuestions: pendingQuestionsTotal,
     pendingTotal: pendingApprovalsTotal + pendingQuestionsTotal,
     activityStartAt: activityAgg.startAt,
-    activityEndAt: activityAgg.endAt,
+    activityEndAt: activityAgg.endAt
   }
   // ── v2.2 append-only coverage domains: automation / plugins / mcp ────────
   // Each domain is read-only and isolated: a missing service or a throwing
@@ -2004,25 +2090,45 @@ export async function collectOverview(ctx, now = Date.now()) {
   try {
     const schedule = ctx.get('schedule')
     if (schedule && typeof schedule.catalog === 'function') {
-      const all = arr(await schedule.catalog()).map(rec).filter(Boolean)
+      const all = arr(await schedule.catalog())
+        .map(rec)
+        .filter(Boolean)
       const byStatus = { active: [], paused: [], ended: [] }
       for (const e of all) byStatus[e.status === 'active' ? 'active' : e.status === 'paused' ? 'paused' : 'ended'].push(e)
-      const when = (e) => { const t = Date.parse(String(e.scheduledAt || '')); return Number.isFinite(t) ? t : null }
-      const timed = byStatus.active.map(e => ({ e, at: when(e) })).filter(x => x.at !== null).sort((a, b) => a.at - b.at)
+      const when = (e) => {
+        const t = Date.parse(String(e.scheduledAt || ''))
+        return Number.isFinite(t) ? t : null
+      }
+      const timed = byStatus.active
+        .map((e) => ({ e, at: when(e) }))
+        .filter((x) => x.at !== null)
+        .sort((a, b) => a.at - b.at)
       automation = {
-        available: true, reason: null,
-        total: all.length, active: byStatus.active.length, paused: byStatus.paused.length, ended: byStatus.ended.length,
+        available: true,
+        reason: null,
+        total: all.length,
+        active: byStatus.active.length,
+        paused: byStatus.paused.length,
+        ended: byStatus.ended.length,
         nextRunAt: timed.length ? timed[0].at : null,
         nextRunTitle: timed.length ? str(timed[0].e.title, 80) : null,
-        executionActive: all.filter(e => e.executionActive === true).length,
-        items: [...byStatus.active, ...byStatus.paused].slice(0, 12).map(e => ({
-          id: str(e.id, 120), title: str(e.title, 80), status: str(e.status, 20), kind: str(e.kind, 20),
+        executionActive: all.filter((e) => e.executionActive === true).length,
+        items: [...byStatus.active, ...byStatus.paused].slice(0, 12).map((e) => ({
+          id: str(e.id, 120),
+          title: str(e.title, 80),
+          status: str(e.status, 20),
+          kind: str(e.kind, 20),
           scheduledAt: when(e),
-          lastDeliveredAt: (() => { const t = Date.parse(String(e.lastDelivery?.deliveredAt || '')); return Number.isFinite(t) ? t : null })(),
-        })),
+          lastDeliveredAt: (() => {
+            const t = Date.parse(String(e.lastDelivery?.deliveredAt || ''))
+            return Number.isFinite(t) ? t : null
+          })()
+        }))
       }
     }
-  } catch (error) { automation = { ...automation, reason: 'error' } }
+  } catch (error) {
+    automation = { ...automation, reason: 'error' }
+  }
 
   let plugins = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
   try {
@@ -2030,55 +2136,87 @@ export async function collectOverview(ctx, now = Date.now()) {
     if (inv && typeof inv.list === 'function') {
       const snap = rec(await inv.list()) || {}
       const entries = arr(snap.entries).map(rec).filter(Boolean)
-      const failed = entries.filter(e => e.fiberPhase === 'failed')
+      const failed = entries.filter((e) => e.fiberPhase === 'failed')
       plugins = {
-        available: true, reason: null,
+        available: true,
+        reason: null,
         total: entries.length,
-        enabled: entries.filter(e => e.enabled === true).length,
-        disabled: entries.filter(e => e.enabled === false).length,
+        enabled: entries.filter((e) => e.enabled === true).length,
+        disabled: entries.filter((e) => e.enabled === false).length,
         failed: failed.length,
-        diagnostics: failed.slice(0, 10).map(e => ({ entryId: str(e.entryId, 80), moduleName: str(e.moduleName, 120), diagnostic: str(e.diagnostic, 200) })),
+        diagnostics: failed.slice(0, 10).map((e) => ({ entryId: str(e.entryId, 80), moduleName: str(e.moduleName, 120), diagnostic: str(e.diagnostic, 200) }))
       }
     }
-  } catch (error) { plugins = { ...plugins, reason: 'error' } }
+  } catch (error) {
+    plugins = { ...plugins, reason: 'error' }
+  }
 
-  let mcp = { available: false, reason: 'service-unavailable', total: 0, connected: 0, connecting: 0, reconnecting: 0, waitingCredentials: 0, waitingAuthorization: 0, failed: 0, disabled: 0, closed: 0, tools: 0, items: [] }
+  let mcp = {
+    available: false,
+    reason: 'service-unavailable',
+    total: 0,
+    connected: 0,
+    connecting: 0,
+    reconnecting: 0,
+    waitingCredentials: 0,
+    waitingAuthorization: 0,
+    failed: 0,
+    disabled: 0,
+    closed: 0,
+    tools: 0,
+    items: []
+  }
   try {
     const mm = ctx.get('mcpManager')
     if (mm && typeof mm.list === 'function') {
       const views = arr(mm.list()).map(rec).filter(Boolean)
-      const stateOf = (v) => (rec(v.status) && typeof v.status.state === 'string') ? v.status.state : ''
-      const count = (state) => views.filter(v => stateOf(v) === state).length
+      const stateOf = (v) => (rec(v.status) && typeof v.status.state === 'string' ? v.status.state : '')
+      const count = (state) => views.filter((v) => stateOf(v) === state).length
       mcp = {
-        available: true, reason: null, total: views.length,
-        connected: count('connected'), connecting: count('connecting'), reconnecting: count('reconnecting'),
-        waitingCredentials: count('waiting-credentials'), waitingAuthorization: count('waiting-authorization'),
-        failed: count('failed'), disabled: count('disabled'), closed: count('closed'),
+        available: true,
+        reason: null,
+        total: views.length,
+        connected: count('connected'),
+        connecting: count('connecting'),
+        reconnecting: count('reconnecting'),
+        waitingCredentials: count('waiting-credentials'),
+        waitingAuthorization: count('waiting-authorization'),
+        failed: count('failed'),
+        disabled: count('disabled'),
+        closed: count('closed'),
         tools: views.reduce((n, v) => n + (stateOf(v) === 'connected' ? num(rec(v.status)?.toolCount) : 0), 0),
-        items: views.slice(0, 10).map(v => ({ name: str(v.name, 80), state: str(stateOf(v), 24), toolCount: stateOf(v) === 'connected' ? num(rec(v.status)?.toolCount) : null })),
+        items: views.slice(0, 10).map((v) => ({ name: str(v.name, 80), state: str(stateOf(v), 24), toolCount: stateOf(v) === 'connected' ? num(rec(v.status)?.toolCount) : null }))
       }
     }
-  } catch (error) { mcp = { ...mcp, reason: 'error' } }
+  } catch (error) {
+    mcp = { ...mcp, reason: 'error' }
+  }
 
   return {
     generatedAt: now,
     sessions: sessionsOut,
-    workspaces: [...workspaceById.values()].map(w => ({
+    workspaces: [...workspaceById.values()].map((w) => ({
       id: str(w.id ?? w.workspaceId, 160),
       title: str(w.title, 120),
-      path: str(w.path, 320),
+      path: str(w.path, 320)
     })),
-    jobs: jobViews.map(j => ({
-      id: str(j.id, 120), kind: str(j.kind, 40), label: str(j.label, 160), status: str(j.status, 20),
-      progress: str(j.progress, 160), detail: str(j.detail, 160),
-      owner: str(j.owner, 160) || null, startedAt: num(j.startedAt), finishedAt: num(j.finishedAt) || null,
+    jobs: jobViews.map((j) => ({
+      id: str(j.id, 120),
+      kind: str(j.kind, 40),
+      label: str(j.label, 160),
+      status: str(j.status, 20),
+      progress: str(j.progress, 160),
+      detail: str(j.detail, 160),
+      owner: str(j.owner, 160) || null,
+      startedAt: num(j.startedAt),
+      finishedAt: num(j.finishedAt) || null
     })),
     timeline: timeline.slice(0, 80),
     stats,
     activity: activityAgg,
     automation,
     plugins,
-    mcp,
+    mcp
   }
 }
 
@@ -2119,22 +2257,23 @@ function summarizeProgress(events) {
 export function apply(ctx) {
   const connection = ctx.get('connection')
   if (!connection || typeof connection.fetch?.register !== 'function') return
-  ctx.effect(() => connection.fetch.register({
-    path: ROUTE,
-    methods: ['GET'],
-    requestBody: 'buffered',
-    fetch: async () => {
-      try {
-        const snapshot = await collectOverview(ctx)
-        return Response.json(snapshot, { headers: { 'cache-control': 'no-store' } })
-      } catch (error) {
-        return Response.json(
-          { ok: false, error: error instanceof Error ? error.message : String(error) },
-          { status: 500, headers: { 'cache-control': 'no-store' } },
-        )
-      }
-    },
-  }), 'dsh-view-overview: read-only snapshot route')
+  ctx.effect(
+    () =>
+      connection.fetch.register({
+        path: ROUTE,
+        methods: ['GET'],
+        requestBody: 'buffered',
+        fetch: async () => {
+          try {
+            const snapshot = await collectOverview(ctx)
+            return Response.json(snapshot, { headers: { 'cache-control': 'no-store' } })
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? error.message : String(error) }, { status: 500, headers: { 'cache-control': 'no-store' } })
+          }
+        }
+      }),
+    'dsh-view-overview: read-only snapshot route'
+  )
 }
 
 export default { name, inject, apply, collectOverview }

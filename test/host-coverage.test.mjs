@@ -1,7 +1,7 @@
 // build/test/host-coverage.test.mjs — v2.2 read-only coverage domains (automation / plugins / mcp).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, name, inject } from '../index.js'
+import { apply } from '../index.js'
 import { makeCtx } from './host-helpers.mjs'
 
 function makeSnapshotCtx(services = {}) {
@@ -9,11 +9,20 @@ function makeSnapshotCtx(services = {}) {
   const { ctx: inner } = makeCtx([{ events: [], seq: 0 }])
   const ctx = {
     get(n) {
-      if (n === 'connection') return { fetch: { register(route) { handler = route.fetch } } }
+      if (n === 'connection')
+        return {
+          fetch: {
+            register(route) {
+              handler = route.fetch
+            }
+          }
+        }
       if (Object.prototype.hasOwnProperty.call(services, n)) return services[n]
       return inner.get(n)
     },
-    effect(fn) { fn() },
+    effect(fn) {
+      fn()
+    }
   }
   apply(ctx)
   return async () => {
@@ -44,9 +53,9 @@ test('automation catalog is summarised read-only without prompts', async () => {
         { id: 'a1', title: '每日巡检', status: 'active', kind: 'daily', scheduledAt: '2026-12-21T01:00:00.000Z', prompt: 'SECRET PROMPT', executionActive: true },
         { id: 'a2', title: '周报', status: 'active', kind: 'weekly', scheduledAt: '2026-12-22T01:00:00.000Z', prompt: 'SECRET' },
         { id: 'a3', title: '旧任务', status: 'ended', kind: 'at', scheduledAt: '2026-12-01T01:00:00.000Z' },
-        { id: 'a4', title: '暂停', status: 'paused', kind: 'every', scheduledAt: 'bad-date' },
+        { id: 'a4', title: '暂停', status: 'paused', kind: 'every', scheduledAt: 'bad-date' }
       ]
-    },
+    }
   }
   const snap = await makeSnapshotCtx({ schedule })()
   assert.equal(called, 1)
@@ -68,12 +77,14 @@ test('automation catalog is summarised read-only without prompts', async () => {
 test('plugins and mcp expose counts, failed diagnostics and tool totals', async () => {
   const inv = {
     async list() {
-      return { entries: [
-        { entryId: 'include:a', moduleName: '@x/a', enabled: true, fiberPhase: 'active' },
-        { entryId: 'include:b', moduleName: '@x/b', enabled: false, fiberPhase: null },
-        { entryId: 'include:c', moduleName: '@x/c', enabled: true, fiberPhase: 'failed', diagnostic: 'boom' },
-      ] }
-    },
+      return {
+        entries: [
+          { entryId: 'include:a', moduleName: '@x/a', enabled: true, fiberPhase: 'active' },
+          { entryId: 'include:b', moduleName: '@x/b', enabled: false, fiberPhase: null },
+          { entryId: 'include:c', moduleName: '@x/c', enabled: true, fiberPhase: 'failed', diagnostic: 'boom' }
+        ]
+      }
+    }
   }
   const mcpManager = {
     list() {
@@ -82,9 +93,9 @@ test('plugins and mcp expose counts, failed diagnostics and tool totals', async 
         { name: 'beta', configured: true, status: { state: 'connected', toolCount: 2 } },
         { name: 'gamma', configured: true, status: { state: 'reconnecting', lastError: 'SECRET' } },
         { name: 'delta', configured: false, status: { state: 'disabled' } },
-        { name: 'eps', configured: true, status: { state: 'failed', lastError: 'SECRET' } },
+        { name: 'eps', configured: true, status: { state: 'failed', lastError: 'SECRET' } }
       ]
-    },
+    }
   }
   const snap = await makeSnapshotCtx({ pluginInventory: inv, mcpManager })()
   assert.equal(snap.plugins.available, true)
@@ -106,7 +117,14 @@ test('plugins and mcp expose counts, failed diagnostics and tool totals', async 
 })
 
 test('a throwing coverage service yields available:false reason:error without failing the snapshot', async () => {
-  const bad = { async catalog() { throw new Error('catalog boom') }, async list() { throw new Error('list boom') }, list() { throw new Error('mcp boom') } }
+  const bad = {
+    async catalog() {
+      throw new Error('catalog boom')
+    },
+    list() {
+      throw new Error('boom')
+    }
+  }
   const snap = await makeSnapshotCtx({ schedule: bad, pluginInventory: bad, mcpManager: bad })()
   assert.equal(snap.automation.available, false)
   assert.equal(snap.automation.reason, 'error')

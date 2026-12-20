@@ -18,14 +18,6 @@
     return s
   }
 
-  function cx() {
-    var parts = []
-    for (var i = 0; i < arguments.length; i++) {
-      if (arguments[i]) parts.push(arguments[i])
-    }
-    return parts.join(' ')
-  }
-
   function pad2(n) {
     return n < 10 ? '0' + n : String(n)
   }

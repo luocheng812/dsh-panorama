@@ -18,7 +18,7 @@
   var React = null
   var h = null
 
-  var PACKAGE = '@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d'
+  var PACKAGE = 'dsh-run-desk'
   var PANEL_ID = 'dsh-view-overview'
   var NS = 'dshViewOverview'
   var SNAPSHOT_URL = 'api/dsh-view-overview/snapshot'
@@ -698,14 +698,6 @@
       }
     }
     return s
-  }
-
-  function cx() {
-    var parts = []
-    for (var i = 0; i < arguments.length; i++) {
-      if (arguments[i]) parts.push(arguments[i])
-    }
-    return parts.join(' ')
   }
 
   function pad2(n) {
@@ -1853,10 +1845,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     return n
   }
 
-  function turnStepCount(turn) {
-    return arrOf(turn && turn.steps).length
-  }
-
   function turnUsage(turn) {
     if (!turn) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
     var u = usageOf(turn.usage)
@@ -1995,10 +1983,9 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
       var step = steps[si] || {}
       var running = stepIsRunning(step)
       var stTools = arrOf(step.tools)
-      var anyToolRunning = false, anyErr = false
+      var anyToolRunning = false
       for (var q = 0; q < stTools.length; q++) {
         if (toolIsRunning(stTools[q])) anyToolRunning = true
-        if (stTools[q] && stTools[q].isError) anyErr = true
       }
       var u = usageOf(step.usage)
       var hasModel = (step.modelMs != null && num(step.modelMs) > 0) || u.total > 0 || stTools.length === 0 || running
@@ -2276,12 +2263,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     return (b.lastEventAt || 0) - (a.lastEventAt || 0)
   }
 
-  function sessionModelId(session) {
-    var mi = modelInfoOf(session)
-    if (!mi.id) return ''
-    return mi.id
-  }
-
 
   // ── Small visual primitives ──────────────────────────────────────────────
 
@@ -2473,7 +2454,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     }
     var yTicks = [0, Math.round(yMax / 2), yMax]
     var xTicks = []
-    var now = Date.now()
     for (var xi = 0; xi < n; xi++) {
       var ago = n - 1 - xi
       if (ago === 0 || ago === 5 || ago === 10 || ago === 15 || ago === 20 || ago === 25 || ago === 29) {
@@ -2720,7 +2700,7 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
   }
 
   /** Find the active step/tool start time for live "已进行" hints. */
-  function activeStartedAt(session, now) {
+  function activeStartedAt(session) {
     var p = processOf(session)
     if (p && p.turns.length) {
       var last = p.turns[p.turns.length - 1]
@@ -2804,15 +2784,12 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     var status = session.status || 'idle'
     var title = sessionTitle(session, t)
     var stage = stageView(session, t)
-    var p = processOf(session)
     var summary = summaryOf(session, now)
     var tk = tokensOf(session)
     var ctx = contextOf(session)
     var model = modelInfoOf(session)
     var rb = ribbonOf(session, now)
-    var elapsed = elapsedOf(session, now, p)
-    var showElapsed = (status === 'running' || status === 'waiting' || status === 'background')
-    var started = activeStartedAt(session, now)
+    var started = activeStartedAt(session)
     var activeRunning = (status === 'running' || status === 'waiting') && started > 0
     var activeFor = activeRunning ? Math.max(0, now - started) : 0
     var progress = arrOf(session.progress).slice(-2).reverse()
@@ -3048,7 +3025,7 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     if (!data) return null
     var hasAny = (data.automation !== undefined || data.plugins !== undefined || data.mcp !== undefined)
     if (!hasAny) return null
-    function unavailable(domain) {
+    function unavailable() {
       return h('span', { className: 'dshov-cov-na' }, tr(t, 'coverage.unavailable'))
     }
     var auto = data.automation, plg = data.plugins, mcp = data.mcp
@@ -3058,21 +3035,21 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
         h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.automation')),
         auto.available
           ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.autoValue', { active: numOr0(auto.active), total: numOr0(auto.total), paused: numOr0(auto.paused) }))
-          : unavailable('automation')))
+          : unavailable()))
     }
     if (plg && typeof plg === 'object') {
       rows.push(h('div', { key: 'plugins', className: 'dshov-cov-row' },
         h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.plugins')),
         plg.available
           ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.pluginsValue', { enabled: numOr0(plg.enabled), total: numOr0(plg.total), failed: numOr0(plg.failed) }))
-          : unavailable('plugins')))
+          : unavailable()))
     }
     if (mcp && typeof mcp === 'object') {
       rows.push(h('div', { key: 'mcp', className: 'dshov-cov-row' },
         h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.mcp')),
         mcp.available
           ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.mcpValue', { connected: numOr0(mcp.connected), total: numOr0(mcp.total), tools: numOr0(mcp.tools) }))
-          : unavailable('mcp')))
+          : unavailable()))
     }
     return h('section', { className: 'dshov-card dshov-cov-card', 'aria-label': tr(t, 'coverage.title') },
       h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
@@ -3160,8 +3137,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     var onFilter = props.onFilter
     var onOpen = props.onOpen
     var onProcess = props.onProcess
-    var showIdle = props.showIdle
-    var onToggleIdle = props.onToggleIdle
     var sessions = d.sessions
     var byId = props.sessionById
     var childrenByParent = {}
@@ -3279,7 +3254,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     if (cWaiting > 0) filterDefs.push({ id: 'waiting', label: tr(t, 'feed.filter.waiting'), n: cWaiting })
     if (cTight > 0) filterDefs.push({ id: 'tight', label: tr(t, 'feed.filter.tight'), n: cTight })
     if (idle.length > 0) filterDefs.push({ id: 'idle', label: tr(t, 'feed.filter.idle'), n: idle.length })
-    var totalActive = cAll
     return h('div', null,
       h('div', { className: 'dshov-feed-head' },
         h('div', { className: 'dshov-feed-title-line' },
@@ -3422,7 +3396,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
 
   function ToolStepCard(props) {
     var tool = props.tool
-    var step = props.step
     var t = props.t
     var now = props.now
     var open = props.open
@@ -3536,7 +3509,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     var title = turn.turn != null ? tr(t, 'process.turnN', { n: turn.turn }) : tr(t, 'process.turnN', { n: '—' })
     var stateLabel = isRunning ? tr(t, 'process.turnRunning') : hasErr ? tr(t, 'process.turnError') : state === 'done' ? tr(t, 'process.turnDone') : tr(t, 'process.turnOpen')
     var userText = turn.userPreview || turn.userText || turn.preview || ''
-    var stateDotCls = 'dshov-status-dot is-sm'
     var body = null
     if (open) {
       body = h('div', { className: 'dshov-turn-body' },
@@ -3648,7 +3620,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
   }
 
   function InspectorStatsCard(props) {
-    var s = props.session
     var sm = props.summary
     var t = props.t
     var cells = [
@@ -3684,8 +3655,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     var onOpen = props.onOpen
     var onBack = props.onBack
     var focus = props.focus
-    var timelineLimit = props.timelineLimit
-    var setTimelineLimit = props.setTimelineLimit
     var byId = props.sessionById
 
     var expandedState = React.useState({})
@@ -3756,7 +3725,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     var title = sessionTitle(session, t)
     var status = session.status || 'idle'
     var model = modelInfoOf(session)
-    var ctx = contextOf(session)
     var allTurns = p ? p.turns : []
     var flashTurn = flashKey ? flashKey.split(':')[0] : null
     var flashStep = flashKey ? flashKey.split(':')[1] : null
@@ -3949,8 +3917,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     var byId = props.sessionById
     var filter = props.filter
     var setFilter = props.setFilter
-    var showIdle = props.showIdle
-    var setShowIdle = props.setShowIdle
     var limit = props.timelineLimit
     var setLimit = props.setTimelineLimit
 
@@ -3985,7 +3951,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
         derived: d, t: t, now: now, sessionById: byId,
         onOpen: props.onOpen, onProcess: props.onProcess,
         filter: filter, onFilter: setFilter,
-        showIdle: showIdle, onToggleIdle: function () { setShowIdle(function (v) { return !v }) },
         modelCount: props.modelCount,
       }),
       h('details', { className: 'dshov-details' },
@@ -4069,9 +4034,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     var filterTuple = React.useState('all')
     var filter = filterTuple[0]
     var setFilter = filterTuple[1]
-    var idleTuple = React.useState(false)
-    var showIdle = idleTuple[0]
-    var setShowIdle = idleTuple[1]
     var limitTuple = React.useState(TIMELINE_PAGE)
     var timelineLimit = limitTuple[0]
     var setTimelineLimit = limitTuple[1]
@@ -4228,7 +4190,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
         derived: derived, t: t, now: now, data: data, sessionById: sessionById,
         onOpen: onOpen, onProcess: onProcess,
         filter: filter, setFilter: setFilter,
-        showIdle: showIdle, setShowIdle: setShowIdle,
         timelineLimit: timelineLimit, setTimelineLimit: setTimelineLimit,
         modelCount: modelCount,
       })
@@ -4242,7 +4203,6 @@ button.dshov-stepcard:hover { border-color: var(--ov-line-strong); }
     if (derived && derived.sessions && derived.sessions.length) {
       var modelIds = {}
       var modelLabel = ''
-      var firstModelMissing = false
       for (var mi = 0; mi < derived.sessions.length; mi++) {
         var mm = derived.sessions[mi].model
         if (!mm) continue
