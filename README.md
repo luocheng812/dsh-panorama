@@ -54,7 +54,7 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-local-view-8eed0a62-9da0-4bb8
 - **会显示什么**：会话标题、用户输入 / 助手文本 / 工具参数的前 160–220 字摘要、cwd 绝对路径、模型、Token 与耗时。任何能访问该 DSH 的已认证用户都能看到**所有** live 会话（DSH 本身按单用户主机设计，没有按会话的 ACL）。在共享 / 远程部署前请先了解这一点。
 - **数据边界**：只覆盖当前 DSH 进程内存中已加载的 live 会话，重启即清空；未加载的历史会话不出现。**不含**自动化任务（schedule）、MCP 连接、插件健康（plugin inventory）与系统资源/成本；v2.2 的快照已 append 只读的 `automation` / `plugins` / `mcp` 三个顶层域（除 service 与列表外不取 prompt / lastError，缺 service 时 `available:false` 且 total 0；UI 暂未展示）。过程视图基于每个会话最近 1600 条事件，最多显示最近 4 轮 / 40 步（界面会标注截断）；每一轮默认只展开最近 8 步，可点「显示更早步骤」继续加载。
 - **无遥测**：插件不向外发送任何数据，也不发起任何外部网络请求。
-- 口径细节见 [docs/DETAIL.md](docs/DETAIL.md)；Host 数据契约见工作区 `data-contract.md`。
+- 口径细节见 [docs/DETAIL.md](docs/DETAIL.md) 与 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
 
 ## 开发
 

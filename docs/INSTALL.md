@@ -67,10 +67,10 @@ dsh plugin --profile desktop add C:\dsh-plugins\package
 
 ### 2.1 从目录（link）安装升级到 2.3.0
 
-如果旧版是以 `link:` 装的（本机此前即如此：`created-plugins\8eed0a62-…` 目录），按任一方式替换：
+如果旧版是以 `link:`（本地目录）方式安装的，按任一方式替换：
 
 - **推荐（可回滚）**：在插件页对旧版点 **卸载** → 按 §1 方式 A 从新的解压目录重新安装。旧的 `link:` 目录在自己确认新版本可用后再删除。
-- **原地覆盖（仅维护者）**：把 tarball 解出的 `package/` 内容覆盖进旧的 `link:` 目标目录（例如 `%USERPROFILE%\.dsh\profiles\desktop\created-plugins\8eed0a62-9da0-4bb8-81db-37cc14b0727d\`），然后在下一次启动 DSH 后自动生效，或在插件页对 **运行台** 重新开关一次以触发重新加载。覆盖前先备份整个旧目录。
+- **原地覆盖（仅维护者）**：把 tarball 解出的 `package/` 内容覆盖进旧的 `link:` 目标目录（例如 profile 的 `created-plugins/<id>/` 目录），然后在下一次启动 DSH 后自动生效，或在插件页对 **运行台** 重新开关一次以触发重新加载。覆盖前先备份整个旧目录。
 
 把 `link:` 安装换成 tarball 安装属于「换安装位置」：插件管理器要求在安装新位置之前先卸载旧包（否则会报 *An installed package now resolves to another directory…*）。
 
@@ -106,7 +106,7 @@ npm test
 1. 左侧栏 **插件** → 已安装插件 → 找到 **运行台**。
 2. 点 **卸载**（详情或在列表中），在确认框（「卸载「{name}」？」）里点 **卸载**。
 3. 插件管理器会依次：从 `dsh.profile.bundles` 移除 → 卸载运行时贡献 → `pnpm remove` 依赖。侧栏入口与页面消失。
-4. 卸载后，解压目录 / 旧 `link:` 目录**不会**被自动删除，请自行清理：`C:\dsh-plugins\package`（若用方式 A/B 安装）、以及旧版的 `created-plugins\8eed0a62-…` 目录。
+4. 卸载后，解压目录 / 旧 `link:` 目录**不会**被自动删除，请自行清理：`C:\dsh-plugins\package`（若用方式 A/B 安装）、以及旧版的 `link:` 目标目录。
 
 ### CLI
 
@@ -119,7 +119,6 @@ dsh plugin --profile desktop remove @dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc
 ### 卸载后的残留
 
 - **不残留会话数据**：插件从不写入会话、任务、profile 文本配置；卸载后唯一可能留下的是浏览器 `localStorage` 里的 3 个 UI 偏好键（`dsh.view-overview.refreshMs`、`dsh.view-overview.view`、`dsh.view-overview.session`）和你在磁盘上保留的 tarball / 解压目录。需要清除偏好在浏览器 devtools 里删除这三个键即可（`session` 键可能随重装指向一个不存在的会话，页面会回退到默认选择）。
-- 旧安装目录里可能曾存在手工放入的 `_backup-v1-20261220/`：它**不在** tarball 里（`files` 不含），卸载后如果目录还在，可一并删除。
 
 ## 5. 回滚
 
@@ -127,19 +126,9 @@ dsh plugin --profile desktop remove @dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc
 
 保留旧 tarball（例如 `…-2.3.0.tgz`）。按 §4 卸载当前版本 → 按 §1 安装旧 tarball（解包目录或 CLI add）→ 重启 / 重新启用。UI 偏好键不变，无需迁移。
 
-### 5.2 回滚到 v1.0.0（旧版）或 v2 预览版
+### 5.2 回滚到更早版本
 
-v1.0.0 与 v2 预览版从未打过 tarball；本机留有目录快照（本机路径）：
-
-- v1.0.0：`overview-redesign\backup-v1\`（含 `package.json`、`index.js`、`client.js`、`cordis.patch.yml`、`locale/`、`docs/`、`icon.svg`）
-- v2 预览版（2.3.0 之前）：`overview-redesign\backup-v2\`（同结构，另含 `_frontend_parts/`）
-
-回滚步骤（任选其一）：
-
-1. **替换 link 目录（本机最直接）**：卸载当前版本 → 把备份目录整个复制为一个固定目录（例如 `C:\dsh-plugins\view-overview-v1`）→ 在插件页以「本地目录」方式安装该目录；或把备份文件覆盖回复制到 profile 的 `created-plugins\8eed0a62-…` 目录并重新启用。
-2. **在能访问旧版本包时**：如果有别人提供的 v1 tarball / 目录，按 §1 安装它即可。
-
-> 回滚到 v1 后，旧版的功能（无 KPI、无活动脉搏、无过程视图）会回来；数据契约是向后兼容的（v2 只做字段新增），因此没有数据迁移步骤。
+如果你保留了更早版本的 tarball 或可安装目录，按 §4 卸载当前版本，再按 §1 安装旧版本即可。UI 偏好键与数据契约向后兼容，无需迁移。
 
 ### 5.3 应急：DSH 升级后插件被拒绝加载
 
@@ -156,11 +145,5 @@ v1.0.0 与 v2 预览版从未打过 tarball；本机留有目录快照（本机�
 | 页面打开是空白 / 401 | 页面由 DSH 登录态保护；确认用同一 DSH 实例的地址访问。刷新页面；看 DSH 日志里 `dsh-view-overview` 的加载错误。 |
 | 页面有数据但某个区块为空 | 该数据段在宿主不可用或快照尚未产生：例如没有任何 live 会话时总览为空态。空闲会话默认不混在「正在发生」里，点筛选「空闲」查看。 |
 | 过程视图只有 8 步 | 这是默认值：每轮默认展开最后 8 步，点「显示更早步骤」继续；上限为最近 4 轮 / 40 步（界面会标注截断）。 |
-| 升级后界面看起来没变 | 确认实际加载的是新版：插件详情里的版本号应为 `2.3.0`；若用 `link:` 覆盖安装，需重启 DSH 或重新开关 bundle 以重载 Host 与 Client。 |
+| 升级后界面看起来没变 | 确认实际加载的是新版：插件详情里的版本号应为 `2.3.0`；若用本地目录覆盖安装，需重启 DSH 或重新开关 bundle 以重载 Host 与 Client。 |
 | 卸载后想彻底清理 | 删除解压目录 / 旧 link 目录，以及浏览器 localStorage 的 `dsh.view-overview.*` 三个键（见 §4「卸载后的残留」）。 |
-
-## 7. 本机现状备注（交付时）
-
-- DSH 桌面版 (`desktop` profile) 之前以 `link:` 方式装了旧的 `created-plugins\8eed0a62-9da0-4bb8-81db-37cc14b0727d` 副本。要切到 2.3.0 的发布物，请按 §2.1：先在插件页卸载旧版（或备份旧目录），再从解包的 `dist` 目录安装；**不要让旧 link 目录与新的 tarball 安装同时存在**。
-- 安装 / 升级 / 卸载由 lead 在本机真实 profile 上执行并验证；本文档描述的是 `dsh plugin` CLI 与插件页的公开行为（依据 DSH 0.3.0-rc.4 的 `@deepseek-ai/dsh-plugin-manager` 文档与 CLI 源码）。
-- 本文件随包发布（`files` 含 `docs`）。`README.md` 是 `npm pack` 的默认说明页，本文件是安装运维手册。

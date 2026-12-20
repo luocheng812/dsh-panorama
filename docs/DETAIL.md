@@ -40,7 +40,7 @@
 - 过程数据取自每个会话最近 1600 条事件，最多 4 轮 / 40 步；更早的部分不显示，截断时界面会标注。**每轮默认展示最后 8 步**，其余可点开。
 - 工具调用 `tool.children[]`（run_code 内部的嵌套子调用）保留在快照中，目前过程带与步骤卡只展示主调用。
 - 阶段（正在思考 / 执行工具 / 等待你处理 …）为实时状态推导的展示值，并非持久化业务状态。
-- 耗时的口径：步内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟窗口内步骤耗时是**墙钟并集**（不会把跨会话重叠的毫秒相加），全局耗时合计 ≤ 60000ms/分钟。详见 `data-contract.md`。
+- 耗时的口径：步内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟窗口内步骤耗时是**墙钟并集**（不会把跨会话重叠的毫秒相加），全局耗时合计 ≤ 60000ms/分钟。详见包内 `src/04c-data.js` 的 deriveView 与 index.js 的 collectOverview。
 - 缺失字段一律优雅回退旧版字段。
 
 ## 隐私与安全
@@ -49,8 +49,7 @@
 
 ## 设计与实现
 
-- 设计稿：`design.md`（Run desk：诊断、IA、视觉 token、组件规格、过程视图、文案、验收）；静态线框 `wireframe.html`。
-- 数据契约：`data-contract.md`（v2 只做字段新增）；实现：`index.js`（Host）+ `src/*.js` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。
+- 实现：`index.js`（Host）+ `src/*.js` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 数据契约（v2 字段，向后兼容）在快照字段与 `04c-data.js` 中体现。
 - 颜色全用 DSH 主题 alias token（`--dsw-alias-*`）并带 fallback，亮 / 暗主题自动适配。
 - 构建与测试：`npm run build`（`scripts/build-client.mjs` 由 `src/*.js` 拼出 `client.js`）；`npm run check`；`npm test`（`test/` 内 `node:test` 用例随包发布）；`npm run verify`（元数据 / 导出 / locale / icon / 文档检查）；`npm run pack:dist` 产出 `dist/*.tgz`。
-- 旧版预览工具仍在工作区 `preview/`（mock ctx + 快照 + validate-host.mjs / test-host-edge.mjs）；本包 `test/` 为发布用回归测试。
+- 发布用回归测试在 `test/`（`node --test test/`）。
