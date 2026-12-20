@@ -1,6 +1,6 @@
 # 上架 DSH 插件平台（发布清单）
 
-> 截至 v2.3.0：**运行时规范、打包、测试已通过；上架仍差「公开发布身份」**（包名 / npm 发布 / 公开仓库）。
+> 截至 v2.4.0：**运行时规范、打包、测试已通过；上架仍差「公开发布身份」**（包名 / npm 发布 / 公开仓库）。
 
 ## 现状（已就绪）
 
@@ -8,7 +8,7 @@
 - `locale/zh.json` / `locale/en.json` 的 `meta.title`、`meta.description`；`meta.detail` 刻意省略 → 详情页回退 README（符合 dsh-doc「detail 只能是单图」的约定）。
 - 图标 `icon.svg`（36×36 v3）、README 截图 `docs/screens/*.png`；`docs/DETAIL.md`、`docs/INSTALL.md`。
 - `npm run check` / `npm test`（53/53）/ `npm run verify` 全绿；CI 工作流 `.github/workflows/ci.yml`。
-- git：`build/` 仓库 main，commit `7522730` + tag `v2.3.0`；`dist/release-manifest.json` 记 sha256。
+- git：`build/` 仓库 main，commit `7522730` + tag `v2.4.0`；`dist/release-manifest.json` 记 sha256。
 
 ## 还需要你（或发布账号）完成的 5 步
 
@@ -28,7 +28,7 @@
     "icon": "icons/run-desk.svg",
     "author": "Run desk contributors",
     "repository": { "url": "https://github.com/<you>/<repo>" },
-    "versions": [{ "version": "2.3.0", "publishTimestamp": 1797000000, "source": { "type": "npm" }, "engines": { "dsh": "^0.3.0-rc.4" } }]
+    "versions": [{ "version": "2.4.0", "publishTimestamp": 1797000000, "source": { "type": "npm" }, "engines": { "dsh": "^0.3.0-rc.4" } }]
   }]
 }
 ```

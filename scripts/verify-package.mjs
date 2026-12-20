@@ -11,7 +11,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const exists = rel => fs.existsSync(path.join(root, rel))
 
 ok(pkg.name === '@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d', 'package name is the stable local bundle name: ' + pkg.name)
-ok(pkg.version === '2.3.0', 'version is 2.3.0: ' + pkg.version)
+ok(pkg.version === '2.4.0', 'version is 2.4.0: ' + pkg.version)
 ok(pkg.license === 'MIT', 'license is MIT')
 ok(Boolean(pkg.description) && pkg.description.includes('运行台'), 'description describes the v2 product')
 ok(Boolean(pkg.author), 'author is set')
@@ -51,10 +51,10 @@ ok(fs.statSync(path.join(root, 'icon.svg')).size <= 256 * 1024, 'icon.svg <= 256
 ok(svg.includes('dshov-deck-ink'), 'icon.svg uses unique local gradient ids')
 
 const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8')
-ok(changelog.includes('## [2.1.0]') && changelog.includes('## [2.0.0]'), 'CHANGELOG records 2.3.0, 2.2.0 and the 2.0.0 baseline')
+ok(changelog.includes('## [2.1.0]') && changelog.includes('## [2.0.0]'), 'CHANGELOG records 2.4.0, 2.2.0 and the 2.0.0 baseline')
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
 ok(readme.includes('docs/INSTALL.md') && readme.includes('engines.dsh'), 'README points to INSTALL and the DSH compatibility range')
-ok(readme.includes('2.3.0'), 'README mentions the current version')
+ok(readme.includes('2.4.0'), 'README mentions the current version')
 ok(fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').startsWith('MIT License'), 'LICENSE is the MIT license text')
 
 if (errors.length) { console.error('\nFAILED ' + errors.length + ' check(s):'); for (const e of errors) console.error(' - ' + e); process.exit(1) }

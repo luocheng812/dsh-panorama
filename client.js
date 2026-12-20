@@ -948,20 +948,23 @@
   function EntryIcon(props) {
     var raw = typeof props.size === 'number' ? props.size : 18
     var size = Math.max(12, Math.min(30, raw))
+    // Knock the pulse out of the filled screen with a mask so the sidebar's own
+    // background shows through — works on light and dark themes alike.
+    var uid = String(React.useId()).replace(/[^a-zA-Z0-9_-]/g, '')
+    var maskId = 'dshov-entry-cut-' + uid
     return h('svg', {
       viewBox: '0 0 24 24',
       width: size,
       height: size,
       fill: 'none',
-      stroke: 'currentColor',
-      strokeWidth: 1.65,
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
       'aria-hidden': 'true',
       focusable: 'false',
     },
-      h('rect', { key: 'frame', x: 3.6, y: 5.53, width: 16.8, height: 12.93, rx: 3.47 }),
-      h('path', { key: 'pulse', d: 'M7.13 12h1.93l1.47-2.93 3.47 5.87 1.47-2.93h1.93', strokeWidth: 1.85 }),
+      h('mask', { key: 'mask', id: maskId, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24 },
+        h('rect', { x: 0, y: 0, width: 24, height: 24, fill: '#fff' }),
+        h('path', { d: 'M5.9 12.9h2.2l1.5-3.5 3.2 6.9 1.6-3.4h2.5', stroke: '#000', strokeWidth: 1.95, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }),
+        h('circle', { cx: 18.1, cy: 7.7, r: 1.15, fill: '#000' })),
+      h('rect', { key: 'screen', x: 2.4, y: 4, width: 19.2, height: 16, rx: 5.5, fill: 'currentColor', mask: 'url(#' + maskId + ')' }),
     )
   }
 
