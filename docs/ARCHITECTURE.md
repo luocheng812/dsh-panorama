@@ -4,7 +4,7 @@
 
 ## 1. 一句话
 
-**一个 DSH 原生「单包双端」插件**：`index.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-view-overview/snapshot` 路由；`client.js`（浏览器）由 13 个 `src/*.js` 片段确定性拼接而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist` 与 `main` 两个 slot。全程只读：不写会话、不 approva、不改 profile 设置、无外网请求。
+**一个 DSH 原生「单包双端」插件**：`index.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-view-overview/snapshot` 路由；`client.js`（浏览器）由 13 个 `src/*.js` 片段确定性拼接而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist` 与 `main` 两个 slot。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
 
 ## 2. 分层
 
