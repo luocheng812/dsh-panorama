@@ -298,8 +298,82 @@ test('theme colours are token-only: no hex fallbacks, no sub-12px font sizes', (
 
 test('host snapshot carries schemaVersion and a local-day today roll-up', () => {
   const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
-  assert.match(host, /^\s*schemaVersion: 1,/m)
+  assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 2/)
+  assert.match(host, /schemaVersion: SNAPSHOT_SCHEMA_VERSION,/)
   assert.match(host, /function emptyToday\(\)/)
   assert.match(host, /function todayFromEvents\(events, todayStart\)/)
   assert.match(host, /today: statsAcc\.today,/)
+})
+
+// ── Phase 3: system page, L2 inspectors, session-panel slim ──────────────
+test('system page is a second in-main view reachable from the system fold', () => {
+  assert.match(page, /view === 'system'/)
+  assert.match(page, /h\(SystemPage, \{/)
+  assert.match(page, /onSystem: function \(\) \{ setView\('system'\); setFocus\(null\) \}/)
+  assert.match(page, /tr\(t, 'system\.open'\)/)
+  const sys = read('09b-system.js')
+  assert.match(sys, /function SystemPage\(props\)/)
+  for (const domain of ['plugins', 'mcp', 'automation', 'skills', 'models', 'slots']) {
+    assert.ok(sys.includes("domain: '" + domain + "'"), 'domain ' + domain)
+  }
+  assert.match(sys, /tr\(t, 'system\.unavailable'\)/)
+})
+
+test('system page reports unavailable domains instead of faking zero', () => {
+  const sys = read('09b-system.js')
+  assert.match(sys, /var available = props\.available !== false/)
+  assert.match(sys, /available \? props\.children : h\('p'/)
+  assert.match(sys, /slotsInfo\.available/)
+  assert.match(page, /readSlotsInfo/)
+  assert.match(page, /slotsSvc\.snapshot\(\)/)
+})
+
+test('L2 inspector has todo, goal, subagent and boundary cards in a fixed order', () => {
+  const proc = read('09-process.js')
+  assert.match(proc, /function InspectorTodoCard\(props\)/)
+  assert.match(proc, /function InspectorGoalCard\(props\)/)
+  assert.match(proc, /function InspectorBoundariesCard\(props\)/)
+  const aside = proc.slice(proc.indexOf("h('aside', { className: 'dshpano-proc-right' }"))
+  const order = ['InspectorTodoCard', 'InspectorGoalCard', 'InspectorSubagentsCard', 'InspectorBoundariesCard'].map((n) => aside.indexOf(n))
+  assert.ok(
+    order.every((x) => x >= 0),
+    'all inspector cards mounted'
+  )
+  assert.deepEqual(
+    order,
+    order.slice().sort((a, b) => a - b),
+    'inspector order keeps todo/goal before boundaries'
+  )
+  assert.match(proc, /todo\.progress/)
+  assert.match(proc, /goal\.phase/)
+  assert.match(proc, /boundaries\.compactions/)
+})
+
+test('session panel section is a read-only summary registered in the official slot', () => {
+  assert.match(page, /conversation\.session\.panel\.section/)
+  assert.match(page, /id: PANEL_ID,/)
+  assert.match(page, /order: 30,/)
+  const sys = read('09b-system.js')
+  assert.match(sys, /function SessionSlimPanel\(props\)/)
+  assert.match(sys, /props\.sessionId/)
+  assert.match(sys, /slim\.context/)
+  assert.match(sys, /slim\.open/)
+  assert.match(sys, /onOpenPanorama/)
+  assert.match(page, /openPanoramaSession/)
+  assert.match(page, /PENDING_VIEW_KEY/)
+  // read-only: no fetch with POST/PUT/DELETE from the slim panel
+  assert.doesNotMatch(sys, /method:\s*'(POST|PUT|DELETE|PATCH)'/)
+})
+
+test('goals fold merges into schedules and goal roll-up derives from session projections', () => {
+  assert.match(data, /goalSummary/)
+  assert.match(data, /goals: goalItems, goalSummary: goalSummary/)
+  assert.match(page, /foldSchedule = h\(React\.Fragment, null, scheduleBlock, foldGoals\)/)
+  assert.match(page, /fold\.goals/)
+  assert.match(read('08-sidebars.js'), /function OutsideCard\(props\)/)
+})
+
+test('v3.2.0 knows about the new host domains in the derive fallback', () => {
+  assert.match(data, /goalItems/)
+  assert.match(read('01-i18n.js'), /'system\.slots\.note'/)
 })

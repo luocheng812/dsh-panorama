@@ -421,6 +421,74 @@
     'now.stepsUnit': '步',
     'now.l2Context': '上下文',
     'now.l2Usage': '本轮用量',
+    // ── v3.2.0 Phase 3: system page, L2 inspectors, session-panel slim ──
+    'system.back': '← 全景',
+    'system.aria': '系统与扩展',
+    'system.title': '系统与扩展',
+    'system.sub': '插件、MCP、技能、模型与占座登记——只读；服务不可用时如实标注。',
+    'system.open': '打开系统与扩展页 →',
+    'system.unavailable': '该服务不可用',
+    'system.empty': '没有数据',
+    'system.plugins.title': '插件',
+    'system.plugins.meta': '共 {n} · 启用 {on} · 失败 {bad}',
+    'system.plugins.failed': '失败条目',
+    'system.mcp.title': 'MCP',
+    'system.mcp.meta': '共 {n} · 已连接 {on} · 工具 {tools}',
+    'system.skills.title': '技能',
+    'system.skills.meta': '共 {n} 个 · {providers} 个来源',
+    'system.models.title': '模型',
+    'system.models.meta': '{providers} 个提供方 · {n} 个模型',
+    'system.automation.title': '定时与目标',
+    'system.automation.meta': '定时 {n} · 启用 {on} · 目标 {goals}',
+    'system.slots.title': '占座登记',
+    'system.slots.meta': '{n} 个 slot 节点',
+    'system.slots.note': '本插件注册的座位：sidebar.panellist · main · conversation.session.panel.section',
+    'system.slots.empty': '无法读取槽位注册表',
+    'system.counts': '域',
+    'goal.title': '目标',
+    'goal.phase.active': '进行中',
+    'goal.phase.paused': '已暂停',
+    'goal.phase.blocked': '被阻塞',
+    'goal.phase.complete': '已完成',
+    'goal.rounds': '第 {n} / {max} 轮',
+    'goal.none': '没有目标',
+    'goal.blocked': '阻塞原因',
+    'goal.roundsUnit': '轮',
+    'todo.title': '待办',
+    'todo.progress': '{done}/{total} 完成',
+    'todo.status.completed': '完成',
+    'todo.status.in_progress': '进行中',
+    'todo.status.pending': '待办',
+    'todo.empty': '没有待办',
+    'boundaries.title': '边界与压缩',
+    'boundaries.compactions': '压缩',
+    'boundaries.failedSteps': '失败步骤',
+    'boundaries.events': '读入事件',
+    'boundaries.eventsValue': '{n} 条{cut}',
+    'boundaries.cut': '（已截断，窗口前 {n}）',
+    'boundaries.worktrees': '工作树',
+    'boundaries.worktreesNone': '无工作树',
+    'boundaries.worktreesUnavailable': '未提供 worktree 投影',
+    'subagents.title': '子代理',
+    'subagents.active': '{active} 活跃 / 共 {n}',
+    'slim.title': '全景',
+    'slim.loading': '读取快照…',
+    'slim.error': '快照暂不可用',
+    'slim.missing': '该会话不在当前快照中',
+    'slim.context': '上下文',
+    'slim.todos': '待办',
+    'slim.subagents': '子代理',
+    'slim.goal': '目标',
+    'slim.open': '在全景中查看',
+    'slim.note': '只读摘要 · 点击查看完整工作区',
+    'slim.emptyContext': '无上下文数据',
+    'slim.phase': '目标状态',
+    'slim.todoCount': '{done}/{total}',
+    'slim.none': '—',
+    'fold.goals': '目标（{n}）',
+    'fold.goals.empty': '没有目标。',
+    'fold.goals.open': '所属会话',
+    'fold.schedule.goals': '目标',
   }
 
   var en = {
@@ -812,6 +880,74 @@
     'now.stepsUnit': 'steps',
     'now.l2Context': 'Context',
     'now.l2Usage': 'This turn tokens',
+    // ── v3.2.0 Phase 3: system page, L2 inspectors, session-panel slim ──
+    'system.back': '← Panorama',
+    'system.aria': 'System & extensions',
+    'system.title': 'System & extensions',
+    'system.sub': 'Plugins, MCP, skills, models and slot seats — read-only; unavailable services are labelled honestly.',
+    'system.open': 'Open system & extensions →',
+    'system.unavailable': 'Service unavailable',
+    'system.empty': 'No data',
+    'system.plugins.title': 'Plugins',
+    'system.plugins.meta': '{n} total · {on} enabled · {bad} failed',
+    'system.plugins.failed': 'Failed entries',
+    'system.mcp.title': 'MCP',
+    'system.mcp.meta': '{n} total · {on} connected · {tools} tools',
+    'system.skills.title': 'Skills',
+    'system.skills.meta': '{n} total · {providers} sources',
+    'system.models.title': 'Models',
+    'system.models.meta': '{providers} providers · {n} models',
+    'system.automation.title': 'Schedules & goals',
+    'system.automation.meta': '{n} schedules · {on} active · {goals} goals',
+    'system.slots.title': 'Slot seats',
+    'system.slots.meta': '{n} slot nodes',
+    'system.slots.note': 'Seats registered by this plugin: sidebar.panellist · main · conversation.session.panel.section',
+    'system.slots.empty': 'Slot registry unavailable',
+    'system.counts': 'domains',
+    'goal.title': 'Goal',
+    'goal.phase.active': 'active',
+    'goal.phase.paused': 'paused',
+    'goal.phase.blocked': 'blocked',
+    'goal.phase.complete': 'complete',
+    'goal.rounds': 'round {n} / {max}',
+    'goal.none': 'No goal',
+    'goal.blocked': 'Blocked reason',
+    'goal.roundsUnit': 'rounds',
+    'todo.title': 'Todo',
+    'todo.progress': '{done}/{total} done',
+    'todo.status.completed': 'done',
+    'todo.status.in_progress': 'in progress',
+    'todo.status.pending': 'pending',
+    'todo.empty': 'No todos',
+    'boundaries.title': 'Boundaries & compaction',
+    'boundaries.compactions': 'Compactions',
+    'boundaries.failedSteps': 'Failed steps',
+    'boundaries.events': 'Events read',
+    'boundaries.eventsValue': '{n} events{cut}',
+    'boundaries.cut': ' (truncated; window starts at {n})',
+    'boundaries.worktrees': 'Worktrees',
+    'boundaries.worktreesNone': 'No worktrees',
+    'boundaries.worktreesUnavailable': 'No worktree projection',
+    'subagents.title': 'Subagents',
+    'subagents.active': '{active} active / {n} total',
+    'slim.title': 'Panorama',
+    'slim.loading': 'Reading snapshot…',
+    'slim.error': 'Snapshot unavailable',
+    'slim.missing': 'This session is not in the current snapshot',
+    'slim.context': 'Context',
+    'slim.todos': 'Todos',
+    'slim.subagents': 'Subagents',
+    'slim.goal': 'Goal',
+    'slim.open': 'Open in Panorama',
+    'slim.note': 'Read-only summary · click to open the full workspace',
+    'slim.emptyContext': 'No context data',
+    'slim.phase': 'Goal phase',
+    'slim.todoCount': '{done}/{total}',
+    'slim.none': '—',
+    'fold.goals': 'Goals ({n})',
+    'fold.goals.empty': 'No goals.',
+    'fold.goals.open': 'Session',
+    'fold.schedule.goals': 'Goals',
   }
 
 
@@ -1900,6 +2036,31 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   .dshpano-nowbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .dshpano-nowbar .dshpano-now-val { font-size: 20px; line-height: 26px; }
 }
+/* ── v3.2.0 Phase 3 · system page, L2 inspectors, session-panel slim ── */
+.dshpano-sysgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.dshpano-syscard { min-width: 0; }
+.dshpano-syslist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dshpano-sysrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; font-size: 12px; line-height: 18px; }
+.dshpano-sysrow-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pano-text); }
+.dshpano-fold-goal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 7px 12px; border: 1px solid var(--pano-line); border-radius: 8px; }
+.dshpano-todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.dshpano-todo-row { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 18px; min-width: 0; }
+.dshpano-todo-mark { flex: none; width: 14px; text-align: center; color: var(--pano-text-3); }
+.dshpano-todo-row[data-status='completed'] .dshpano-todo-text { color: var(--pano-text-3); text-decoration: line-through; }
+.dshpano-todo-row[data-status='in_progress'] .dshpano-todo-mark { color: var(--pano-accent); }
+.dshpano-todo-text { min-width: 0; overflow-wrap: anywhere; }
+.dshpano-goal-obj { font-size: 12px; line-height: 18px; color: var(--pano-text); overflow-wrap: anywhere; }
+.dshpano-boundary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dshpano-boundary-cell { min-width: 0; }
+.dshpano-boundary-v { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--pano-text); }
+.dshpano-boundary-k { font-size: 12px; line-height: 17px; color: var(--pano-text-2); }
+.dshpano-slim { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.dshpano-slim-rows { display: flex; flex-direction: column; gap: 4px; }
+.dshpano-slim-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 18px; }
+.dshpano-slim-k { color: var(--pano-text-2); }
+.dshpano-slim-v { color: var(--pano-text); font-variant-numeric: tabular-nums; }
+.dshpano-slim-open { align-self: flex-start; }
+@media (max-width: 760px) { .dshpano-sysgrid { grid-template-columns: minmax(0, 1fr); } }
 `
 
 
@@ -2505,8 +2666,31 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       today = { sessions: null, turns: null, steps: null, toolCalls: null, toolErrors: null,
         usage: { input: num(stats.tokensToday.input), output: num(stats.tokensToday.output), cacheRead: num(stats.tokensToday.cacheRead), cacheWrite: num(stats.tokensToday.cacheWrite) } }
     }
+    // v3.2.0: goal roll-up from the per-session goal projection (null when the
+    // host does not send goal data at all, so the UI can hide rather than fake 0).
+    var goalItems = []
+    var goalSummary = { total: 0, active: 0, paused: 0, blocked: 0, complete: 0 }
+    for (var gi = 0; gi < sessions.length; gi++) {
+      var gs = sessions[gi]
+      var gv = gs && gs.goal
+      if (!isObj(gv)) continue
+      var gphase = gv.phase || 'active'
+      goalSummary.total++
+      if (goalSummary[gphase] !== undefined) goalSummary[gphase]++
+      goalItems.push({
+        sessionId: gs.id,
+        title: gs.title || '',
+        objective: gv.objective || '',
+        phase: gphase,
+        roundsStarted: num(gv.roundsStarted),
+        maxGoalRounds: num(gv.maxGoalRounds),
+        blockedReason: gv.blockedReason || null,
+      })
+    }
+    goalItems.sort(function (a, b) { return (a.phase === 'blocked' ? 0 : a.phase === 'active' ? 1 : 2) - (b.phase === 'blocked' ? 0 : b.phase === 'active' ? 1 : 2) })
     return {
       sessions: sessions, workspaces: workspaces, jobs: jobs, stats: stats,
+      goals: goalItems, goalSummary: goalSummary,
       top: top, subs: subs,
       counts: { running: running, waiting: waiting, background: background, activeSessions: activeSessions, subagents: subs.length, activeSubagents: activeSub, activeJobs: activeJobs, stoppingJobs: stoppingJobs, pendingApprovals: pendingApprovals, pendingQuestions: pendingQuestions, pending: pendingApprovals + pendingQuestions },
       activity: activity, kpi: { steps: kpiSteps, toolCalls: kpiTools, toolErrors: kpiErrors, tokens: kpiTokens, usage30: kpiUsage30, todayUsage: todayUsage, hasBuckets: hasBuckets },
@@ -3831,6 +4015,68 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       })))
   }
 
+  // ── v3.2.0 Phase 3: todo / goal / boundary inspectors ────────────────────
+
+  function InspectorTodoCard(props) {
+    var todos = props.session && props.session.todos
+    if (!Array.isArray(todos) || !todos.length) return null
+    var t = props.t
+    var done = 0
+    for (var i = 0; i < todos.length; i++) if (todos[i].status === 'completed') done++
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'todo.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'flag', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'todo.title'))),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'todo.progress', { done: done, total: todos.length }))),
+      h('ul', { className: 'dshpano-todo-list' }, todos.slice(0, 12).map(function (it, idx) {
+        var mark = it.status === 'completed' ? '✓' : it.status === 'in_progress' ? '◐' : '○'
+        return h('li', { key: 'td' + idx, className: 'dshpano-todo-row', 'data-status': it.status || 'pending' },
+          h('span', { className: 'dshpano-todo-mark', 'aria-hidden': 'true' }, mark),
+          h('span', { className: 'dshpano-todo-text' }, it.content || ''))
+      })))
+  }
+
+  function InspectorGoalCard(props) {
+    var goal = props.session && props.session.goal
+    if (!goal || typeof goal !== 'object') return null
+    var t = props.t
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'goal.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'flag', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'goal.title'))),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + (goal.phase || 'active')))),
+      h('div', { className: 'dshpano-goal-obj' }, goal.objective || '—'),
+      h('div', { className: 'dshpano-card-sub', style: { marginTop: '4px' } }, tr(t, 'goal.rounds', { n: goal.roundsStarted || 0, max: goal.maxGoalRounds || 0 })),
+      goal.blockedReason ? h('div', { className: 'dshpano-card-sub', style: { marginTop: '4px' } },
+        tr(t, 'goal.blocked') + ': ' + (goal.blockedReason.message || goal.blockedReason.code || '')) : null)
+  }
+
+  function InspectorBoundariesCard(props) {
+    var b = props.session && props.session.boundaries
+    if (!b || typeof b !== 'object') return null
+    var t = props.t
+    var cut = b.truncated ? tr(t, 'boundaries.cut', { n: num(b.windowFromSeq) }) : ''
+    var worktrees = arrOf(b.worktrees)
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'boundaries.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'boundaries.title')))),
+      h('div', { className: 'dshpano-boundary-grid' },
+        h('div', { className: 'dshpano-boundary-cell' },
+          h('div', { className: 'dshpano-boundary-v' }, String(num(b.compactions))),
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.compactions'))),
+        h('div', { className: 'dshpano-boundary-cell' },
+          h('div', { className: 'dshpano-boundary-v' }, String(num(b.failedSteps))),
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.failedSteps'))),
+        h('div', { className: 'dshpano-boundary-cell', style: { gridColumn: '1 / -1' } },
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.events')),
+          h('div', { className: 'dshpano-boundary-v', style: { fontSize: '15px' } }, tr(t, 'boundaries.eventsValue', { n: num(b.eventsRead), cut: cut + '' })))),
+      h('div', { className: 'dshpano-card-sub', style: { marginTop: '6px' } }, tr(t, 'boundaries.worktrees') + ': ' + (worktrees.length ? worktrees.map(function (w) { return w.branch || w.path }).join(', ') : tr(t, 'boundaries.worktreesNone'))))
+  }
+
   function InspectorStatsCard(props) {
     var sm = props.summary
     var t = props.t
@@ -4093,8 +4339,188 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         h(InspectorStatsCard, { session: session, summary: sm, t: t }),
         h(InspectorTokenCard, { session: session, t: t }),
         h(InspectorContextCard, { session: session, t: t }),
+        h(InspectorTodoCard, { session: session, t: t }),
+        h(InspectorGoalCard, { session: session, t: t }),
         h(InspectorSubagentsCard, { kids: kids, t: t, now: now, onSelect: onSelect }),
-        ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null))
+        ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null,
+        h(InspectorBoundariesCard, { session: session, t: t })))
+  }
+
+
+  // ── Phase 3 · System & extensions page (view: 'system') ──────────────────
+
+  function SystemDomainCard(props) {
+    var t = props.t
+    var title = props.title
+    var meta = props.meta
+    var available = props.available !== false
+    return h('section', { className: 'dshpano-card dshpano-syscard', 'aria-label': title, 'data-domain': props.domain },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: props.glyph || 'layers', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, title)),
+        meta ? h('span', { className: 'dshpano-card-sub' }, meta) : null),
+      available ? props.children : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.unavailable') + (props.reason ? ' · ' + props.reason : '')))
+  }
+
+  function SystemPage(props) {
+    var data = props.data
+    var t = props.t
+    var derived = props.derived
+    var onBack = props.onBack
+    var slotsInfo = props.slotsInfo || { available: false, nodes: [] }
+    var plugins = isObj(data && data.plugins) ? data.plugins : { available: false }
+    var mcp = isObj(data && data.mcp) ? data.mcp : { available: false }
+    var auto = isObj(data && data.automation) ? data.automation : { available: false }
+    var skills = isObj(data && data.skills) ? data.skills : { available: false }
+    var models = isObj(data && data.models) ? data.models : { available: false }
+    var goalSummary = (derived && derived.goalSummary) || { total: 0 }
+    var goals = (derived && derived.goals) || []
+    var autoItems = arrOf(auto.items)
+    var skillItems = arrOf(skills.items)
+    var modelItems = arrOf(models.items)
+    var pluginDiag = arrOf(plugins.diagnostics)
+    var mcpItems = arrOf(mcp.items)
+    var slotNodes = arrOf(slotsInfo.nodes)
+    function sysRows(items, render) {
+      return h('ul', { className: 'dshpano-syslist' }, items.map(render))
+    }
+    var pluginChildren = pluginDiag.length
+      ? h('div', null,
+        h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'system.plugins.failed')),
+        sysRows(pluginDiag, function (d, i) {
+          return h('li', { key: 'pd' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, d.moduleName || d.entryId || ''),
+            d.diagnostic ? h('span', { className: 'dshpano-card-sub' }, d.diagnostic) : null)
+        }))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var mcpChildren = mcpItems.length
+      ? sysRows(mcpItems.slice(0, 8), function (it, i) {
+        return h('li', { key: 'mi' + i, className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
+          h('span', { className: 'dshpano-card-sub' }, (it.state || '') + (it.toolCount != null ? ' · ' + it.toolCount : '')))
+      })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var autoChildren = h(React.Fragment, null,
+      autoItems.length
+        ? sysRows(autoItems.slice(0, 6), function (it, i) {
+          return h('li', { key: 'ai' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.title || it.id || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.scheduledAt ? ' · ' + fmtClock(it.scheduledAt) : '')))
+        })
+        : (auto.available !== false ? h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')) : null),
+      goals.length
+        ? h('div', { style: { marginTop: '8px' } },
+          h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'fold.schedule.goals')),
+          sysRows(goals.slice(0, 6), function (g, i) {
+            return h('li', { key: 'gi' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main' }, g.objective || '—'),
+              h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + g.phase) + ' · ' + tr(t, 'goal.rounds', { n: g.roundsStarted, max: g.maxGoalRounds })))
+          }))
+        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.goals.empty')))
+    var skillsChildren = skillItems.length
+      ? sysRows(skillItems.slice(0, 12), function (it, i) {
+        return h('li', { key: 'si' + i, className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
+          h('span', { className: 'dshpano-card-sub' }, it.provider || ''))
+      })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var modelsChildren = modelItems.length
+      ? sysRows(modelItems.slice(0, 12), function (it, i) {
+        return h('li', { key: 'moi' + i, className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
+          h('span', { className: 'dshpano-card-sub' }, it.provider || ''))
+      })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var slotsChildren = h('div', null,
+      h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.note')),
+      slotNodes.length
+        ? sysRows(slotNodes.slice(0, 30), function (n, i) {
+          return h('li', { key: 'sl' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, n.name || ''),
+            h('span', { className: 'dshpano-card-sub' }, (n.kind || '') + ' / ' + (n.scope || '') + ' · ' + arrOf(n.occupants).length))
+        })
+        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.empty')))
+    return h('div', { className: 'dshpano-system' },
+      h('div', { className: 'dshpano-l2bar' },
+        h('button', { type: 'button', className: 'dshpano-btn dshpano-l2back', onClick: onBack },
+          h(Glyph, { name: 'chevronRight', size: 13, className: 'dshpano-rot180' }), tr(t, 'system.back')),
+        h('span', { className: 'dshpano-model-hint' }, tr(t, 'system.sub'))),
+      h('div', { className: 'dshpano-sysgrid' },
+        h(SystemDomainCard, { t: t, domain: 'plugins', title: tr(t, 'system.plugins.title'), glyph: 'layers',
+          available: plugins.available, reason: plugins.reason,
+          meta: plugins.available ? tr(t, 'system.plugins.meta', { n: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) }) : null }, pluginChildren),
+        h(SystemDomainCard, { t: t, domain: 'mcp', title: tr(t, 'system.mcp.title'), glyph: 'wrench',
+          available: mcp.available, reason: mcp.reason,
+          meta: mcp.available ? tr(t, 'system.mcp.meta', { n: num(mcp.total), on: num(mcp.connected), tools: num(mcp.tools) }) : null }, mcpChildren),
+        h(SystemDomainCard, { t: t, domain: 'automation', title: tr(t, 'system.automation.title'), glyph: 'clock',
+          available: auto.available !== false, reason: auto.reason,
+          meta: tr(t, 'system.automation.meta', { n: num(auto.total), on: num(auto.active), goals: num(goalSummary.total) }) }, autoChildren),
+        h(SystemDomainCard, { t: t, domain: 'skills', title: tr(t, 'system.skills.title'), glyph: 'flag',
+          available: skills.available, reason: skills.reason,
+          meta: skills.available ? tr(t, 'system.skills.meta', { n: num(skills.total), providers: arrOf(skills.byProvider).length }) : null }, skillsChildren),
+        h(SystemDomainCard, { t: t, domain: 'models', title: tr(t, 'system.models.title'), glyph: 'bot',
+          available: models.available, reason: models.reason,
+          meta: models.available ? tr(t, 'system.models.meta', { providers: arrOf(models.providers).length, n: num(models.total) }) : null }, modelsChildren),
+        h(SystemDomainCard, { t: t, domain: 'slots', title: tr(t, 'system.slots.title'), glyph: 'branch',
+          available: slotsInfo.available, reason: slotsInfo.reason,
+          meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren)))
+  }
+
+  // ── Phase 3 · conversation.session.panel.section slim summary ───────────
+
+  function SessionSlimPanel(props) {
+    var t = props.t
+    var sessionId = props.sessionId
+    var stateTuple = React.useState(function () { return { loading: true, data: null, error: null } })
+    var st = stateTuple[0]
+    var setSt = stateTuple[1]
+    var mountedRef = React.useRef(true)
+    React.useEffect(function () {
+      mountedRef.current = true
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
+      fetchSnapshot(ctrl ? ctrl.signal : undefined).then(function (json) {
+        if (!mountedRef.current) return
+        setSt({ loading: false, data: json, error: null })
+      }).catch(function (err) {
+        if (!mountedRef.current) return
+        setSt({ loading: false, data: null, error: err })
+      })
+      return function () { mountedRef.current = false; try { if (ctrl) ctrl.abort() } catch (err) {} }
+    }, [sessionId])
+    var s = null
+    if (st.data) {
+      var list = arrOf(st.data.sessions)
+      for (var i = 0; i < list.length; i++) if (list[i].id === sessionId) { s = list[i]; break }
+    }
+    if (st.loading) return h('p', { className: 'dshpano-card-sub dshpano-slim' }, tr(t, 'slim.loading'))
+    if (st.error) return h('p', { className: 'dshpano-card-sub dshpano-slim' }, tr(t, 'slim.error'))
+    if (!s) return h('p', { className: 'dshpano-card-sub dshpano-slim' }, tr(t, 'slim.missing'))
+    var ctxInfo = contextOf(s)
+    var todos = Array.isArray(s.todos) ? s.todos : []
+    var done = 0
+    for (var ti = 0; ti < todos.length; ti++) if (todos[ti].status === 'completed') done++
+    var subs = s.subagents && typeof s.subagents === 'object' ? s.subagents : null
+    var goal = s.goal && typeof s.goal === 'object' ? s.goal : null
+    var rows = []
+    rows.push(h('div', { key: 'ctx', className: 'dshpano-slim-row' },
+      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.context')),
+      h('span', { className: 'dshpano-slim-v' }, ctxInfo ? ctxInfo.pct + '%' : tr(t, 'slim.none'))))
+    if (todos.length) rows.push(h('div', { key: 'todo', className: 'dshpano-slim-row' },
+      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.todos')),
+      h('span', { className: 'dshpano-slim-v' }, tr(t, 'slim.todoCount', { done: done, total: todos.length }))))
+    if (subs && subs.total > 0) rows.push(h('div', { key: 'subs', className: 'dshpano-slim-row' },
+      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.subagents')),
+      h('span', { className: 'dshpano-slim-v' }, tr(t, 'subagents.active', { active: num(subs.active), n: num(subs.total) }))))
+    if (goal) rows.push(h('div', { key: 'goal', className: 'dshpano-slim-row' },
+      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.goal')),
+      h('span', { className: 'dshpano-slim-v', title: goal.objective || '' }, tr(t, 'goal.phase.' + (goal.phase || 'active')))))
+    return h('div', { className: 'dshpano-slim' },
+      h('div', { className: 'dshpano-slim-rows' }, rows),
+      h('button', { type: 'button', className: 'dshpano-btn dshpano-slim-open',
+        onClick: function () { if (props.onOpenPanorama) props.onOpenPanorama(sessionId); if (props.dismissOverlay) props.dismissOverlay() } },
+        tr(t, 'slim.open')),
+      h('p', { className: 'dshpano-card-sub' }, tr(t, 'slim.note')))
   }
 
 
@@ -4173,6 +4599,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var setFilter = props.setFilter
     var limit = props.timelineLimit
     var setLimit = props.setTimelineLimit
+    var onSystem = props.onSystem
 
     // Phase 2 L1: exactly six first-screen blocks — the now strip, "needs you"
     // (only when something blocks), the flat session list, the pulse, today and
@@ -4190,7 +4617,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var foldJobs = allJobs.length
       ? h(JobsCard, { jobs: allJobs, t: t, now: now, sessionById: byId, onOpen: props.onOpen })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.sessions.empty'))
-    var foldSchedule = auto
+    var scheduleBlock = auto
       ? (autoItems.length
         ? h('div', { className: 'dshpano-fold-list' }, autoItems.map(function (it) {
           return h('div', { key: it.id, className: 'dshpano-fold-schedule' },
@@ -4200,8 +4627,19 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         }))
         : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')))
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.unavailable'))
+    var foldGoals = (d.goals || []).length
+      ? h('div', { className: 'dshpano-fold-list' }, d.goals.map(function (g) {
+        return h('div', { key: g.sessionId, className: 'dshpano-fold-goal' },
+          h('span', { className: 'dshpano-fold-session-title' }, g.objective || '—'),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + g.phase) + ' · ' + tr(t, 'goal.rounds', { n: g.roundsStarted, max: g.maxGoalRounds })),
+          g.blockedReason ? h('span', { className: 'dshpano-card-sub' }, g.blockedReason.message || g.blockedReason.code || '') : null,
+          h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { props.onProcess(g.sessionId) } }, g.title || g.sessionId))
+      }))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.goals.empty'))
+    var foldSchedule = h(React.Fragment, null, scheduleBlock, foldGoals)
     var foldSystem = h(React.Fragment, null,
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.system.note')),
+      h('p', null, h('button', { type: 'button', className: 'dshpano-btn', onClick: onSystem }, tr(t, 'system.open'))),
       h(CoverageCard, { key: 'coverage', data: data, t: t }),
       h(FleetCard, { key: 'fleet', derived: d, t: t, now: now, onProcess: props.onProcess, sessionById: byId }))
     var foldUsage = h(React.Fragment, null,
@@ -4231,7 +4669,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h('section', { className: 'dshpano-folds', 'aria-label': tr(t, 'fold.hint') },
         h(Fold, { foldKey: 'all', label: tr(t, 'fold.all', { n: allSessions.length }) }, foldSessions, foldTimeline),
         h(Fold, { foldKey: 'jobs', label: tr(t, 'fold.jobs', { n: allJobs.length }) }, foldJobs),
-        h(Fold, { foldKey: 'schedule', label: tr(t, 'fold.schedule', { n: autoCount }) }, foldSchedule),
+        h(Fold, { foldKey: 'schedule', label: tr(t, 'fold.schedule', { n: autoCount + (d.goals || []).length }) }, foldSchedule),
         h(Fold, { foldKey: 'system', label: tr(t, 'fold.system') }, foldSystem),
         h(Fold, { foldKey: 'usage', label: tr(t, 'fold.usage') }, foldUsage)))
   }
@@ -4266,10 +4704,20 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     } catch (err) {}
   }
 
+  var PENDING_VIEW_KEY = 'dsh-panorama.pendingView'
+
   function readSavedView() {
     // Phase 2: the global Process tab is gone. A session's workspace is a
     // drill-down from the overview, so an old saved `process` preference
     // must not reopen a stale selection on load.
+    // Phase 3: the session-panel slim summary may request one drill-down into
+    // a specific session's L2 workspace via localStorage (pendingView).
+    try {
+      if (window.localStorage && window.localStorage.getItem(PENDING_VIEW_KEY) === 'process') {
+        window.localStorage.removeItem(PENDING_VIEW_KEY)
+        return 'process'
+      }
+    } catch (err) {}
     return 'overview'
   }
 
@@ -4325,6 +4773,35 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var abortRef = React.useRef(null)
     var mountedRef = React.useRef(true)
     var rootRef = React.useRef(null)
+    var ctxRef = runtime.ctx || null
+    var slotsTuple = React.useState(function () { return { available: false, nodes: [], reason: 'not-read' } })
+    var slotsInfo = slotsTuple[0]
+    var setSlotsInfo = slotsTuple[1]
+
+    var readSlotsInfo = React.useCallback(function () {
+      try {
+        var slotsSvc = ctxRef && ctxRef.slots
+        if (!slotsSvc || typeof slotsSvc.snapshot !== 'function') {
+          setSlotsInfo({ available: false, nodes: [], reason: 'service-unavailable' })
+          return
+        }
+        var out = []
+        function walk(list, depth) {
+          var xs = arrOf(list)
+          for (var wi = 0; wi < xs.length && out.length < 160; wi++) {
+            var n = xs[wi]
+            if (!n || n.type !== 'slot') { if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1); continue }
+            out.push({ name: n.name || '', kind: n.kind || '', scope: n.scope || '', occupants: arrOf(n.occupants) })
+            if (arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
+          }
+        }
+        walk(slotsSvc.snapshot(), 0)
+        setSlotsInfo({ available: true, nodes: out, reason: null })
+      } catch (err) {
+        setSlotsInfo({ available: false, nodes: [], reason: 'error' })
+      }
+    }, [])
+    React.useEffect(function () { readSlotsInfo() }, [readSlotsInfo])
 
     var load = React.useCallback(function () {
       if (abortRef.current) {
@@ -4437,6 +4914,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       bodyEl = state.loading
         ? h(LoadingSkeleton, { t: t })
         : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
+    } else if (view === 'system') {
+      bodyEl = h(SystemPage, {
+        data: data, derived: derived, t: t, now: now,
+        slotsInfo: slotsInfo,
+        onBack: function () { setView('overview'); setFocus(null) },
+      })
     } else if (view === 'process') {
       bodyEl = h(ProcessView, {
         data: data, derived: derived, t: t, now: now, selectedId: resolvedSelectedId,
@@ -4451,6 +4934,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       bodyEl = h(OverviewBody, {
         derived: derived, t: t, now: now, data: data, sessionById: sessionById,
         onOpen: onOpen, onProcess: onProcess,
+        onSystem: function () { setView('system'); setFocus(null) },
         filter: filter, setFilter: setFilter,
         timelineLimit: timelineLimit, setTimelineLimit: setTimelineLimit,
         modelCount: modelCount,
@@ -4520,7 +5004,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
                 h('small', null, tr(t, 'footer.staleHint'))),
               h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'state.retry')))
             : null,
-          h('div', { id: 'dshpano-panel', role: 'region', 'aria-label': tr(t, view === 'process' ? 'l2.aria' : 'page.title') }, bodyEl),
+          h('div', { id: 'dshpano-panel', role: 'region', 'aria-label': tr(t, view === 'process' ? 'l2.aria' : view === 'system' ? 'system.aria' : 'page.title') }, bodyEl),
           h('footer', { className: 'dshpano-footer' },
             h('span', null, refreshMs > 0 ? tr(t, 'footer.auto', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'footer.manual')),
             h('span', { 'aria-hidden': 'true', className: 'dshpano-footer-sep' }, String.fromCharCode(183)),
@@ -4530,8 +5014,18 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   /** Runtime bridge handed to the page: timers/navigation/interval preference. */
   function makeRuntime(ctx) {
     var runtime = {
+      ctx: ctx,
       defaultRefreshMs: readSavedRefresh(),
       saveRefreshMs: function (value) { saveRefresh(value) },
+      openPanoramaSession: function (sessionId) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(SEL_KEY, sessionId)
+            window.localStorage.setItem(PENDING_VIEW_KEY, 'process')
+          }
+        } catch (err) {}
+        try { ctx.layout.selectPanel(PANEL_ID) } catch (err) {}
+      },
       openSession: function (sessionId) {
         try {
           var uiWorkspace = ctx.get('uiWorkspace')
@@ -4563,6 +5057,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     defaultRefreshMs: DEFAULT_REFRESH_MS,
     saveRefreshMs: function () {},
     openSession: function () {},
+    openPanoramaSession: function () {},
   }
 
   // The runtime object is created inside apply(); the page reads it from here.
@@ -4596,6 +5091,22 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
             key: PANEL_ID,
             locale: NS,
           }, OverviewEntry)
+        }))
+        // Phase 3: one read-only "Panorama" section in DSH's native session
+        // panel (dsh-client-ui-session-panel, order 30 after Environment 0 and
+        // Change requests 100 → before Subagents 200). The section only renders
+        // while the official panel is open for a Chat session.
+        disposers.push(ctx.slots.inject('conversation.session.panel.section', function () {
+          return ctx.slots.register({
+            name: 'conversation.session.panel.section',
+            id: PANEL_ID,
+            order: 30,
+            label: function () { return tr(t, 'slim.title') },
+            locale: NS,
+            inject: function () {
+              return { onOpenPanorama: function (sessionId) { runtime.openPanoramaSession(sessionId) } }
+            },
+          }, SessionSlimPanel)
         }))
         ctx.effect(function () {
           return function () {

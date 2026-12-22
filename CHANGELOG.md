@@ -9,6 +9,50 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - 暂无。
 
+## [3.2.0] — 2026-12-22
+
+Phase 3 · 新视野 + Phase 4 收口：系统与扩展二级页、L2 检查器的 todo / goal / 边界、原生会话面板「全景」窄条、schema v2 数据层。
+
+### Added — Host 数据层（schemaVersion 2，追加、向后兼容）
+
+- 每会话新增：`todos`（`todos` 投影，TodoItem[] | null）、`goal`（`goal` 投影，GoalProjection | null → 扁平化为 { id, revision, objective, phase, blockedReason, maxGoalRounds, roundsStarted, createdAt, updatedAt }）、`subagents`（直接子代：total / active / children≤20）、`boundaries`（compactions 按 compactionId 去重、failedSteps、eventsRead、windowFromSeq、truncated、worktrees 来自 `worktree` 投影）。
+- 顶层新增只读域：`skills`（`ctx.skills.list()`：total / byProvider / items≤60；不可用 → available:false）、`models`（`ctx.llm.listProviders()` + `listModels()`：providers / items≤60）。
+- `schemaVersion`：1 → **2**。v3.1.0 客户端读取新增字段为 undefined 时全部走旧路径，无需升级。
+- `collectOverview(ctx, now, injected)` 现在接受已解析的核心服务（agents / sessions / sessionQuery / sessionProjections / jobs / workspaceRegistry）；`apply()` 每条快照解析一次，可选项域仍 try/catch `ctx.get`。
+
+### Added — 系统与扩展二级页（view: system）
+
+- 入口：L1 页尾「系统与扩展」折叠 → 「打开系统与扩展页 →」；「← 全景」返回。仍在同一 `main` 座位内，不新增 slot。
+- 六域只读卡片：插件（总数 / 启用 / 失败 + 失败诊断）、MCP（total / connected / tools + items≤10）、定时与目标（schedule + goal 聚合）、技能、模型、占座登记（`ctx.slots.snapshot()` 压平，≤160 节点，显示 kind/scope/occupants 数量）。
+- 服务缺失或抛错 → 卡片显示「该服务不可用 · reason」，不显示 0 冒充；空列表显示「没有数据」。
+
+### Added — L2 会话工作区检查组
+
+- 新卡片（固定顺序）：`InspectorTodoCard`（✓ / ◐ / ○ + 完成数 / 总数，≤12 条）、`InspectorGoalCard`（objective / phase / roundsStarted / maxGoalRounds / blockedReason）、`InspectorBoundariesCard`（压缩次数 / 失败步骤 / 读入事件 + 截断起点 / 工作树分支）。
+- 空数据不渲染空卡（todos 为 null / goal 为 null / boundaries 缺省）。
+- 右栏顺序：本会话统计 → 累计 Token → 上下文水位 → 待办 → 目标 → 子智能体 → 后台任务 → 边界与压缩。
+
+### Added — 原生会话面板「全景」窄条
+
+- 注册 `conversation.session.panel.section`（id `dsh-panorama`，order 30，位于环境 0 与 Forge 100 / 子代理 200 之间）——DSH 0.3.0-rc.4 的 `dsh-client-ui-session-panel` 默认启用；仅在官方会话面板打开时出现。
+- 内容：上下文 % / 待办完成数 / 子代理 active·total / 目标 phase；「在全景中查看」→ `ctx.layout.selectPanel('dsh-panorama')` + 写入待打开会话，全景页读取后直接进入该会话的 L2 工作区。
+- 只读（不审批、不写会话）；快照不可用 / 会话不在快照时给出说明文字。
+
+### Added — L1
+
+- 页尾「定时 · 目标」折叠合并 goal 列表（objective / phase / roundsStarted / maxGoalRounds / 阻塞原因 / 所属会话 → 点开 L2）。
+- `deriveView` 新增 `goals` 与 `goalSummary`（按会话 goal 聚合）；无 goal 数据时 total=0，不伪造。
+- 排版样式：系统页、slim 面板、todo / goal / boundary 卡片共新增 ~30 条纯 token 样式。
+
+### Changed
+
+- 客户端源码 13 → 14 片段（新增 `src/09b-system.js`）；`verify-package` 片段数断言同步。
+- `scripts/verify-package.mjs` 版本断言 3.2.0。
+
+### Tests
+
+- 68 → **81**：新增 `test/host-v2.test.mjs`（7 个：projection 清洗 / null 语义 / compaction 去重 + 边界 / 子代理树上限 / skills、models 的 available:false 与错误隔离 / 注入服务不解 `ctx.get`），`client-static.test.mjs` +6（系统页、不可用域、检查组顺序、session panel 只读注册、goal 折叠、derive 回退）。
+
 ## [3.1.0] — 2026-12-22
 
 Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无破坏性 API 变更；快照新增字段均为追加。

@@ -219,8 +219,31 @@
       today = { sessions: null, turns: null, steps: null, toolCalls: null, toolErrors: null,
         usage: { input: num(stats.tokensToday.input), output: num(stats.tokensToday.output), cacheRead: num(stats.tokensToday.cacheRead), cacheWrite: num(stats.tokensToday.cacheWrite) } }
     }
+    // v3.2.0: goal roll-up from the per-session goal projection (null when the
+    // host does not send goal data at all, so the UI can hide rather than fake 0).
+    var goalItems = []
+    var goalSummary = { total: 0, active: 0, paused: 0, blocked: 0, complete: 0 }
+    for (var gi = 0; gi < sessions.length; gi++) {
+      var gs = sessions[gi]
+      var gv = gs && gs.goal
+      if (!isObj(gv)) continue
+      var gphase = gv.phase || 'active'
+      goalSummary.total++
+      if (goalSummary[gphase] !== undefined) goalSummary[gphase]++
+      goalItems.push({
+        sessionId: gs.id,
+        title: gs.title || '',
+        objective: gv.objective || '',
+        phase: gphase,
+        roundsStarted: num(gv.roundsStarted),
+        maxGoalRounds: num(gv.maxGoalRounds),
+        blockedReason: gv.blockedReason || null,
+      })
+    }
+    goalItems.sort(function (a, b) { return (a.phase === 'blocked' ? 0 : a.phase === 'active' ? 1 : 2) - (b.phase === 'blocked' ? 0 : b.phase === 'active' ? 1 : 2) })
     return {
       sessions: sessions, workspaces: workspaces, jobs: jobs, stats: stats,
+      goals: goalItems, goalSummary: goalSummary,
       top: top, subs: subs,
       counts: { running: running, waiting: waiting, background: background, activeSessions: activeSessions, subagents: subs.length, activeSubagents: activeSub, activeJobs: activeJobs, stoppingJobs: stoppingJobs, pendingApprovals: pendingApprovals, pendingQuestions: pendingQuestions, pending: pendingApprovals + pendingQuestions },
       activity: activity, kpi: { steps: kpiSteps, toolCalls: kpiTools, toolErrors: kpiErrors, tokens: kpiTokens, usage30: kpiUsage30, todayUsage: todayUsage, hasBuckets: hasBuckets },

@@ -285,6 +285,68 @@
       })))
   }
 
+  // ── v3.2.0 Phase 3: todo / goal / boundary inspectors ────────────────────
+
+  function InspectorTodoCard(props) {
+    var todos = props.session && props.session.todos
+    if (!Array.isArray(todos) || !todos.length) return null
+    var t = props.t
+    var done = 0
+    for (var i = 0; i < todos.length; i++) if (todos[i].status === 'completed') done++
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'todo.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'flag', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'todo.title'))),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'todo.progress', { done: done, total: todos.length }))),
+      h('ul', { className: 'dshpano-todo-list' }, todos.slice(0, 12).map(function (it, idx) {
+        var mark = it.status === 'completed' ? '✓' : it.status === 'in_progress' ? '◐' : '○'
+        return h('li', { key: 'td' + idx, className: 'dshpano-todo-row', 'data-status': it.status || 'pending' },
+          h('span', { className: 'dshpano-todo-mark', 'aria-hidden': 'true' }, mark),
+          h('span', { className: 'dshpano-todo-text' }, it.content || ''))
+      })))
+  }
+
+  function InspectorGoalCard(props) {
+    var goal = props.session && props.session.goal
+    if (!goal || typeof goal !== 'object') return null
+    var t = props.t
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'goal.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'flag', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'goal.title'))),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + (goal.phase || 'active')))),
+      h('div', { className: 'dshpano-goal-obj' }, goal.objective || '—'),
+      h('div', { className: 'dshpano-card-sub', style: { marginTop: '4px' } }, tr(t, 'goal.rounds', { n: goal.roundsStarted || 0, max: goal.maxGoalRounds || 0 })),
+      goal.blockedReason ? h('div', { className: 'dshpano-card-sub', style: { marginTop: '4px' } },
+        tr(t, 'goal.blocked') + ': ' + (goal.blockedReason.message || goal.blockedReason.code || '')) : null)
+  }
+
+  function InspectorBoundariesCard(props) {
+    var b = props.session && props.session.boundaries
+    if (!b || typeof b !== 'object') return null
+    var t = props.t
+    var cut = b.truncated ? tr(t, 'boundaries.cut', { n: num(b.windowFromSeq) }) : ''
+    var worktrees = arrOf(b.worktrees)
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'boundaries.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'boundaries.title')))),
+      h('div', { className: 'dshpano-boundary-grid' },
+        h('div', { className: 'dshpano-boundary-cell' },
+          h('div', { className: 'dshpano-boundary-v' }, String(num(b.compactions))),
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.compactions'))),
+        h('div', { className: 'dshpano-boundary-cell' },
+          h('div', { className: 'dshpano-boundary-v' }, String(num(b.failedSteps))),
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.failedSteps'))),
+        h('div', { className: 'dshpano-boundary-cell', style: { gridColumn: '1 / -1' } },
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.events')),
+          h('div', { className: 'dshpano-boundary-v', style: { fontSize: '15px' } }, tr(t, 'boundaries.eventsValue', { n: num(b.eventsRead), cut: cut + '' })))),
+      h('div', { className: 'dshpano-card-sub', style: { marginTop: '6px' } }, tr(t, 'boundaries.worktrees') + ': ' + (worktrees.length ? worktrees.map(function (w) { return w.branch || w.path }).join(', ') : tr(t, 'boundaries.worktreesNone'))))
+  }
+
   function InspectorStatsCard(props) {
     var sm = props.summary
     var t = props.t
@@ -547,6 +609,9 @@
         h(InspectorStatsCard, { session: session, summary: sm, t: t }),
         h(InspectorTokenCard, { session: session, t: t }),
         h(InspectorContextCard, { session: session, t: t }),
+        h(InspectorTodoCard, { session: session, t: t }),
+        h(InspectorGoalCard, { session: session, t: t }),
         h(InspectorSubagentsCard, { kids: kids, t: t, now: now, onSelect: onSelect }),
-        ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null))
+        ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null,
+        h(InspectorBoundariesCard, { session: session, t: t })))
   }

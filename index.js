@@ -22,6 +22,62 @@ const ACTIVITY_WINDOW_MS = 30 * 60 * 1000
 const ACTIVITY_BUCKET_MS = 60 * 1000
 const ACTIVITY_BUCKETS = Math.round(ACTIVITY_WINDOW_MS / ACTIVITY_BUCKET_MS)
 
+/** Snapshot schema. v2 (3.2.0) adds per-session todos/goal/subagents/boundaries
+ * and the top-level skills/models/slots domains. Additive: v1 readers keep working. */
+const SNAPSHOT_SCHEMA_VERSION = 2
+const TODO_MAX = 40
+const GOAL_TEXT_MAX = 240
+const SUBAGENT_TREE_MAX = 20
+const SKILLS_MAX = 60
+const MODELS_MAX = 60
+
+function todoList(value) {
+  if (value === null || value === undefined) return null
+  if (!Array.isArray(value)) return null
+  return value
+    .map(rec)
+    .filter(Boolean)
+    .slice(0, TODO_MAX)
+    .map((it) => ({
+      content: str(it.content, 200),
+      status: it.status === 'completed' ? 'completed' : it.status === 'in_progress' ? 'in_progress' : 'pending'
+    }))
+    .filter((it) => it.content)
+}
+
+/** Sanitize the client-visible `goal` projection (GoalProjection | null). */
+function goalView(value) {
+  const g = rec(value)
+  if (!g) return null
+  const goal = rec(g.goal)
+  if (!goal) return null
+  const reason = rec(goal.blockedReason)
+  return {
+    id: str(goal.id, 120),
+    revision: num(goal.revision),
+    objective: str(goal.objective, GOAL_TEXT_MAX),
+    phase: goal.phase === 'active' || goal.phase === 'paused' || goal.phase === 'blocked' || goal.phase === 'complete' ? goal.phase : 'active',
+    blockedReason: reason ? { code: str(reason.code, 60), message: str(reason.message, 200) } : null,
+    maxGoalRounds: num(goal.maxGoalRounds),
+    roundsStarted: num(g.roundsStarted),
+    createdAt: num(g.createdAt),
+    updatedAt: num(g.updatedAt)
+  }
+}
+
+/** Sanitize the client-visible `worktree` projection (WorktreeCreation[]). */
+function worktreeList(value) {
+  if (!Array.isArray(value)) return []
+  const out = []
+  for (const item of value.slice(0, 8)) {
+    const it = rec(item)
+    const w = rec(it?.worktree)
+    if (!w) continue
+    out.push({ path: str(w.path, 300), branch: str(w.branch, 120), owned: it.owned !== false })
+  }
+  return out
+}
+
 function str(value, max = MAX_TEXT) {
   if (typeof value !== 'string') return ''
   const trimmed = value.replace(/\s+/g, ' ').trim()
@@ -1667,13 +1723,17 @@ function activityTotals(buckets) {
 }
 
 /** Build one serializable snapshot from DSH's own live registries. */
-export async function collectOverview(ctx, now = Date.now()) {
-  const agents = ctx.get('agents')
-  const sessions = ctx.get('sessions')
-  const sessionQuery = ctx.get('sessionQuery')
-  const projections = ctx.get('sessionProjections')
-  const jobsRegistry = ctx.get('jobs')
-  const workspaces = ctx.get('workspaceRegistry')
+export async function collectOverview(ctx, now = Date.now(), injected) {
+  // Core services are read once per apply() and handed in (a small cache the
+  // route refreshes on demand). Optional domains (schedule, pluginInventory,
+  // mcpManager, llm, skills) stay try/catch ctx.get calls: they may be absent.
+  const services = injected || {}
+  const agents = services.agents || ctx.get('agents')
+  const sessions = services.sessions || ctx.get('sessions')
+  const sessionQuery = services.sessionQuery || ctx.get('sessionQuery')
+  const projections = services.sessionProjections || ctx.get('sessionProjections')
+  const jobsRegistry = services.jobs || ctx.get('jobs')
+  const workspaces = services.workspaceRegistry || ctx.get('workspaceRegistry')
   const agentsBoundary = typeof agents?.turnBoundaryOf === 'function'
 
   const liveAgents = typeof agents?.list === 'function' ? arr(agents.list()) : []
@@ -1891,6 +1951,33 @@ export async function collectOverview(ctx, now = Date.now()) {
               ? Math.min(...jobStarts)
               : analysis.lastEventAt || createdAt
     const isSubagent = header.origin === 'subagent'
+    // v2 additions: projection-backed todo/goal/worktree + window-scoped boundary
+    // facts. Null means "the projection says there is none"; arrays are empty only
+    // when the projection is present but empty.
+    const todos = todoList(docs?.values?.todos)
+    const goal = goalView(docs?.values?.goal)
+    const worktrees = worktreeList(docs?.values?.worktree)
+    let compactions = 0
+    try {
+      const seenCompaction = new Set()
+      for (const ev of events) {
+        if (ev && ev.type === 'compaction/start') {
+          const cid = str(rec(ev.data)?.compactionId, 80) || 'event-' + num(ev.seq)
+          if (!seenCompaction.has(cid)) {
+            seenCompaction.add(cid)
+            compactions++
+          }
+        }
+      }
+    } catch {}
+    const boundaries = {
+      compactions,
+      failedSteps: num(processData.processSummary.toolErrors),
+      eventsRead: events.length,
+      windowFromSeq: windowFromSeq,
+      truncated: windowFromSeq > 0,
+      worktrees
+    }
     sessionsOut.push({
       id: sid,
       title: title || (isSubagent ? '' : str(cwd.split(/[\\/]/).filter(Boolean).pop(), 80) || sid.slice(0, 8)),
@@ -1925,6 +2012,9 @@ export async function collectOverview(ctx, now = Date.now()) {
       model: processData.model,
       tokensToday: processData.tokensToday,
       today: processData.today,
+      todos: todos,
+      goal: goal,
+      boundaries: boundaries,
       jobs: ownedJobs.map((j) => ({
         id: str(j.id, 120),
         kind: str(j.kind, 40),
@@ -1993,6 +2083,22 @@ export async function collectOverview(ctx, now = Date.now()) {
         }
       }
     } catch {}
+  }
+  // v2: attach a compact direct-children list to every session (depth 1).
+  for (const s of sessionsOut) {
+    const kids = sessionsOut.filter((k) => k.origin === 'subagent' && k.parentSessionId === s.id)
+    s.subagents = {
+      total: kids.length,
+      active: kids.filter((k) => k.status !== 'idle').length,
+      children: kids.slice(0, SUBAGENT_TREE_MAX).map((k) => ({
+        id: k.id,
+        title: k.title,
+        status: k.status,
+        stage: k.stage || null,
+        steps: num(k.processSummary && k.processSummary.steps),
+        lastEventAt: num(k.lastEventAt)
+      }))
+    }
   }
   timeline.sort((a, b) => (b.at || 0) - (a.at || 0))
   // Cross-session union: wall-clock minutes are counted once per layer even
@@ -2162,6 +2268,67 @@ export async function collectOverview(ctx, now = Date.now()) {
     automation = { ...automation, reason: 'error' }
   }
 
+  // v2: skills and models are optional read-only domains. Missing service or a
+  // failing call is reported as available:false — never as an empty list.
+  let skills = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
+  try {
+    const sk = ctx.get('skills')
+    if (sk && typeof sk.list === 'function') {
+      const list = arr(await sk.list())
+        .map(rec)
+        .filter(Boolean)
+      const byProvider = new Map()
+      for (const s of list) {
+        const p1 = str(s.provider, 60) || 'unknown'
+        byProvider.set(p1, (byProvider.get(p1) || 0) + 1)
+      }
+      skills = {
+        available: true,
+        reason: null,
+        total: list.length,
+        byProvider: [...byProvider.entries()].map(([provider, count]) => ({ provider, count })).sort((a, b) => b.count - a.count),
+        items: list.slice(0, SKILLS_MAX).map((s) => ({
+          name: str(s.name, 80),
+          description: str(s.description, 160),
+          provider: str(s.provider, 60),
+          source: str(s.source && typeof s.source === 'object' ? s.source.kind || s.source.type : s.source, 60)
+        }))
+      }
+    }
+  } catch (error) {
+    skills = { ...skills, reason: 'error' }
+  }
+
+  let models = { available: false, reason: 'service-unavailable', total: 0, providers: [], items: [] }
+  try {
+    const llm = ctx.get('llm')
+    if (llm && typeof llm.listProviders === 'function') {
+      const providers = arr(llm.listProviders()).map(rec).filter(Boolean)
+      const items = []
+      let listed = 0
+      if (typeof llm.listModels === 'function') {
+        for (const p2 of providers.slice(0, 12)) {
+          try {
+            const ms = arr(await llm.listModels(str(p2.id, 80)))
+              .map(rec)
+              .filter(Boolean)
+            listed += ms.length
+            for (const m of ms.slice(0, 12)) items.push({ provider: str(m.provider || p2.id, 60), id: str(m.id, 120), name: str(m.name || m.id, 120) })
+          } catch {}
+        }
+      }
+      models = {
+        available: true,
+        reason: llm && typeof llm.listModels === 'function' ? null : 'catalog-unavailable',
+        total: listed,
+        providers: providers.map((p2) => ({ id: str(p2.id, 60), name: str(p2.name || p2.id, 80) })),
+        items: items.slice(0, MODELS_MAX)
+      }
+    }
+  } catch (error) {
+    models = { ...models, reason: 'error' }
+  }
+
   let plugins = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
   try {
     const inv = ctx.get('pluginInventory')
@@ -2225,7 +2392,7 @@ export async function collectOverview(ctx, now = Date.now()) {
   }
 
   return {
-    schemaVersion: 1,
+    schemaVersion: SNAPSHOT_SCHEMA_VERSION,
     generatedAt: now,
     sessions: sessionsOut,
     workspaces: [...workspaceById.values()].map((w) => ({
@@ -2249,7 +2416,9 @@ export async function collectOverview(ctx, now = Date.now()) {
     activity: activityAgg,
     automation,
     plugins,
-    mcp
+    mcp,
+    skills,
+    models
   }
 }
 
@@ -2290,6 +2459,18 @@ function summarizeProgress(events) {
 export function apply(ctx) {
   const connection = ctx.get('connection')
   if (!connection || typeof connection.fetch?.register !== 'function') return
+  // Resolve the six core services once per snapshot (cheap get, no caching
+  // across reads: a reloaded service is picked up next poll). Optional domains
+  // (schedule, pluginInventory, mcpManager, skills, llm) stay ctx.get inside
+  // collectOverview because a deployment may not mount them at all.
+  const coreServices = () => ({
+    agents: ctx.get('agents'),
+    sessions: ctx.get('sessions'),
+    sessionQuery: ctx.get('sessionQuery'),
+    sessionProjections: ctx.get('sessionProjections'),
+    jobs: ctx.get('jobs'),
+    workspaceRegistry: ctx.get('workspaceRegistry')
+  })
   ctx.effect(
     () =>
       connection.fetch.register({
@@ -2298,7 +2479,7 @@ export function apply(ctx) {
         requestBody: 'buffered',
         fetch: async () => {
           try {
-            const snapshot = await collectOverview(ctx)
+            const snapshot = await collectOverview(ctx, Date.now(), coreServices())
             return Response.json(snapshot, { headers: { 'cache-control': 'no-store' } })
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? error.message : String(error) }, { status: 500, headers: { 'cache-control': 'no-store' } })

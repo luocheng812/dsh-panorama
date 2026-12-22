@@ -805,4 +805,29 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   .dshpano-nowbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .dshpano-nowbar .dshpano-now-val { font-size: 20px; line-height: 26px; }
 }
+/* ── v3.2.0 Phase 3 · system page, L2 inspectors, session-panel slim ── */
+.dshpano-sysgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.dshpano-syscard { min-width: 0; }
+.dshpano-syslist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dshpano-sysrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; font-size: 12px; line-height: 18px; }
+.dshpano-sysrow-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pano-text); }
+.dshpano-fold-goal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 7px 12px; border: 1px solid var(--pano-line); border-radius: 8px; }
+.dshpano-todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.dshpano-todo-row { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 18px; min-width: 0; }
+.dshpano-todo-mark { flex: none; width: 14px; text-align: center; color: var(--pano-text-3); }
+.dshpano-todo-row[data-status='completed'] .dshpano-todo-text { color: var(--pano-text-3); text-decoration: line-through; }
+.dshpano-todo-row[data-status='in_progress'] .dshpano-todo-mark { color: var(--pano-accent); }
+.dshpano-todo-text { min-width: 0; overflow-wrap: anywhere; }
+.dshpano-goal-obj { font-size: 12px; line-height: 18px; color: var(--pano-text); overflow-wrap: anywhere; }
+.dshpano-boundary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dshpano-boundary-cell { min-width: 0; }
+.dshpano-boundary-v { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--pano-text); }
+.dshpano-boundary-k { font-size: 12px; line-height: 17px; color: var(--pano-text-2); }
+.dshpano-slim { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.dshpano-slim-rows { display: flex; flex-direction: column; gap: 4px; }
+.dshpano-slim-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 18px; }
+.dshpano-slim-k { color: var(--pano-text-2); }
+.dshpano-slim-v { color: var(--pano-text); font-variant-numeric: tabular-nums; }
+.dshpano-slim-open { align-self: flex-start; }
+@media (max-width: 760px) { .dshpano-sysgrid { grid-template-columns: minmax(0, 1fr); } }
 `

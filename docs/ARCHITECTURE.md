@@ -1,10 +1,10 @@
-# 架构（全景 / Panorama · v3.1.0）
+# 架构（全景 / Panorama · v3.2.0）
 
-> 以 3.1.0 为准。全景是 DSH 的只读跨会话值班台：Host 半部分读 DSH live 状态生成快照，Client 半部分在侧栏渲染 L1 全景与可下钻的 L2 会话工作区。
+> 以 3.2.0 为准。全景是 DSH 的只读跨会话值班台：Host 半部分读 DSH live 状态生成快照，Client 半部分在侧栏渲染 L1 全景与可下钻的 L2 会话工作区。
 
 ## 1. 一句话
 
-**一个 DSH 原生「单包双端」插件**：`index.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-panorama/snapshot` 路由；`client.js`（浏览器）由 13 个 `src/*.js` 片段确定性拼接而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist` 与 `main` 两个 slot。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
+**一个 DSH 原生「单包双端」插件**：`index.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-panorama/snapshot` 路由；`client.js`（浏览器）由 14 个 `src/*.js` 片段确定性拼接而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist` 与 `main` 两个 slot。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
 
 ## 2. 分层
 
@@ -26,7 +26,7 @@ DSH 内存中的 live sessions / events
         │  read APIs (connection / session services)
         ▼
 index.js  apply(ctx) → GET /api/dsh-panorama/snapshot (owner-auth, no-store)
-        │ JSON: schemaVersion, sessions, activity, stats.today, process, automation, plugins, mcp
+        │ JSON: schemaVersion=2, sessions (+todos/goal/subagents/boundaries), activity, stats.today, process, automation, plugins, mcp, skills, models
         ▼
 client.js  fetch → normalize (04*-data.js) → render L1 全景 ⇄ L2 会话工作区（会话卡下钻）
         │  用户动作：下钻 L2 / 返回 / 筛会话 / 展开步骤（全部只读，不发送写请求）
@@ -47,12 +47,12 @@ client.js  fetch → normalize (04*-data.js) → render L1 全景 ⇄ L2 会话�
 ```
 index.js                 Host 半部分
 client.js                生成物（build-client 输出）
-src/00-header.js … 10-page.js  13 个 Client 片段（顺序即执行顺序）
+src/00-header.js … 10-page.js  14 个 Client 片段（顺序即执行顺序；09b-system.js 为 Phase 3 系统页/窄条）
 cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行
 locale/zh.json, en.json  meta.title / meta.description
 icon.svg                 36×36 应用图标（屏中脉 v4）
 docs/                    ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens
-test/                    68 个 node:test 用例（host-*.test.mjs + client-static.test.mjs）
+test/                    81 个 node:test 用例（host-*.test.mjs + client-static.test.mjs）
 scripts/                 build-client · check-syntax · verify-package · release-manifest
 .github/workflows/ci.yml Node 20/22 × ubuntu/windows
 ```
@@ -67,7 +67,7 @@ scripts/                 build-client · check-syntax · verify-package · relea
 
 ## 7. 测试与规范
 
-- `pnpm test`：68 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、客户端静态断言）。
+- `pnpm test`：81 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、客户端静态断言）。
 - `npm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
 - `npm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
 - CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）跑 `check + lint + format:check + test + verify + npm pack --dry-run`。

@@ -74,6 +74,7 @@
     var setFilter = props.setFilter
     var limit = props.timelineLimit
     var setLimit = props.setTimelineLimit
+    var onSystem = props.onSystem
 
     // Phase 2 L1: exactly six first-screen blocks — the now strip, "needs you"
     // (only when something blocks), the flat session list, the pulse, today and
@@ -91,7 +92,7 @@
     var foldJobs = allJobs.length
       ? h(JobsCard, { jobs: allJobs, t: t, now: now, sessionById: byId, onOpen: props.onOpen })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.sessions.empty'))
-    var foldSchedule = auto
+    var scheduleBlock = auto
       ? (autoItems.length
         ? h('div', { className: 'dshpano-fold-list' }, autoItems.map(function (it) {
           return h('div', { key: it.id, className: 'dshpano-fold-schedule' },
@@ -101,8 +102,19 @@
         }))
         : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')))
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.unavailable'))
+    var foldGoals = (d.goals || []).length
+      ? h('div', { className: 'dshpano-fold-list' }, d.goals.map(function (g) {
+        return h('div', { key: g.sessionId, className: 'dshpano-fold-goal' },
+          h('span', { className: 'dshpano-fold-session-title' }, g.objective || '—'),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + g.phase) + ' · ' + tr(t, 'goal.rounds', { n: g.roundsStarted, max: g.maxGoalRounds })),
+          g.blockedReason ? h('span', { className: 'dshpano-card-sub' }, g.blockedReason.message || g.blockedReason.code || '') : null,
+          h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { props.onProcess(g.sessionId) } }, g.title || g.sessionId))
+      }))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.goals.empty'))
+    var foldSchedule = h(React.Fragment, null, scheduleBlock, foldGoals)
     var foldSystem = h(React.Fragment, null,
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.system.note')),
+      h('p', null, h('button', { type: 'button', className: 'dshpano-btn', onClick: onSystem }, tr(t, 'system.open'))),
       h(CoverageCard, { key: 'coverage', data: data, t: t }),
       h(FleetCard, { key: 'fleet', derived: d, t: t, now: now, onProcess: props.onProcess, sessionById: byId }))
     var foldUsage = h(React.Fragment, null,
@@ -132,7 +144,7 @@
       h('section', { className: 'dshpano-folds', 'aria-label': tr(t, 'fold.hint') },
         h(Fold, { foldKey: 'all', label: tr(t, 'fold.all', { n: allSessions.length }) }, foldSessions, foldTimeline),
         h(Fold, { foldKey: 'jobs', label: tr(t, 'fold.jobs', { n: allJobs.length }) }, foldJobs),
-        h(Fold, { foldKey: 'schedule', label: tr(t, 'fold.schedule', { n: autoCount }) }, foldSchedule),
+        h(Fold, { foldKey: 'schedule', label: tr(t, 'fold.schedule', { n: autoCount + (d.goals || []).length }) }, foldSchedule),
         h(Fold, { foldKey: 'system', label: tr(t, 'fold.system') }, foldSystem),
         h(Fold, { foldKey: 'usage', label: tr(t, 'fold.usage') }, foldUsage)))
   }
@@ -167,10 +179,20 @@
     } catch (err) {}
   }
 
+  var PENDING_VIEW_KEY = 'dsh-panorama.pendingView'
+
   function readSavedView() {
     // Phase 2: the global Process tab is gone. A session's workspace is a
     // drill-down from the overview, so an old saved `process` preference
     // must not reopen a stale selection on load.
+    // Phase 3: the session-panel slim summary may request one drill-down into
+    // a specific session's L2 workspace via localStorage (pendingView).
+    try {
+      if (window.localStorage && window.localStorage.getItem(PENDING_VIEW_KEY) === 'process') {
+        window.localStorage.removeItem(PENDING_VIEW_KEY)
+        return 'process'
+      }
+    } catch (err) {}
     return 'overview'
   }
 
@@ -226,6 +248,35 @@
     var abortRef = React.useRef(null)
     var mountedRef = React.useRef(true)
     var rootRef = React.useRef(null)
+    var ctxRef = runtime.ctx || null
+    var slotsTuple = React.useState(function () { return { available: false, nodes: [], reason: 'not-read' } })
+    var slotsInfo = slotsTuple[0]
+    var setSlotsInfo = slotsTuple[1]
+
+    var readSlotsInfo = React.useCallback(function () {
+      try {
+        var slotsSvc = ctxRef && ctxRef.slots
+        if (!slotsSvc || typeof slotsSvc.snapshot !== 'function') {
+          setSlotsInfo({ available: false, nodes: [], reason: 'service-unavailable' })
+          return
+        }
+        var out = []
+        function walk(list, depth) {
+          var xs = arrOf(list)
+          for (var wi = 0; wi < xs.length && out.length < 160; wi++) {
+            var n = xs[wi]
+            if (!n || n.type !== 'slot') { if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1); continue }
+            out.push({ name: n.name || '', kind: n.kind || '', scope: n.scope || '', occupants: arrOf(n.occupants) })
+            if (arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
+          }
+        }
+        walk(slotsSvc.snapshot(), 0)
+        setSlotsInfo({ available: true, nodes: out, reason: null })
+      } catch (err) {
+        setSlotsInfo({ available: false, nodes: [], reason: 'error' })
+      }
+    }, [])
+    React.useEffect(function () { readSlotsInfo() }, [readSlotsInfo])
 
     var load = React.useCallback(function () {
       if (abortRef.current) {
@@ -338,6 +389,12 @@
       bodyEl = state.loading
         ? h(LoadingSkeleton, { t: t })
         : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
+    } else if (view === 'system') {
+      bodyEl = h(SystemPage, {
+        data: data, derived: derived, t: t, now: now,
+        slotsInfo: slotsInfo,
+        onBack: function () { setView('overview'); setFocus(null) },
+      })
     } else if (view === 'process') {
       bodyEl = h(ProcessView, {
         data: data, derived: derived, t: t, now: now, selectedId: resolvedSelectedId,
@@ -352,6 +409,7 @@
       bodyEl = h(OverviewBody, {
         derived: derived, t: t, now: now, data: data, sessionById: sessionById,
         onOpen: onOpen, onProcess: onProcess,
+        onSystem: function () { setView('system'); setFocus(null) },
         filter: filter, setFilter: setFilter,
         timelineLimit: timelineLimit, setTimelineLimit: setTimelineLimit,
         modelCount: modelCount,
@@ -421,7 +479,7 @@
                 h('small', null, tr(t, 'footer.staleHint'))),
               h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'state.retry')))
             : null,
-          h('div', { id: 'dshpano-panel', role: 'region', 'aria-label': tr(t, view === 'process' ? 'l2.aria' : 'page.title') }, bodyEl),
+          h('div', { id: 'dshpano-panel', role: 'region', 'aria-label': tr(t, view === 'process' ? 'l2.aria' : view === 'system' ? 'system.aria' : 'page.title') }, bodyEl),
           h('footer', { className: 'dshpano-footer' },
             h('span', null, refreshMs > 0 ? tr(t, 'footer.auto', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'footer.manual')),
             h('span', { 'aria-hidden': 'true', className: 'dshpano-footer-sep' }, String.fromCharCode(183)),
@@ -431,8 +489,18 @@
   /** Runtime bridge handed to the page: timers/navigation/interval preference. */
   function makeRuntime(ctx) {
     var runtime = {
+      ctx: ctx,
       defaultRefreshMs: readSavedRefresh(),
       saveRefreshMs: function (value) { saveRefresh(value) },
+      openPanoramaSession: function (sessionId) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(SEL_KEY, sessionId)
+            window.localStorage.setItem(PENDING_VIEW_KEY, 'process')
+          }
+        } catch (err) {}
+        try { ctx.layout.selectPanel(PANEL_ID) } catch (err) {}
+      },
       openSession: function (sessionId) {
         try {
           var uiWorkspace = ctx.get('uiWorkspace')
@@ -464,6 +532,7 @@
     defaultRefreshMs: DEFAULT_REFRESH_MS,
     saveRefreshMs: function () {},
     openSession: function () {},
+    openPanoramaSession: function () {},
   }
 
   // The runtime object is created inside apply(); the page reads it from here.
@@ -497,6 +566,22 @@
             key: PANEL_ID,
             locale: NS,
           }, OverviewEntry)
+        }))
+        // Phase 3: one read-only "Panorama" section in DSH's native session
+        // panel (dsh-client-ui-session-panel, order 30 after Environment 0 and
+        // Change requests 100 → before Subagents 200). The section only renders
+        // while the official panel is open for a Chat session.
+        disposers.push(ctx.slots.inject('conversation.session.panel.section', function () {
+          return ctx.slots.register({
+            name: 'conversation.session.panel.section',
+            id: PANEL_ID,
+            order: 30,
+            label: function () { return tr(t, 'slim.title') },
+            locale: NS,
+            inject: function () {
+              return { onOpenPanorama: function (sessionId) { runtime.openPanoramaSession(sessionId) } }
+            },
+          }, SessionSlimPanel)
         }))
         ctx.effect(function () {
           return function () {
