@@ -347,6 +347,37 @@
       h('div', { className: 'dshpano-card-sub', style: { marginTop: '6px' } }, tr(t, 'boundaries.worktrees') + ': ' + (worktrees.length ? worktrees.map(function (w) { return w.branch || w.path }).join(', ') : tr(t, 'boundaries.worktreesNone'))))
   }
 
+  function InspectorDeliverablesCard(props) {
+    var d = props.session && props.session.deliverables
+    if (!d || typeof d !== 'object') return null
+    var t = props.t
+    var files = arrOf(d.files)
+    var changes = arrOf(d.changes)
+    if (!files.length && !changes.length) return null
+    var fileEls = files.slice(0, 8).map(function (f, i) {
+      return h('li', { key: 'df' + i, className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main', title: f.path }, f.path ? f.path.split(/[\\/]/).pop() : ''),
+        f.description ? h('span', { className: 'dshpano-card-sub' }, f.description) : null)
+    })
+    var changeEls = changes.slice(0, 6).map(function (c, i) {
+      return h('li', { key: 'dc' + i, className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'deliverables.changeValue', { turn: c.turn, n: c.total, a: c.added, d: c.deleted })),
+        arrOf(c.files).length ? h('span', { className: 'dshpano-card-sub' }, c.files.slice(0, 4).map(function (f) { return f.path ? f.path.split(/[\\/]/).pop() : '' }).join(', ')) : null)
+    })
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'deliverables.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'deliverables.title')),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, 'deliverables.filesCount', { n: num(d.totalFiles) })))),
+      files.length ? h('div', null,
+        h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'deliverables.presented')),
+        h('ul', { className: 'dshpano-syslist' }, fileEls)) : null,
+      changes.length ? h('div', null,
+        h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'deliverables.changes')),
+        h('ul', { className: 'dshpano-syslist' }, changeEls)) : null)
+  }
+
   function InspectorStatsCard(props) {
     var sm = props.summary
     var t = props.t
@@ -613,5 +644,6 @@
         h(InspectorGoalCard, { session: session, t: t }),
         h(InspectorSubagentsCard, { kids: kids, t: t, now: now, onSelect: onSelect }),
         ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null,
+        h(InspectorDeliverablesCard, { session: session, t: t }),
         h(InspectorBoundariesCard, { session: session, t: t })))
   }

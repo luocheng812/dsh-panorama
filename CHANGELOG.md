@@ -9,6 +9,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - 暂无。
 
+## [3.3.0] — 2026-12-22
+
+Phase 3.5 / 4.6：补齐 P1 缺口（deliverables + settings.section），修文档漂移，扩 typecheck 覆盖。
+
+### Added — L2 「产出」检查器（deliverables / workspace changes）
+
+- Host 每会话新增 `deliverables`（schemaVersion 2 内追加，向后兼容）：`{ available, files[{path,description}], changes[{seq,turn,total,added,deleted,files[{path,added,deleted}]}], totalFiles, totalAdded, totalDeleted }`。
+  - `deliverables/presented` → 已交付文件（路径去重，≤20）；`workspace/changes` 事件 + host `workspaceChanges.summary(sessionId, seq)` → 每轮改动摘要（≤8 轮，最新在前）。
+  - 服务或数据缺失：`available:true` 但空列表（不伪造 0 以外的数据）；无数据时卡片不渲染。
+- L2 右栏在「边界与压缩」前新增 `InspectorDeliverablesCard`：已交付文件（文件名 + description）、本轮改动（第 N 轮 · n 个文件 · +a / −d + 前 4 个文件名）。
+- i18n 新增 zh/en 键 `deliverables.*`。
+
+### Added — Settings 页（`settings.section` + `settings.section.icon`，id `dsh-panorama`，order 60）
+
+- 在 DSH 官方 Settings 壳里新增「全景」一节：自动刷新间隔（0 / 5 / 10 / 30 秒；与页头共享 localStorage 键 `dsh-panorama.refreshMs`）、指标口径（只读）、覆盖范围（只读）、只读说明。
+- 只写 localStorage 显示偏好；不写会话、不停任务、不改插件/profile 设置。
+
+### Changed / Fixed
+
+- `tsconfig.json`：`include` 从 `["index.js"]` 扩到 `["index.js","scripts/**/*.mjs","test/**/*.mjs"]`（typecheck 文件数 1 → 19，0 error；`src/*.js` 拼接片段仍不独立检查）。
+- 修文档漂移：CONTRIBUTING `ppnpm`×4 / 13 片段→14 / 61 用例→82；README / ARCHITECTURE 81 用例→82；ARCHITECTURE/DETAIL/PUBLISHING 的 `npm run`→`pnpm run`；PUBLISHING 53/53→82/82；`scripts/check-syntax.mjs` 报错文案 `npm run build`→`pnpm run build`；`src/01-i18n.js` 副标题与 coverage.hint 改成与 3.2 实际覆盖一致（不再说「不含自动化/MCP/插件」）；CHANGELOG 3.2.1 的「需重启才生效」更正为「plugin_manager 关→开即可热载」。
+- 测试 82 → **87**：新增 client-static 3 条（deliverables 卡、settings.section 注册、i18n 键）+ host-v2 2 条（deliverables 读 presented + workspaceChanges.summary、服务缺失/空会话回退）。
+
+### Tests
+
+- `pnpm run check` 全绿；CI 见推送 run。
+
+
 ## [3.2.1] — 2026-12-22
 
 修复：会话面板「全景」窄条里的「在全景中查看」在桌面版点击无效果。
@@ -25,9 +53,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - 81 → **82**：新增 `slim deep link uses an in-memory view request, not desktop read-only localStorage`（静态断言内存通道、事件监听、无 inject 面、`openPanoramaSession` 不再写 localStorage）。
 - 离线预览复核：点击窄条按钮 → 主区切到该会话的 L2（`轮次 / 步骤` 出现）。
 
-### Known — 需重启才生效
+### 生效方式（2026-12-22 19:00 实测更正）
 
-- 桌面版客户端 bundle 由宿主在启动时组合；修改 `client.js` 后需**整 App 重启 DSH** 才会加载 3.2.1 的客户端代码（`F5` / `Ctrl+R` 不重新读取文件系统 bundle）。
+- 此前`Known — 需重启才生效`的说法不准确：桌面版 client bundle 由 `dsh-client-hmr` 发布；用 `plugin_manager set_plugin` 把 `include:dsh-panorama:overview` 关→开（触发重新发布）后，页面即可加载新的 `client.js`，**无需整 App 重启**（18:43 实测：窄条「在全景中查看」→ L2 成功）。F5 单独不重读文件系统 bundle。
 
 ## [3.2.0] — 2026-12-22
 

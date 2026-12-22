@@ -1,6 +1,6 @@
 {
   "name": "dsh-panorama",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "description": "全景（Panorama）：DSH 的只读跨会话值班台 — 此刻谁在跑、谁在等你、卡在哪一步。含此刻条、现在需要你、单列会话列表、活动脉搏、今天与 L2 会话工作区、系统与扩展页与会话面板窄条；只读、不写会话。",
   "license": "MIT",
   "author": {

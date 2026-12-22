@@ -11,10 +11,10 @@
 
 ```sh
 pnpm install --frozen-lockfile   # 开发依赖：eslint / prettier / typescript / @types/node（运行时不需要）
-ppnpm run build        # src/*.js（13 片段）→ client.js
-ppnpm run check        # build:check → format:check → typecheck → lint → test → verify:pack（等价于 CI）
-pnpm run typecheck    # tsc -p tsconfig.json（Host index.js，0 error）
-pnpm test             # node --test test/ → 61 用例
+pnpm run build        # src/*.js（14 片段）→ client.js
+pnpm run check        # build:check → format:check → typecheck → lint → test → verify:pack（等价于 CI）
+pnpm run typecheck    # tsc -p tsconfig.json（Host index.js + scripts/*.mjs，0 error）
+pnpm test             # node --test test/ → 87 用例
 ```
 
 ## 约定
@@ -24,7 +24,7 @@ pnpm test             # node --test test/ → 61 用例
 - UI 文案走 `src/01-i18n.js` 的 zh/en 双字典；`meta.title` / `meta.description` 走 `locale/*.json`。
 - 版本：语义化版本 + `CHANGELOG.md`（Unreleased / 版本段）。
 - 只读：不新增写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`。
-- 提交前跑一遍 `ppnpm run check`（等价于 CI）。
+- 提交前跑一遍 `pnpm run check`（等价于 CI）。
 
 ## 提交与 PR
 
@@ -35,7 +35,7 @@ pnpm test             # node --test test/ → 61 用例
 ## 发布（维护者）
 
 1. 改 `package.json` 的 `version` + `CHANGELOG.md` 加段。
-2. `ppnpm run check`。
+2. `pnpm run check`。
 3. `pnpm run build && pnpm run pack:dist && pnpm run manifest` → 记 sha256。
 4. `git commit -am "release: vX.Y.Z" && git tag vX.Y.Z && git push --follow-tags`。
 5. npm 发布（待公开包名就绪）：`npm publish --access public`。详见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。

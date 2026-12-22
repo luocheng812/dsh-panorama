@@ -2,7 +2,7 @@
 
 左侧栏的「全景」入口打开一个只读的实时值班台，回答三个问题：**此刻谁在跑、谁在等你、卡在哪一步？** 以及 **每个会话是怎么一步步走到现在的？** 它只覆盖当前 DSH 进程的 live 会话，不是整个 DSH 状态。
 
-> v3.2.1 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
+> v3.3.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
 
 ## 视图
 
@@ -35,6 +35,8 @@
 - 活动脉搏是 `role=img` 的可聚焦图表（Tab 可到达）：聚焦即显示最近一分钟明细，←/→ 逐分钟、Home/End 跳首尾、Esc 清除；`prefers-reduced-motion` 下关闭动效。
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 
+- **v3.3.0 新增**：L2 右栏「产出」检查器（已交付文件 `deliverables/presented` + 本轮改动 `workspace/changes` 摘要；无数据不渲染）；DSH 官方 Settings 壳里的「全景」设置页（`settings.section` + `settings.section.icon`）：自动刷新间隔（与页头共享 localStorage 偏好）+ 指标口径 + 覆盖范围 + 只读说明。
+
 ## 数据范围与限制
 
 - 只覆盖当前 DSH 进程内存中已加载的会话（含子智能体）；未加载的历史会话不出现；空闲会话折叠。不是整个 DSH 的状态：不含自动化任务（schedule）、MCP 连接、插件健康（plugin inventory）、系统资源与成本。
@@ -53,5 +55,5 @@
 
 - 实现：`index.js`（Host）+ `src/*.js` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 数据契约（v2 字段，向后兼容）在快照字段与 `04c-data.js` 中体现。
 - 颜色全用 DSH 主题 alias token（`--dsw-alias-*`）并带 fallback，亮 / 暗主题自动适配。
-- 构建与测试：`npm run build`（`scripts/build-client.mjs` 由 `src/*.js` 拼出 `client.js`）；`npm run check`；`npm test`（`test/` 内 `node:test` 用例随包发布）；`npm run verify`（元数据 / 导出 / locale / icon / 文档检查）；`npm run pack:dist` 产出 `dist/*.tgz`。
+- 构建与测试：`pnpm run build`（`scripts/build-client.mjs` 由 `src/*.js` 拼出 `client.js`）；`pnpm run check`；`pnpm test`（`test/` 内 `node:test` 用例随包发布）；`pnpm run verify`（元数据 / 导出 / locale / icon / 文档检查）；`pnpm run pack:dist` 产出 `dist/*.tgz`。
 - 发布用回归测试在 `test/`（`node --test test/`）。

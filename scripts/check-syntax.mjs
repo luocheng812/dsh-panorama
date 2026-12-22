@@ -35,7 +35,7 @@ const rebuilt = parts.map((f) => fs.readFileSync(path.join(srcDir, f), 'utf8').r
 const current = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
 if (rebuilt !== current) {
   failed++
-  console.error('FAIL client.js differs from src/*.js — run `npm run build`')
+  console.error('FAIL client.js differs from src/*.js — run `pnpm run build`')
 } else console.log('ok   client.js matches', parts.length, 'src parts')
 
 if (failed) {

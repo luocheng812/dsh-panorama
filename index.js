@@ -78,6 +78,56 @@ function worktreeList(value) {
   return out
 }
 
+/**
+ * Sanitize the read-only "deliverables" facts collected from the last READ_WINDOW
+ * events: files announced by `deliverables/presented` and per-turn workspace
+ * changes (`workspace/changes` events plus the host's workspaceChanges.summary()).
+ */
+function deliverablesView(raw) {
+  const out = { available: true, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
+  if (!raw || typeof raw !== 'object') return out
+  const files = []
+  const seen = new Set()
+  for (const item of arr(raw.files)) {
+    const r = rec(item)
+    const p = str(r?.path, 320)
+    if (!p) continue
+    const key = p.replace(/\\/g, '/').toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    files.push({ path: p, description: str(r?.description, 160) })
+  }
+  out.files = files.slice(0, 20)
+  out.totalFiles = files.length
+  const changes = []
+  for (const item of arr(raw.changes)) {
+    const r = rec(item)
+    if (!r) continue
+    changes.push({
+      seq: num(r.seq),
+      turn: num(r.turn),
+      total: num(r.total),
+      added: num(r.added),
+      deleted: num(r.deleted),
+      files: arr(r.files)
+        .slice(0, 20)
+        .map(function (f) {
+          const x = rec(f)
+          return x ? { path: str(x.path, 320), added: num(x.added), deleted: num(x.deleted) } : null
+        })
+        .filter(Boolean)
+    })
+  }
+  out.changes = changes.slice(-8).reverse()
+  out.totalAdded = changes.reduce(function (n, c) {
+    return n + c.added
+  }, 0)
+  out.totalDeleted = changes.reduce(function (n, c) {
+    return n + c.deleted
+  }, 0)
+  return out
+}
+
 function str(value, max = MAX_TEXT) {
   if (typeof value !== 'string') return ''
   const trimmed = value.replace(/\s+/g, ' ').trim()
@@ -1970,6 +2020,50 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
         }
       }
     } catch {}
+    // v3.3: read-only deliverables from the same event window.
+    let deliverables = { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
+    try {
+      const presented = []
+      const changeEvents = []
+      for (const ev of events) {
+        if (!ev || isReplacementEvent(ev)) continue
+        if (ev.type === 'deliverables/presented') {
+          const d = rec(ev.data)
+          for (const f of arr(d?.files)) presented.push(f)
+        } else if (ev.type === 'workspace/changes') {
+          changeEvents.push(ev)
+        }
+      }
+      const wc = ctx.get('workspaceChanges')
+      const changes = []
+      for (const ev of changeEvents.slice(-8)) {
+        const seq = num(ev.seq)
+        let summary = null
+        try {
+          summary = wc && typeof wc.summary === 'function' ? wc.summary(sid, seq) : null
+        } catch {
+          summary = null
+        }
+        const sm = rec(summary)
+        changes.push({
+          seq,
+          turn: num(rec(ev.data)?.turn),
+          total: num(sm?.total),
+          added: num(sm?.added),
+          deleted: num(sm?.deleted),
+          files: arr(sm?.files)
+            .map(function (f) {
+              const x = rec(f)
+              if (!x) return null
+              return { path: str(x.path || x.display || x.file, 320), added: num(x.added), deleted: num(x.deleted) }
+            })
+            .filter(Boolean)
+        })
+      }
+      deliverables = deliverablesView({ files: presented, changes })
+    } catch {
+      deliverables = { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
+    }
     const boundaries = {
       compactions,
       failedSteps: num(processData.processSummary.toolErrors),
@@ -2015,6 +2109,7 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
       todos: todos,
       goal: goal,
       boundaries: boundaries,
+      deliverables: deliverables,
       jobs: ownedJobs.map((j) => ({
         id: str(j.id, 120),
         kind: str(j.kind, 40),

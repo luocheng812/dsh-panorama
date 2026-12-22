@@ -21,6 +21,6 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": ["index.js"],
+  "include": ["index.js", "scripts/**/*.mjs", "test/**/*.mjs"],
   "exclude": ["node_modules", "client.js", "src"]
 }

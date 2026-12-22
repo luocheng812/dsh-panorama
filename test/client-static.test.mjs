@@ -401,3 +401,48 @@ test('v3.2.0 knows about the new host domains in the derive fallback', () => {
   assert.match(data, /goalItems/)
   assert.match(read('01-i18n.js'), /'system\.slots\.note'/)
 })
+
+// ── v3.3: deliverables + settings.section ───────────────────────────────
+test('L2 deliverables card exists and is wired to the session.deliverables field', () => {
+  assert.match(processJs, /function InspectorDeliverablesCard\(props\)/)
+  assert.match(processJs, /var d = props\.session && props\.session\.deliverables/)
+  assert.match(processJs, /h\(InspectorDeliverablesCard, \{ session: session, t: t \}\)/)
+  // no fabricated empties: the card hides when both lists are empty
+  assert.match(processJs, /if \(!files\.length && !changes\.length\) return null/)
+  // read-only: no fetch/state writes inside the card
+  const card = processJs.slice(processJs.indexOf('function InspectorDeliverablesCard'), processJs.indexOf('function InspectorStatsCard'))
+  assert.doesNotMatch(card, /fetch\(|localStorage/)
+})
+
+test('settings.section + settings.section.icon are registered read-only', () => {
+  assert.match(page, /ctx\.slots\.inject\('settings\.section', function \(\) \{/)
+  assert.match(page, /ctx\.slots\.inject\('settings\.section\.icon', function \(\) \{/)
+  assert.match(page, /name: 'settings\.section',\n\s+id: PANEL_ID,\n\s+order: 60/)
+  assert.match(page, /name: 'settings\.section\.icon',\n\s+id: PANEL_ID/)
+  const sys = read('09b-system.js')
+  assert.match(sys, /function PanoramaSettingsSection\(props\)/)
+  assert.match(sys, /readSavedRefresh\(\)/)
+  assert.match(sys, /saveRefresh\(value\)/)
+  assert.match(sys, /'settings\.title'/)
+  assert.match(sys, /'settings\.metricsTitle'/)
+  // settings component never writes sessions or calls mutating fetch
+  const comp = sys.slice(sys.indexOf('function PanoramaSettingsSection'), sys.indexOf('function PanoramaSettingsSection') + 3000)
+  assert.doesNotMatch(comp, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
+})
+
+test('deliverables and settings i18n keys exist on both locales', () => {
+  for (const key of [
+    'deliverables.title',
+    'deliverables.presented',
+    'deliverables.changes',
+    'deliverables.none',
+    'settings.nav',
+    'settings.title',
+    'settings.refresh',
+    'settings.metricsTitle',
+    'settings.readonlyNote'
+  ]) {
+    const occurrences = (i18n.match(new RegExp("'" + key.replace(/\./g, '\\.') + "'", 'g')) || []).length
+    assert.equal(occurrences, 2, key + ' appears once per locale')
+  }
+})

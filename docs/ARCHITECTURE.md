@@ -4,7 +4,7 @@
 
 ## 1. 一句话
 
-**一个 DSH 原生「单包双端」插件**：`index.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-panorama/snapshot` 路由；`client.js`（浏览器）由 14 个 `src/*.js` 片段确定性拼接而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist` 与 `main` 两个 slot。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
+**一个 DSH 原生「单包双端」插件**：`index.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-panorama/snapshot` 路由；`client.js`（浏览器）由 14 个 `src/*.js` 片段确定性拼接而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist`、`main`、`conversation.session.panel.section`、`settings.section` + `settings.section.icon` 四个 slot 类型。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
 
 ## 2. 分层
 
@@ -47,12 +47,12 @@ client.js  fetch → normalize (04*-data.js) → render L1 全景 ⇄ L2 会话�
 ```
 index.js                 Host 半部分
 client.js                生成物（build-client 输出）
-src/00-header.js … 10-page.js  14 个 Client 片段（顺序即执行顺序；09b-system.js 为 Phase 3 系统页/窄条）
+src/00-header.js … 10-page.js  14 个 Client 片段（顺序即执行顺序；09b-system.js 为系统页 / 窄条 / 设置页）
 cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行
 locale/zh.json, en.json  meta.title / meta.description
 icon.svg                 36×36 应用图标（屏中脉 v4）
 docs/                    ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens
-test/                    81 个 node:test 用例（host-*.test.mjs + client-static.test.mjs）
+test/                    87 个 node:test 用例（host-*.test.mjs + client-static.test.mjs）
 scripts/                 build-client · check-syntax · verify-package · release-manifest
 .github/workflows/ci.yml Node 20/22 × ubuntu/windows
 ```
@@ -61,13 +61,13 @@ scripts/                 build-client · check-syntax · verify-package · relea
 
 - **只读**是产品底线：所有读路径都不得触发“停止 / 审批 / 继续”等写动作；页面上的筛选与展开只改本地组件状态。
 - **snapshot 派生在 Host 做**：Client 只拿归一后的结构，避免把 DSH 事件格式泄漏到 UI；完整事件留在 Host 侧。
-- **无打包器**：Client 是纯 `React.createElement` + 常量字符串拼接，构建可复现、可读、可审计（`npm run check` 校验 `client.js == src`）。
+- **无打包器**：Client 是纯 `React.createElement` + 常量字符串拼接，构建可复现、可读、可审计（`pnpm run check` 校验 `client.js == src`）。
 - **可访问性**：L1 页尾折叠是原生 `<details>`（键盘可达）；脉搏可聚焦后逐分钟键盘查看；字号下限 12px；reduced-motion 生效。全局「过程」tab 已删除，L2 通过「查看过程」下钻 + 「← 全景」返回。
 - **诚实边界**：缺 service 明确 `available:false` 而非 0；过程时间线明确标注截断。
 
 ## 7. 测试与规范
 
-- `pnpm test`：81 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、客户端静态断言）。
-- `npm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
-- `npm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
-- CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）跑 `check + lint + format:check + test + verify + npm pack --dry-run`。
+- `pnpm test`：87 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、客户端静态断言）。
+- `pnpm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
+- `pnpm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
+- CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）跑 `pnpm run check + pnpm pack --dry-run`（check 内含 build:check → format:check → typecheck → lint → test → verify:pack）。

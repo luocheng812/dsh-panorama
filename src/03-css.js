@@ -830,4 +830,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-slim-v { color: var(--pano-text); font-variant-numeric: tabular-nums; }
 .dshpano-slim-open { align-self: flex-start; }
 @media (max-width: 760px) { .dshpano-sysgrid { grid-template-columns: minmax(0, 1fr); } }
+.dshpano-settings { max-width: 760px; padding: 4px 2px 24px; }
+.dshpano-settings-title { font-size: 18px; font-weight: 600; margin: 0 0 4px; color: var(--pano-text); }
+.dshpano-settings-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--pano-text); }
+.dshpano-settings .dshpano-select { border: 1px solid var(--pano-line); border-radius: 8px; height: 30px; padding: 0 8px; background: var(--pano-surface); max-width: none; }
 `

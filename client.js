@@ -41,7 +41,7 @@
     'toolbar.modelTitle': '所有会话当前使用 {model}',
     'page.eyebrow': 'DSH · PANORAMA',
     'page.title': '全景',
-    'page.subtitle': '此刻谁在跑、谁在等你、卡在哪一步。只覆盖当前进程的 live 会话；不含自动化任务、MCP、插件健康与系统资源。',
+    'page.subtitle': '此刻谁在跑、谁在等你、卡在哪一步。只覆盖当前进程的 live 会话；自动化任务、MCP、插件、技能、模型见「系统与扩展」页；不含系统资源与成本。',
     'header.autoRefresh': '自动刷新',
     'header.off': '关闭',
     'header.seconds': '{n} 秒',
@@ -100,7 +100,7 @@
     'coverage.automation': '自动化任务',
     'coverage.plugins': '插件健康',
     'coverage.mcp': 'MCP 连接',
-    'coverage.hint': '这三域只在快照中（重启 DSH 后由 Host 返回）；缺 service 时 available:false，不等于 0。',
+    'coverage.hint': '这三域是快照里的只读域；缺 service 时 available:false（不等于 0）。',
     'activity.title': '活动脉搏',
     'activity.subtitle': '最近 30 分钟 · 每分钟',
     'activity.legend.model': '模型步',
@@ -469,6 +469,22 @@
     'boundaries.worktrees': '工作树',
     'boundaries.worktreesNone': '无工作树',
     'boundaries.worktreesUnavailable': '未提供 worktree 投影',
+    'deliverables.title': '产出',
+    'deliverables.presented': '已交付文件',
+    'deliverables.changes': '本轮改动',
+    'deliverables.none': '本窗口内无交付/改动记录',
+    'deliverables.filesCount': '{n} 个文件',
+    'deliverables.changeValue': '第 {turn} 轮 · {n} 个文件 · +{a} / −{d}',
+    'settings.nav': '全景',
+    'settings.title': '全景 · 显示与刷新',
+    'settings.sub': '这些都是本机浏览器里的显示偏好，不会写入会话，也不会上传。',
+    'settings.refresh': '自动刷新间隔',
+    'settings.refreshHint': '全景与 L2 会话工作区每多少秒自动拉一次快照（也可在页头选择）。',
+    'settings.metricsTitle': '指标口径',
+    'settings.metricsBody': 'Token 来自会话日志的 usage 之和，不是账单金额；耗时是步骤内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟耗时是墙钟并集，不把跨会话重叠的毫秒相加。',
+    'settings.scopeTitle': '覆盖范围',
+    'settings.scopeBody': '只覆盖当前 DSH 进程里已加载的 live 会话（含子智能体）；历史 / 归档会话不出现。系统资源、成本金额与 provider 健康不看。',
+    'settings.readonlyNote': '本页只读：不写会话、不停任务、不改任何插件或 profile 设置。','settings.refreshSaved': '已保存刷新间隔：{label}', 'settings.off': '关闭', 'settings.sec': '{n} 秒',
     'subagents.title': '子代理',
     'subagents.active': '{active} 活跃 / 共 {n}',
     'slim.title': '全景',
@@ -500,7 +516,7 @@
     'toolbar.modelTitle': 'All sessions use {model}',
     'page.eyebrow': 'DSH · PANORAMA',
     'page.title': 'Panorama',
-    'page.subtitle': 'Who is running, who is waiting, where it is stuck — live sessions in this process only (no automations, MCP, plugin health or system resources).',
+    'page.subtitle': 'Who is running, who is waiting, where it is stuck — live sessions in this process only. Automations, MCP, plugins, skills and models live on the System & extensions page; no system resources or cost.',
     'header.autoRefresh': 'Auto refresh',
     'header.off': 'Off',
     'header.seconds': '{n}s',
@@ -559,7 +575,7 @@
     'coverage.automation': 'Automations',
     'coverage.plugins': 'Plugin health',
     'coverage.mcp': 'MCP connections',
-    'coverage.hint': 'These domains are snapshot-only (the Host returns them after a DSH restart); a missing service is available:false, not zero.',
+    'coverage.hint': 'These three domains are read-only snapshot domains; a missing service is available:false (not zero).',
     'activity.title': 'Activity pulse',
     'activity.subtitle': 'Last 30 minutes · per minute',
     'activity.legend.model': 'Model steps',
@@ -928,6 +944,22 @@
     'boundaries.worktrees': 'Worktrees',
     'boundaries.worktreesNone': 'No worktrees',
     'boundaries.worktreesUnavailable': 'No worktree projection',
+    'deliverables.title': 'Deliverables',
+    'deliverables.presented': 'Presented files',
+    'deliverables.changes': 'Workspace changes',
+    'deliverables.none': 'No deliverables or changes in this window',
+    'deliverables.filesCount': '{n} files',
+    'deliverables.changeValue': 'turn {turn} · {n} files · +{a} / −{d}',
+    'settings.nav': 'Panorama',
+    'settings.title': 'Panorama · display & refresh',
+    'settings.sub': 'These are display preferences in this browser; nothing is written to sessions or uploaded.',
+    'settings.refresh': 'Auto-refresh interval',
+    'settings.refreshHint': 'How often the overview and the L2 workspace fetch a new snapshot (also selectable in the header).',
+    'settings.metricsTitle': 'Metric definitions',
+    'settings.metricsBody': 'Tokens are the sum of session-log usage, not billing. Durations are mutually exclusive model / tool / waiting / other sums; the global 30-minute duration is a wall-clock union, never double-counting overlapping sessions.',
+    'settings.scopeTitle': 'Coverage',
+    'settings.scopeBody': 'Live sessions loaded in this DSH process only (including subagents); history / archived sessions are absent. No system resources, cost or provider health.',
+    'settings.readonlyNote': 'Read-only: never writes sessions, stops jobs, or changes any plugin or profile setting.', 'settings.refreshSaved': 'Saved refresh interval: {label}', 'settings.off': 'Off', 'settings.sec': '{n}s',
     'subagents.title': 'Subagents',
     'subagents.active': '{active} active / {n} total',
     'slim.title': 'Panorama',
@@ -2061,6 +2093,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-slim-v { color: var(--pano-text); font-variant-numeric: tabular-nums; }
 .dshpano-slim-open { align-self: flex-start; }
 @media (max-width: 760px) { .dshpano-sysgrid { grid-template-columns: minmax(0, 1fr); } }
+.dshpano-settings { max-width: 760px; padding: 4px 2px 24px; }
+.dshpano-settings-title { font-size: 18px; font-weight: 600; margin: 0 0 4px; color: var(--pano-text); }
+.dshpano-settings-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--pano-text); }
+.dshpano-settings .dshpano-select { border: 1px solid var(--pano-line); border-radius: 8px; height: 30px; padding: 0 8px; background: var(--pano-surface); max-width: none; }
 `
 
 
@@ -4077,6 +4113,37 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h('div', { className: 'dshpano-card-sub', style: { marginTop: '6px' } }, tr(t, 'boundaries.worktrees') + ': ' + (worktrees.length ? worktrees.map(function (w) { return w.branch || w.path }).join(', ') : tr(t, 'boundaries.worktreesNone'))))
   }
 
+  function InspectorDeliverablesCard(props) {
+    var d = props.session && props.session.deliverables
+    if (!d || typeof d !== 'object') return null
+    var t = props.t
+    var files = arrOf(d.files)
+    var changes = arrOf(d.changes)
+    if (!files.length && !changes.length) return null
+    var fileEls = files.slice(0, 8).map(function (f, i) {
+      return h('li', { key: 'df' + i, className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main', title: f.path }, f.path ? f.path.split(/[\\/]/).pop() : ''),
+        f.description ? h('span', { className: 'dshpano-card-sub' }, f.description) : null)
+    })
+    var changeEls = changes.slice(0, 6).map(function (c, i) {
+      return h('li', { key: 'dc' + i, className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'deliverables.changeValue', { turn: c.turn, n: c.total, a: c.added, d: c.deleted })),
+        arrOf(c.files).length ? h('span', { className: 'dshpano-card-sub' }, c.files.slice(0, 4).map(function (f) { return f.path ? f.path.split(/[\\/]/).pop() : '' }).join(', ')) : null)
+    })
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'deliverables.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'deliverables.title')),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, 'deliverables.filesCount', { n: num(d.totalFiles) })))),
+      files.length ? h('div', null,
+        h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'deliverables.presented')),
+        h('ul', { className: 'dshpano-syslist' }, fileEls)) : null,
+      changes.length ? h('div', null,
+        h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'deliverables.changes')),
+        h('ul', { className: 'dshpano-syslist' }, changeEls)) : null)
+  }
+
   function InspectorStatsCard(props) {
     var sm = props.summary
     var t = props.t
@@ -4343,6 +4410,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         h(InspectorGoalCard, { session: session, t: t }),
         h(InspectorSubagentsCard, { kids: kids, t: t, now: now, onSelect: onSelect }),
         ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null,
+        h(InspectorDeliverablesCard, { session: session, t: t }),
         h(InspectorBoundariesCard, { session: session, t: t })))
   }
 
@@ -4525,6 +4593,38 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         } },
         tr(t, 'slim.open')),
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'slim.note')))
+  }
+
+  // ── Phase 3.5 · Settings section (settings.section) ──────────────────────
+  // Read/write only the same browser-local display preferences the header
+  // already uses (localStorage dsh-panorama.refreshMs); read-only definitions
+  // below; no session, plugin, or profile writes.
+  function PanoramaSettingsSection(props) {
+    var t = props.t || function (key) { return key }
+    var stateTuple = React.useState(function () { return readSavedRefresh() })
+    var refreshMs = stateTuple[0]
+    var setRefreshMs = stateTuple[1]
+    var onChange = function (event) {
+      var value = Number(event.target.value) || 0
+      saveRefresh(value)
+      setRefreshMs(value)
+    }
+    var labelOf = function (ms) { return ms === 0 ? tr(t, 'settings.off') : tr(t, 'settings.sec', { n: Math.round(ms / 1000) }) }
+    return h('section', { className: 'dshpano-settings', 'aria-label': tr(t, 'settings.title') },
+      h('h1', { className: 'dshpano-settings-title' }, tr(t, 'settings.title')),
+      h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.sub')),
+      h('div', { className: 'dshpano-card', style: { marginTop: '12px' } },
+        h('label', { className: 'dshpano-settings-label', htmlFor: 'dshpano-settings-refresh' }, tr(t, 'settings.refresh')),
+        h('select', { id: 'dshpano-settings-refresh', className: 'dshpano-select', value: String(refreshMs), onChange: onChange },
+          REFRESH_OPTIONS.map(function (ms) { return h('option', { key: ms, value: String(ms) }, labelOf(ms)) })),
+        h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.refreshHint')),
+        h('p', { className: 'dshpano-card-sub', role: 'status' }, tr(t, 'settings.refreshSaved', { label: labelOf(refreshMs) }))),
+      h('div', { className: 'dshpano-card', style: { marginTop: '12px' } },
+        h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'settings.metricsTitle')),
+        h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.metricsBody')),
+        h('h2', { className: 'dshpano-card-mini-title', style: { marginTop: '10px' } }, tr(t, 'settings.scopeTitle')),
+        h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.scopeBody'))),
+      h('p', { className: 'dshpano-card-sub', style: { marginTop: '10px' } }, tr(t, 'settings.readonlyNote')))
   }
 
 
@@ -5136,6 +5236,27 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
             label: function () { return tr(t, 'slim.title') },
             locale: NS,
           }, SessionSlimPanel)
+        }))
+        // Phase 3.5: a read-only settings page in DSH's official Settings shell
+        // (settings.section + settings.section.icon). It only edits the same
+        // localStorage display preference the header already owns.
+        disposers.push(ctx.slots.inject('settings.section', function () {
+          return ctx.slots.register({
+            name: 'settings.section',
+            id: PANEL_ID,
+            order: 60,
+            label: function () { return tr(t, 'settings.nav') },
+            locale: NS,
+          }, PanoramaSettingsSection)
+        }))
+        disposers.push(ctx.slots.inject('settings.section.icon', function () {
+          return ctx.slots.register({
+            name: 'settings.section.icon',
+            id: PANEL_ID,
+            order: 60,
+            label: function () { return tr(t, 'settings.nav') },
+            locale: NS,
+          }, EntryIcon)
         }))
         ctx.effect(function () {
           return function () {

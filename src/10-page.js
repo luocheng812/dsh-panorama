@@ -608,6 +608,27 @@
             locale: NS,
           }, SessionSlimPanel)
         }))
+        // Phase 3.5: a read-only settings page in DSH's official Settings shell
+        // (settings.section + settings.section.icon). It only edits the same
+        // localStorage display preference the header already owns.
+        disposers.push(ctx.slots.inject('settings.section', function () {
+          return ctx.slots.register({
+            name: 'settings.section',
+            id: PANEL_ID,
+            order: 60,
+            label: function () { return tr(t, 'settings.nav') },
+            locale: NS,
+          }, PanoramaSettingsSection)
+        }))
+        disposers.push(ctx.slots.inject('settings.section.icon', function () {
+          return ctx.slots.register({
+            name: 'settings.section.icon',
+            id: PANEL_ID,
+            order: 60,
+            label: function () { return tr(t, 'settings.nav') },
+            locale: NS,
+          }, EntryIcon)
+        }))
         ctx.effect(function () {
           return function () {
             for (var i = 0; i < disposers.length; i++) {

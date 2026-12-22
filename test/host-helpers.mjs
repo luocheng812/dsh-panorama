@@ -3,6 +3,9 @@
 
 export const NOW = 1_800_000_000_000
 
+/**
+ * @param {{ id?: string, events?: any[], seq?: number, header?: Record<string, any>, readImpl?: (from: number, to?: number) => any[] }} [options]
+ */
 export function makeSession({ id = 'sess-test', events = [], seq, header = {}, readImpl } = {}) {
   const calls = []
   const maxSeq = events.reduce((m, e) => (typeof e.seq === 'number' && e.seq > m ? e.seq : m), -1)
@@ -92,6 +95,14 @@ export const toolCall = (seq, time, turn, step, callId, name = 'read', args = '{
   time,
   data: { turn, step, callId, name, arguments: args }
 })
+/**
+ * @param {number} seq
+ * @param {number} time
+ * @param {number} turn
+ * @param {number} step
+ * @param {string} callId
+ * @param {{ isError?: boolean, text?: string, surfaceOp?: any, sourceEventSeqs?: number[] }} [options]
+ */
 export function toolResult(seq, time, turn, step, callId, { isError = false, text = 'ok', surfaceOp, sourceEventSeqs } = {}) {
   const event = {
     type: 'tool/result',

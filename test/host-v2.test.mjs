@@ -126,18 +126,20 @@ test('skills and models domains read optional services and stay isolated on erro
   const sm = makeSession({ id: 'Y', events: [], seq: 0 })
   const { ctx } = makeCtx([sm])
   const base = ctx.get.bind(ctx)
-  ctx.get = (name) => {
-    if (name === 'skills')
-      return {
-        list: async () => [
-          { name: 'a', description: 'd', provider: 'p1', source: { kind: 'fs' } },
-          { name: 'b', description: '', provider: 'p1' },
-          { name: 'c', provider: 'p2' }
-        ]
-      }
-    if (name === 'llm') return { listProviders: () => [{ id: 'p1', name: 'P1' }], listModels: async () => [{ provider: 'p1', id: 'm1', name: 'M1' }] }
-    return base(name)
-  }
+  ctx.get = /** @type {any} */ (
+    (name) => {
+      if (name === 'skills')
+        return {
+          list: async () => [
+            { name: 'a', description: 'd', provider: 'p1', source: { kind: 'fs' } },
+            { name: 'b', description: '', provider: 'p1' },
+            { name: 'c', provider: 'p2' }
+          ]
+        }
+      if (name === 'llm') return { listProviders: () => [{ id: 'p1', name: 'P1' }], listModels: async () => [{ provider: 'p1', id: 'm1', name: 'M1' }] }
+      return base(name)
+    }
+  )
   const snap = await collectOverview(ctx, NOW)
   assert.equal(snap.skills.available, true)
   assert.equal(snap.skills.total, 3)
@@ -188,4 +190,72 @@ test('collectOverview accepts injected core services without ctx.get for them', 
   const snap = await collectOverview(ctx, NOW, services)
   assert.equal(snap.sessions.length, 1)
   assert.equal(coreCalls, 0, 'injected core services must not be re-read from ctx.get')
+})
+
+// ── v3.3: deliverables (deliverables/presented + workspace/changes) ──────
+test('deliverables: presented files and workspace/changes summaries are read-only facts', async () => {
+  const events = [
+    {
+      type: 'deliverables/presented',
+      seq: 1,
+      time: NOW - 5000,
+      data: { turn: 1, files: [{ path: 'C:\\work\\a.md', description: 'report' }, { path: 'C:\\work\\a.md', description: 'dup' }, { path: 'C:\\work\\b.svg' }] }
+    },
+    { type: 'workspace/changes', seq: 2, time: NOW - 4000, data: { turn: 1 } }
+  ]
+  const sm = makeSession({ id: 'DEL', events, seq: 3 })
+  const { ctx } = makeCtx([sm])
+  const orig = ctx.get.bind(ctx)
+  ctx.get = /** @type {any} */ (
+    (name) => {
+      if (name === 'workspaceChanges')
+        return {
+          summary: (sid, seq) =>
+            sid === 'DEL' && seq === 2
+              ? {
+                  turn: 1,
+                  total: 2,
+                  added: 12,
+                  deleted: 3,
+                  files: [
+                    { path: 'src/a.js', added: 10, deleted: 1 },
+                    { path: 'src/b.js', added: 2, deleted: 2 }
+                  ]
+                }
+              : undefined
+        }
+      return orig(name)
+    }
+  )
+  const snap = await collectOverview(ctx, NOW)
+  const d = snap.sessions.find((x) => x.id === 'DEL').deliverables
+  assert.equal(d.available, true)
+  assert.equal(d.totalFiles, 2, 'presented paths are deduplicated')
+  assert.deepEqual(d.files[0], { path: 'C:\\work\\a.md', description: 'report' })
+  assert.equal(d.changes.length, 1)
+  assert.equal(d.changes[0].seq, 2)
+  assert.equal(d.changes[0].total, 2)
+  assert.equal(d.changes[0].added, 12)
+  assert.equal(d.changes[0].files[0].path, 'src/a.js')
+  assert.equal(d.totalAdded, 12)
+  assert.equal(d.totalDeleted, 3)
+})
+
+test('deliverables: absent workspaceChanges service still lists presented files, and no events yields empty facts', async () => {
+  const events = [{ type: 'deliverables/presented', seq: 5, time: NOW - 1000, data: { files: [{ path: 'D:\\out\\x.md' }] } }]
+  const sm = makeSession({ id: 'DEL2', events, seq: 6 })
+  const { ctx } = makeCtx([sm])
+  const snap = await collectOverview(ctx, NOW)
+  const d = snap.sessions.find((x) => x.id === 'DEL2').deliverables
+  assert.equal(d.available, true)
+  assert.equal(d.totalFiles, 1)
+  assert.equal(d.changes.length, 0)
+
+  const sm3 = makeSession({ id: 'EMPTY', events: [], seq: 0 })
+  const { ctx: ctx3 } = makeCtx([sm3])
+  const snap3 = await collectOverview(ctx3, NOW)
+  const d3 = snap3.sessions.find((x) => x.id === 'EMPTY').deliverables
+  assert.equal(d3.available, true)
+  assert.equal(d3.totalFiles, 0)
+  assert.equal(d3.changes.length, 0)
 })
