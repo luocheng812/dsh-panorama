@@ -365,6 +365,30 @@ test('session panel section is a read-only summary registered in the official sl
   assert.doesNotMatch(sys, /method:\s*'(POST|PUT|DELETE|PATCH)'/)
 })
 
+test('slim deep link uses an in-memory view request, not desktop read-only localStorage', () => {
+  // In the desktop shell plugin JS localStorage.setItem is silently refused, so
+  // the deep link must travel through the module-level request plus window event.
+  assert.match(page, /function requestPanoramaSession\(sessionId\)/)
+  assert.match(page, /function takeViewRequest\(\)/)
+  assert.match(page, /viewRequest = \{ view: 'process', sessionId: sessionId \}/)
+  assert.match(page, /dispatchEvent\(new Event\('dsh-panorama:view-request'\)\)/)
+  assert.match(page, /window\.addEventListener\('dsh-panorama:view-request', onViewRequest\)/)
+  assert.match(page, /if \(viewRequest && viewRequest\.sessionId\) return viewRequest\.sessionId/)
+  assert.match(page, /if \(viewRequest && viewRequest\.view === 'process'\) return 'process'/)
+  // The slim button calls the runtime directly; the section registration must
+  // not rely on an inject face the slot does not pass through to components.
+  const slimSrc = read('09b-system.js')
+  assert.match(slimSrc, /runtimeRef && typeof runtimeRef\.openPanoramaSession === 'function'/)
+  const section = page.slice(
+    page.indexOf('conversation.session.panel.section'),
+    page.indexOf('ctx.effect(function () {\n          return function () {\n            for (var i = 0; i < disposers.length')
+  )
+  assert.doesNotMatch(section, /inject: function/)
+  // openPanoramaSession no longer writes the pending view through localStorage.
+  const open = page.slice(page.indexOf('openPanoramaSession: function (sessionId) {'), page.indexOf('openSession: function (sessionId) {'))
+  assert.doesNotMatch(open, /localStorage/)
+})
+
 test('goals fold merges into schedules and goal roll-up derives from session projections', () => {
   assert.match(data, /goalSummary/)
   assert.match(data, /goals: goalItems, goalSummary: goalSummary/)

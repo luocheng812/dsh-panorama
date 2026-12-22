@@ -170,7 +170,11 @@
     return h('div', { className: 'dshpano-slim' },
       h('div', { className: 'dshpano-slim-rows' }, rows),
       h('button', { type: 'button', className: 'dshpano-btn dshpano-slim-open',
-        onClick: function () { if (props.onOpenPanorama) props.onOpenPanorama(sessionId); if (props.dismissOverlay) props.dismissOverlay() } },
+        onClick: function () {
+          if (runtimeRef && typeof runtimeRef.openPanoramaSession === 'function') runtimeRef.openPanoramaSession(sessionId)
+          else if (props.onOpenPanorama) props.onOpenPanorama(sessionId)
+          if (props.dismissOverlay) props.dismissOverlay()
+        } },
         tr(t, 'slim.open')),
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'slim.note')))
   }

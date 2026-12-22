@@ -180,6 +180,22 @@
   }
 
   var PENDING_VIEW_KEY = 'dsh-panorama.pendingView'
+  // In-memory deep-link request shared by the slim section and the page in the
+  // same browser realm. localStorage in the desktop shell is read-only from
+  // plugin JS (setItem is silently refused), so the view request cannot ride on
+  // it; a module variable + window event works in any host with a shared realm.
+  var viewRequest = null
+  function requestPanoramaSession(sessionId) {
+    viewRequest = { view: 'process', sessionId: sessionId }
+    try {
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('dsh-panorama:view-request'))
+    } catch (err) {}
+  }
+  function takeViewRequest() {
+    var r = viewRequest
+    viewRequest = null
+    return r
+  }
 
   function readSavedView() {
     // Phase 2: the global Process tab is gone. A session's workspace is a
@@ -193,10 +209,12 @@
         return 'process'
       }
     } catch (err) {}
+    if (viewRequest && viewRequest.view === 'process') return 'process'
     return 'overview'
   }
 
   function readSavedSession() {
+    if (viewRequest && viewRequest.sessionId) return viewRequest.sessionId
     try {
       if (window.localStorage) return readStored(SEL_KEY, 'session') || null
     } catch (err) {}
@@ -299,6 +317,21 @@
           return { data: prev.data, error: err, loading: false, refreshing: false, updatedAt: prev.updatedAt }
         })
       })
+    }, [])
+
+    React.useEffect(function () {
+      function onViewRequest() {
+        var req = takeViewRequest()
+        if (!req) return
+        if (req.sessionId) { setSelectedId(req.sessionId); saveSession(req.sessionId) }
+        setView(req.view || 'process')
+        setFocus(null)
+      }
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('dsh-panorama:view-request', onViewRequest)
+      onViewRequest()
+      return function () {
+        try { if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('dsh-panorama:view-request', onViewRequest) } catch (err) {}
+      }
     }, [])
 
     React.useEffect(function () {
@@ -493,12 +526,7 @@
       defaultRefreshMs: readSavedRefresh(),
       saveRefreshMs: function (value) { saveRefresh(value) },
       openPanoramaSession: function (sessionId) {
-        try {
-          if (window.localStorage) {
-            window.localStorage.setItem(SEL_KEY, sessionId)
-            window.localStorage.setItem(PENDING_VIEW_KEY, 'process')
-          }
-        } catch (err) {}
+        requestPanoramaSession(sessionId)
         try { ctx.layout.selectPanel(PANEL_ID) } catch (err) {}
       },
       openSession: function (sessionId) {
@@ -578,9 +606,6 @@
             order: 30,
             label: function () { return tr(t, 'slim.title') },
             locale: NS,
-            inject: function () {
-              return { onOpenPanorama: function (sessionId) { runtime.openPanoramaSession(sessionId) } }
-            },
           }, SessionSlimPanel)
         }))
         ctx.effect(function () {

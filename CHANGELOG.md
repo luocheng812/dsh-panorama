@@ -9,6 +9,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - 暂无。
 
+## [3.2.1] — 2026-12-22
+
+修复：会话面板「全景」窄条里的「在全景中查看」在桌面版点击无效果。
+
+### Fixed
+
+- **桌面端深链失效**：实测桌面壳里 `localStorage.setItem` 写进去的 `dsh-panorama.pendingView` 在 LevelDB 里只有空值（写入未可靠落地）；此前靠 `pendingView` + `SEL_KEY` 两个 localStorage 键传参，`selectPanel('dsh-panorama')` 虽把主区切走，全景页读到的仍是旧视图/旧会话 —— 表现就是「点了没反应」。
+  - 改为同浏览器 realm 的**内存请求通道**：`requestPanoramaSession(sessionId)` 写模块级 `viewRequest` 并派发 `dsh-panorama:view-request` 窗口事件；`readSavedView()` / `readSavedSession()` 在页面挂载时消费；已挂载的 `OverviewPage` 通过事件监听即时切到 `view='process'` 并选中该会话。
+  - localStorage `pendingView` 读路径保留（网页载体仍可用），但不再依赖它。
+- **窄条按钮的注入面无效**：`conversation.session.panel.section` 的注册不再声明 `inject`（该 slot 的 owner props 只带 `presentation / dismissOverlay`）；按钮直接调用模块内 `runtimeRef.openPanoramaSession(sessionId)`，拿不到时回退旧 props 路径。
+
+### Tests
+
+- 81 → **82**：新增 `slim deep link uses an in-memory view request, not desktop read-only localStorage`（静态断言内存通道、事件监听、无 inject 面、`openPanoramaSession` 不再写 localStorage）。
+- 离线预览复核：点击窄条按钮 → 主区切到该会话的 L2（`轮次 / 步骤` 出现）。
+
+### Known — 需重启才生效
+
+- 桌面版客户端 bundle 由宿主在启动时组合；修改 `client.js` 后需**整 App 重启 DSH** 才会加载 3.2.1 的客户端代码（`F5` / `Ctrl+R` 不重新读取文件系统 bundle）。
+
 ## [3.2.0] — 2026-12-22
 
 Phase 3 · 新视野 + Phase 4 收口：系统与扩展二级页、L2 检查器的 todo / goal / 边界、原生会话面板「全景」窄条、schema v2 数据层。
