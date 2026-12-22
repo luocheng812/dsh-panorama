@@ -34,35 +34,7 @@
         h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-primary', onClick: props.onRetry }, tr(t, 'error.retry'))))
   }
 
-  // ── Overview body ───────────────────────────────────────────────────────
-
-  /** One footer disclosure. Native <details> gives keyboard + a11y for free. */
-  function Fold(props) {
-    return h('details', { className: 'dshpano-fold', key: props.foldKey },
-      h('summary', { className: 'dshpano-fold-summary' },
-        h('span', { className: 'dshpano-fold-label' }, props.label),
-        props.meta ? h('span', { className: 'dshpano-fold-meta' }, props.meta) : null),
-      h('div', { className: 'dshpano-fold-body' }, props.children))
-  }
-
-  /** Compact session row for the "all sessions" fold. */
-  function FoldSessionRow(props) {
-    var s = props.session
-    var t = props.t
-    var now = props.now
-    var ctx = contextOf(s)
-    var status = s.status || 'idle'
-    return h('button', {
-      type: 'button', className: 'dshpano-fold-session', 'data-status': status,
-      onClick: function () { props.onOpen(s.id) }, title: tr(t, 'session.openHint'),
-    },
-      h('span', { className: 'dshpano-status-dot is-sm', 'data-status': status, 'aria-hidden': 'true' }),
-      h('span', { className: 'dshpano-fold-session-title' }, sessionTitle(s, t)),
-      s.origin === 'subagent' ? h('span', { className: 'dshpano-chip dshpano-chip-soft' }, tr(t, 'session.subagent')) : null,
-      ctx ? h('span', { className: 'dshpano-fold-session-meta' }, tr(t, 'session.context', { pct: ctx.pct })) : null,
-      h('span', { className: 'dshpano-fold-session-meta' }, tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle'))),
-      h('span', { className: 'dshpano-fold-session-meta' }, fmtAgo(s.lastEventAt || s.createdAt, now, t)))
-  }
+  // ── v4 · Overview (此刻) body ───────────────────────────────────────────
 
   function OverviewBody(props) {
     var d = props.derived
@@ -72,64 +44,11 @@
     var byId = props.sessionById
     var filter = props.filter
     var setFilter = props.setFilter
-    var limit = props.timelineLimit
-    var setLimit = props.setTimelineLimit
-    var onSystem = props.onSystem
-
-    // Phase 2 L1: exactly six first-screen blocks — the now strip, "needs you"
-    // (only when something blocks), the flat session list, the pulse, today and
-    // "beyond the main line". Everything else moves into five footer folds.
     var needs = needsYouItems(d, t, now)
-    var allSessions = d.sessions.slice().sort(sessionSort)
-    var allJobs = d.jobs.slice().sort(function (a, b) { return num(b.startedAt) - num(a.startedAt) })
-    var auto = data && data.automation && data.automation.available ? data.automation : null
-    var autoItems = auto ? arrOf(auto.items) : []
-    var autoCount = auto ? num(auto.total) : 0
-    var foldSessions = h('div', { className: 'dshpano-fold-list' },
-      allSessions.length
-        ? allSessions.map(function (s) { return h(FoldSessionRow, { key: s.id, session: s, t: t, now: now, onOpen: props.onOpen }) })
-        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.sessions.empty')))
-    var foldJobs = allJobs.length
-      ? h(JobsCard, { jobs: allJobs, t: t, now: now, sessionById: byId, onOpen: props.onOpen })
-      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.sessions.empty'))
-    var scheduleBlock = auto
-      ? (autoItems.length
-        ? h('div', { className: 'dshpano-fold-list' }, autoItems.map(function (it) {
-          return h('div', { key: it.id, className: 'dshpano-fold-schedule' },
-            h('span', { className: 'dshpano-fold-schedule-title' }, it.title || it.id || ''),
-            h('span', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.' + (it.status === 'active' ? 'active' : it.status === 'paused' ? 'paused' : 'ended')))
-          )
-        }))
-        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')))
-      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.unavailable'))
-    var foldGoals = (d.goals || []).length
-      ? h('div', { className: 'dshpano-fold-list' }, d.goals.map(function (g) {
-        return h('div', { key: g.sessionId, className: 'dshpano-fold-goal' },
-          h('span', { className: 'dshpano-fold-session-title' }, g.objective || '—'),
-          h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + g.phase) + ' · ' + tr(t, 'goal.rounds', { n: g.roundsStarted, max: g.maxGoalRounds })),
-          g.blockedReason ? h('span', { className: 'dshpano-card-sub' }, g.blockedReason.message || g.blockedReason.code || '') : null,
-          h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { props.onProcess(g.sessionId) } }, g.title || g.sessionId))
-      }))
-      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.goals.empty'))
-    var foldSchedule = h(React.Fragment, null, scheduleBlock, foldGoals)
-    var foldSystem = h(React.Fragment, null,
-      h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.system.note')),
-      h('p', null, h('button', { type: 'button', className: 'dshpano-btn', onClick: onSystem }, tr(t, 'system.open'))),
-      h(CoverageCard, { key: 'coverage', data: data, t: t }),
-      h(FleetCard, { key: 'fleet', derived: d, t: t, now: now, onProcess: props.onProcess, sessionById: byId }))
-    var foldUsage = h(React.Fragment, null,
-      h(TokenCard, { key: 'token', derived: d, t: t }),
-      h(ContextCard, { key: 'ctx', sessions: d.sessions, t: t, onSelect: props.onProcess }))
-    var foldTimeline = h(Timeline, {
-      key: 'timeline', data: data, t: t, now: now, onOpen: props.onOpen, sessionById: byId,
-      limit: limit, showMore: true,
-      onMore: function () { setLimit(function (n) { return n + TIMELINE_STEP }) },
-    })
-
-    return h('div', { className: 'dshpano-l1' },
+    return h('div', { className: 'dshpano-l1 dshpano-v4-now' },
       h(KpiRow, { derived: d, t: t, onFilter: setFilter }),
-      h('div', { className: 'dshpano-grid' },
-        h('div', { className: 'dshpano-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+      h('div', { className: 'dshpano-v4-nowgrid' },
+        h('div', { className: 'dshpano-main dshpano-v4-nowmain' },
           h(NeedsYou, { rows: needs, t: t, onOpen: props.onOpen, onAll: function () { setFilter('waiting') } }),
           h(Feed, {
             derived: d, t: t, now: now, sessionById: byId,
@@ -137,19 +56,13 @@
             filter: filter, onFilter: setFilter,
             modelCount: props.modelCount,
           })),
-        h('div', { className: 'dshpano-side' },
+        h('div', { className: 'dshpano-side dshpano-v4-nowside' },
           h(ActivityPulse, { activity: d.activity, t: t }),
           h(TodayCard, { today: d.today, derived: d, t: t }),
-          h(OutsideCard, { derived: d, t: t, now: now, data: data }))),
-      h('section', { className: 'dshpano-folds', 'aria-label': tr(t, 'fold.hint') },
-        h(Fold, { foldKey: 'all', label: tr(t, 'fold.all', { n: allSessions.length }) }, foldSessions, foldTimeline),
-        h(Fold, { foldKey: 'jobs', label: tr(t, 'fold.jobs', { n: allJobs.length }) }, foldJobs),
-        h(Fold, { foldKey: 'schedule', label: tr(t, 'fold.schedule', { n: autoCount + (d.goals || []).length }) }, foldSchedule),
-        h(Fold, { foldKey: 'system', label: tr(t, 'fold.system') }, foldSystem),
-        h(Fold, { foldKey: 'usage', label: tr(t, 'fold.usage') }, foldUsage)))
+          h(OutsideCard, { derived: d, t: t, now: now, data: data }))))
   }
 
-  // ── Storage helpers for view state ──────────────────────────────────────
+  // ── v4 · storage helpers for view state ─────────────────────────────────
 
   var STORAGE_KEY = 'dsh-panorama.refreshMs'
   var SEL_KEY = 'dsh-panorama.session'
@@ -179,6 +92,29 @@
     } catch (err) {}
   }
 
+  // v4.0.0 preferences: all browser-local, all optional (read failures fall
+  // back to the documented default), all written inside try/catch because the
+  // desktop shell may refuse localStorage writes.
+  function readPref(key, allowed, fallback) {
+    try {
+      if (!window.localStorage) return fallback
+      var value = window.localStorage.getItem(key)
+      if (value !== null && allowed.indexOf(value) >= 0) return value
+    } catch (err) {}
+    return fallback
+  }
+  function writePref(key, value) {
+    try { if (window.localStorage) window.localStorage.setItem(key, String(value)) } catch (err) {}
+  }
+  function readSavedTheme() { return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto') }
+  function saveTheme(value) { writePref(V4_THEME_KEY, value) }
+  function readSavedDensity() { return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') }
+  function saveDensity(value) { writePref(V4_DENSITY_KEY, value) }
+  function readSavedDefaultTab() { return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') }
+  function saveDefaultTab(value) { writePref(V4_DEFAULT_TAB_KEY, value) }
+  function readSavedTab() { return readPref(V4_TAB_KEY, V4_TABS, null) }
+  function saveTab(value) { writePref(V4_TAB_KEY, value) }
+
   var PENDING_VIEW_KEY = 'dsh-panorama.pendingView'
   // In-memory deep-link request shared by the slim section and the page in the
   // same browser realm. localStorage in the desktop shell is read-only from
@@ -198,11 +134,8 @@
   }
 
   function readSavedView() {
-    // Phase 2: the global Process tab is gone. A session's workspace is a
-    // drill-down from the overview, so an old saved `process` preference
-    // must not reopen a stale selection on load.
-    // Phase 3: the session-panel slim summary may request one drill-down into
-    // a specific session's L2 workspace via localStorage (pendingView).
+    // v4.0.0: a session's workspace is the 会话 tab; the slim panel's pending
+    // request opens the 会话 tab with that session selected.
     try {
       if (window.localStorage && window.localStorage.getItem(PENDING_VIEW_KEY) === 'process') {
         window.localStorage.removeItem(PENDING_VIEW_KEY)
@@ -234,7 +167,74 @@
     return ordered[0].id
   }
 
-  // ── The page ────────────────────────────────────────────────────────────
+  /** URL hash: #now | #sessions | #system | #settings, and #sessions/<id>. */
+  function parseHash() {
+    var raw = ''
+    try { raw = String(window.location.hash || '').replace(/^#/, '') } catch (err) {}
+    if (!raw) return null
+    var parts = raw.split('/')
+    var tab = parts[0]
+    if (V4_TABS.indexOf(tab) < 0) return null
+    return { tab: tab, sessionId: parts.length > 1 ? decodeURIComponent(parts.slice(1).join('/')) : '' }
+  }
+  function hashFor(tab, sessionId) {
+    if (tab === 'sessions' && sessionId) return '#sessions/' + encodeURIComponent(sessionId)
+    return '#' + tab
+  }
+  function writeHash(tab, sessionId) {
+    var next = hashFor(tab, sessionId)
+    try {
+      if (window.history && typeof window.history.replaceState === 'function') window.history.replaceState(null, '', next)
+      else if (window.location) window.location.hash = next
+    } catch (err) {}
+  }
+
+  // ── v4 · theme switch / settings tab ────────────────────────────────────
+
+  function ThemeSwitch(props) {
+    var t = props.t
+    return h('div', { className: 'dshpano-v4-seg', role: 'group', 'aria-label': tr(t, 'v4.theme.aria') },
+      ['auto', 'light', 'dark'].map(function (id) {
+        return h('button', {
+          key: id, type: 'button', className: 'dshpano-v4-segbtn',
+          'aria-pressed': props.theme === id ? 'true' : 'false',
+          title: tr(t, 'v4.theme.' + id),
+          onClick: function () { props.onTheme(id) },
+        }, tr(t, 'v4.theme.' + id))
+      }))
+  }
+
+  function SettingsTab(props) {
+    var t = props.t
+    function row(titleKey, descKey, options, current, onPick) {
+      return h('div', { className: 'dshpano-v4-setrow' },
+        h('div', { className: 'dshpano-v4-setdesc' },
+          h('div', { className: 'dshpano-v4-setname' }, tr(t, titleKey)),
+          h('div', { className: 'dshpano-v4-sethelp' }, tr(t, descKey))),
+        h('div', { className: 'dshpano-v4-opts', role: 'group', 'aria-label': tr(t, titleKey) },
+          options.map(function (o) {
+            return h('button', {
+              key: o[0], type: 'button', className: 'dshpano-v4-opt',
+              'aria-pressed': current === o[0] ? 'true' : 'false',
+              onClick: function () { onPick(o[0]) },
+            }, tr(t, o[1]))
+          })))
+    }
+    return h('div', { className: 'dshpano-v4-settings' },
+      h('div', { className: 'dshpano-v4-sethead' },
+        h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'v4.settings.title')),
+        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'v4.settings.sub'))),
+      h('div', { className: 'dshpano-card dshpano-v4-setcard' },
+        row('v4.settings.theme', 'v4.settings.themeDesc', [['auto', 'v4.theme.auto'], ['light', 'v4.theme.light'], ['dark', 'v4.theme.dark']], props.theme, props.onTheme),
+        row('v4.settings.refresh', 'v4.settings.refreshDesc', [[10000, 'v4.settings.sec10'], [30000, 'v4.settings.sec30'], [60000, 'v4.settings.sec60']], props.refreshMs, props.onRefreshPick),
+        row('v4.settings.defaultTab', 'v4.settings.defaultTabDesc', [['now', 'v4.tab.now'], ['sessions', 'v4.tab.sessions'], ['system', 'v4.tab.system']], props.defaultTab, props.onDefaultTab),
+        row('v4.settings.density', 'v4.settings.densityDesc', [['comfortable', 'v4.settings.densityComfortable'], ['compact', 'v4.settings.densityCompact']], props.density, props.onDensity)),
+      h('div', { className: 'dshpano-v4-about' },
+        h('span', null, 'dsh-panorama 4.0.0 · ' + tr(t, 'v4.settings.foot')),
+        h('span', null, tr(t, 'v4.foot.shortcut'))))
+  }
+
+  // ── v4 · the page ───────────────────────────────────────────────────────
 
   function OverviewPage(props) {
     var t = props.t
@@ -251,18 +251,40 @@
     var viewTuple = React.useState(function () { return readSavedView() })
     var view = viewTuple[0]
     var setView = viewTuple[1]
-    var selTuple = React.useState(function () { return readSavedSession() })
+    var selTuple = React.useState(function () {
+      var h0 = parseHash()
+      return (h0 && h0.sessionId) || readSavedSession()
+    })
     var selectedId = selTuple[0]
     var setSelectedId = selTuple[1]
     var filterTuple = React.useState('all')
     var filter = filterTuple[0]
     var setFilter = filterTuple[1]
-    var limitTuple = React.useState(TIMELINE_PAGE)
-    var timelineLimit = limitTuple[0]
-    var setTimelineLimit = limitTuple[1]
     var focusTuple = React.useState(null)
     var focus = focusTuple[0]
     var setFocus = focusTuple[1]
+    var tabTuple = React.useState(function () {
+      var h0 = parseHash()
+      var saved = readSavedTab()
+      var initial = h0 ? h0.tab : (view === 'process' ? 'sessions' : (saved || readSavedDefaultTab()))
+      return initial
+    })
+    var tab = tabTuple[0]
+    var setTabState = tabTuple[1]
+    var themeTuple = React.useState(function () { return readSavedTheme() })
+    var theme = themeTuple[0]
+    var setThemeState = themeTuple[1]
+    var densityTuple = React.useState(function () { return readSavedDensity() })
+    var density = densityTuple[0]
+    var setDensityState = densityTuple[1]
+    var defaultTabTuple = React.useState(function () { return readSavedDefaultTab() })
+    var defaultTab = defaultTabTuple[0]
+    var setDefaultTabState = defaultTabTuple[1]
+    var sysDarkTuple = React.useState(function () {
+      try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) } catch (err) { return false }
+    })
+    var sysDark = sysDarkTuple[0]
+    var setSysDark = sysDarkTuple[1]
     var abortRef = React.useRef(null)
     var mountedRef = React.useRef(true)
     var rootRef = React.useRef(null)
@@ -325,6 +347,7 @@
         if (!req) return
         if (req.sessionId) { setSelectedId(req.sessionId); saveSession(req.sessionId) }
         setView(req.view || 'process')
+        setTabState('sessions')
         setFocus(null)
       }
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('dsh-panorama:view-request', onViewRequest)
@@ -362,16 +385,85 @@
       return function () { clearInterval(id) }
     }, [refreshMs, load])
 
-    // Scroll the page back to the top whenever the main view changes.
+    // Follow the OS theme while the preference is "auto".
     React.useEffect(function () {
-      if (rootRef.current) rootRef.current.scrollTop = 0
-    }, [view])
+      try {
+        if (!window.matchMedia) return undefined
+        var mq = window.matchMedia('(prefers-color-scheme: dark)')
+        var onChange = function (event) { setSysDark(!!event.matches) }
+        if (mq.addEventListener) mq.addEventListener('change', onChange)
+        else if (mq.addListener) mq.addListener(onChange)
+        return function () {
+          try {
+            if (mq.removeEventListener) mq.removeEventListener('change', onChange)
+            else if (mq.removeListener) mq.removeListener(onChange)
+          } catch (err) {}
+        }
+      } catch (err) { return undefined }
+    }, [])
+
+    // Keep the URL hash in sync with the active tab / selected session.
+    React.useEffect(function () {
+      writeHash(tab, tab === 'sessions' ? (selectedId || '') : '')
+    }, [tab, selectedId])
+
+    // Back/forward or a hand-edited hash moves between tabs.
+    React.useEffect(function () {
+      function onHashChange() {
+        var h1 = parseHash()
+        if (!h1) return
+        setTabState(h1.tab)
+        if (h1.tab === 'sessions' && h1.sessionId) setSelectedId(h1.sessionId)
+        setFocus(null)
+      }
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('hashchange', onHashChange)
+      return function () {
+        try { if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('hashchange', onHashChange) } catch (err) {}
+      }
+    }, [])
+
+    var applyTab = React.useCallback(function (next) {
+      if (V4_TABS.indexOf(next) < 0) return
+      setTabState(next)
+      saveTab(next)
+      setFocus(null)
+    }, [])
+
+    var onTabKeyDown = React.useCallback(function (event) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      var target = event.target
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (event.preventDefault) event.preventDefault()
+      var cur = V4_TABS.indexOf(tab)
+      var next = event.key === 'ArrowRight' ? (cur + 1) % V4_TABS.length : (cur + V4_TABS.length - 1) % V4_TABS.length
+      applyTab(V4_TABS[next])
+      try {
+        var btn = document.getElementById('dshpano-tab-' + V4_TABS[next])
+        if (btn && typeof btn.focus === 'function') btn.focus()
+      } catch (err) {}
+    }, [tab, applyTab])
 
     var onRefresh = React.useCallback(function () { load() }, [load])
-    var onChooseRefresh = React.useCallback(function (event) {
-      var value = Number(event.target.value) || 0
-      setRefreshMs(value)
-      runtime.saveRefreshMs(value)
+    var onRefreshPick = React.useCallback(function (value) {
+      var ms = Number(value) || 0
+      if (REFRESH_OPTIONS.indexOf(ms) < 0) return
+      setRefreshMs(ms)
+      runtime.saveRefreshMs(ms)
+    }, [runtime])
+    var onTheme = React.useCallback(function (value) {
+      if (['auto', 'light', 'dark'].indexOf(value) < 0) return
+      setThemeState(value)
+      saveTheme(value)
+    }, [])
+    var onDensity = React.useCallback(function (value) {
+      if (value !== 'comfortable' && value !== 'compact') return
+      setDensityState(value)
+      saveDensity(value)
+    }, [])
+    var onDefaultTab = React.useCallback(function (value) {
+      if (['now', 'sessions', 'system'].indexOf(value) < 0) return
+      setDefaultTabState(value)
+      saveDefaultTab(value)
     }, [])
     var onOpen = React.useCallback(function (sessionId) { runtime.openSession(sessionId) }, [])
     var onRetry = React.useCallback(function () { load() }, [load])
@@ -384,74 +476,8 @@
       return map
     }, [data])
 
-    var onProcess = React.useCallback(function (sessionId, turnNo, stepNo) {
-      setView('process')
-      if (sessionId) { setSelectedId(sessionId); saveSession(sessionId) }
-      setFocus(turnNo != null ? { turn: turnNo, step: stepNo != null ? stepNo : null } : null)
-    }, [])
-
-    var onSelectProcess = React.useCallback(function (sessionId) {
-      setSelectedId(sessionId)
-      saveSession(sessionId)
-      setFocus(null)
-    }, [])
-
-    var resolvedSelectedId = selectedId && sessionById.has(selectedId)
-      ? selectedId
-      : (data && view === 'process' ? pickDefaultSession(data) : selectedId)
-
-    var stale = state.error && data
-    var updatedLabel = ''
-    if (data) {
-      updatedLabel = state.error
-        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
-        : updatedText(now, state.updatedAt, t)
-    }
-    var intervalLabel = refreshMs > 0 ? tr(t, 'header.seconds', { n: Math.round(refreshMs / 1000) }) : tr(t, 'header.off')
-    // Screen-reader announcements only on refresh completion / new failure —
-    // never the once-per-second relative "updated" label.
-    var liveText = ''
-    if (data) {
-      liveText = state.error
-        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
-        : tr(t, 'state.refreshed', { time: fmtClock(state.updatedAt) })
-    }
-
-    var bodyEl = null
-    if (data === null) {
-      bodyEl = state.loading
-        ? h(LoadingSkeleton, { t: t })
-        : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
-    } else if (view === 'system') {
-      bodyEl = h(SystemPage, {
-        data: data, derived: derived, t: t, now: now,
-        slotsInfo: slotsInfo,
-        onBack: function () { setView('overview'); setFocus(null) },
-      })
-    } else if (view === 'process') {
-      bodyEl = h(ProcessView, {
-        data: data, derived: derived, t: t, now: now, selectedId: resolvedSelectedId,
-        onSelect: onSelectProcess, onOpen: onOpen,
-        onBack: function () { setView('overview'); setFocus(null) },
-        focus: focus,
-        timelineLimit: timelineLimit,
-        setTimelineLimit: setTimelineLimit,
-        sessionById: sessionById,
-      })
-    } else {
-      bodyEl = h(OverviewBody, {
-        derived: derived, t: t, now: now, data: data, sessionById: sessionById,
-        onOpen: onOpen, onProcess: onProcess,
-        onSystem: function () { setView('system'); setFocus(null) },
-        filter: filter, setFilter: setFilter,
-        timelineLimit: timelineLimit, setTimelineLimit: setTimelineLimit,
-        modelCount: modelCount,
-      })
-    }
-
-
-    // v2.3: one model in use -> a single toolbar hint; several models ->
-    // toolbar says how many and each session card carries its own chip.
+    // v2.3: one model in use -> one hint; several -> count + per-card chips.
+    // (v4.0.0 fixes a hoisting bug: this used to be computed after bodyEl.)
     var modelHint = null
     var modelCount = 0
     if (derived && derived.sessions && derived.sessions.length) {
@@ -468,42 +494,118 @@
       if (modelCount === 1 && modelLabel) modelHint = { text: tr(t, 'toolbar.model', { model: modelLabel }), title: tr(t, 'toolbar.modelTitle', { model: modelLabel }) }
       else if (modelCount > 1) modelHint = { text: tr(t, 'toolbar.models', { n: modelCount }), title: tr(t, 'toolbar.modelsTitle', { n: modelCount }) }
     }
+
+    var onProcess = React.useCallback(function (sessionId, turnNo, stepNo) {
+      setView('process')
+      setTabState('sessions')
+      if (sessionId) { setSelectedId(sessionId); saveSession(sessionId) }
+      setFocus(turnNo != null ? { turn: turnNo, step: stepNo != null ? stepNo : null } : null)
+    }, [])
+
+    // Clicking a session in «此刻» opens it in the 会话 tab (it must not jump
+    // away to the native chat). Clicking the open-in-chat button still does.
+    var onOverviewOpen = React.useCallback(function (sessionId) { onProcess(sessionId) }, [onProcess])
+
+    var onSelectProcess = React.useCallback(function (sessionId) {
+      setSelectedId(sessionId)
+      saveSession(sessionId)
+      setFocus(null)
+    }, [])
+
+    var resolvedSelectedId = selectedId && sessionById.has(selectedId)
+      ? selectedId
+      : (data ? pickDefaultSession(data) : selectedId)
+    var stale = state.error && data
+    var updatedLabel = ''
+    if (data) {
+      updatedLabel = state.error
+        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
+        : updatedText(now, state.updatedAt, t)
+    }
+    var intervalLabel = refreshMs > 0 ? tr(t, 'header.seconds', { n: Math.round(refreshMs / 1000) }) : tr(t, 'header.off')
+    var liveText = ''
+    if (data) {
+      liveText = state.error
+        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
+        : tr(t, 'state.refreshed', { time: fmtClock(state.updatedAt) })
+    }
+    var resolvedTheme = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme
+
+    var bodyEl = null
+    if (data === null) {
+      bodyEl = state.loading
+        ? h(LoadingSkeleton, { t: t })
+        : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
+    } else if (tab === 'system') {
+      bodyEl = h(SystemPage, {
+        data: data, derived: derived, t: t, now: now,
+        slotsInfo: slotsInfo,
+      })
+    } else if (tab === 'sessions') {
+      bodyEl = h(ProcessView, {
+        data: data, derived: derived, t: t, now: now, selectedId: resolvedSelectedId,
+        onSelect: onSelectProcess, onOpen: onOpen,
+        onBack: function () { applyTab('now') },
+        focus: focus,
+        sessionById: sessionById,
+      })
+    } else if (tab === 'settings') {
+      bodyEl = h(SettingsTab, {
+        t: t, theme: theme, onTheme: onTheme,
+        refreshMs: refreshMs, onRefreshPick: onRefreshPick,
+        defaultTab: defaultTab, onDefaultTab: onDefaultTab,
+        density: density, onDensity: onDensity,
+      })
+    } else {
+      bodyEl = h(OverviewBody, {
+        derived: derived, t: t, now: now, data: data, sessionById: sessionById,
+        onOpen: onOverviewOpen, onProcess: onProcess,
+        filter: filter, setFilter: setFilter,
+        modelCount: modelCount,
+      })
+    }
+
+    var tabMeta = tab === 'now'
+      ? (refreshMs > 0 ? tr(t, 'v4.meta.now', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'v4.meta.manual')) + (modelHint ? ' · ' + modelHint.text : '')
+      : tr(t, 'v4.meta.' + tab)
+    var panelLabel = tab === 'sessions' ? tr(t, 'l2.aria') : tab === 'system' ? tr(t, 'system.aria') : tab === 'settings' ? tr(t, 'v4.settings.title') : tr(t, 'page.title')
+
     return h(React.Fragment, null,
       h('style', null, CSS),
-      h('div', { className: 'dshpano-root', ref: rootRef },
+      h('div', {
+        className: 'dshpano-root', ref: rootRef,
+        'data-theme': resolvedTheme, 'data-density': density, 'data-tab': tab,
+      },
         h('div', { className: 'dshpano-shell' },
-          h('header', { className: 'dshpano-header' },
-            h('div', { className: 'dshpano-heading' },
+          h('header', { className: 'dshpano-header dshpano-v4-head' },
+            h('div', { className: 'dshpano-heading dshpano-v4-brand' },
               h('p', { className: 'dshpano-eyebrow' }, h('span', { className: 'dshpano-live-dot', 'aria-hidden': 'true' }), tr(t, 'page.eyebrow')),
               h('h1', { className: 'dshpano-title' }, tr(t, 'page.title')),
-              h('p', { className: 'dshpano-subtitle' }, tr(t, 'page.subtitle'))),
+              h('p', { className: 'dshpano-v4-tagline' }, tr(t, 'v4.tagline'))),
             h('div', { className: 'dshpano-controls' },
               h('div', { className: 'dshpano-controls-row' },
-                h('label', { className: 'dshpano-select-wrap', title: tr(t, 'header.autoRefresh') },
-                  h('span', { 'aria-hidden': 'true' }, tr(t, 'header.autoRefresh')),
-                  h('select', {
-                    className: 'dshpano-select', value: String(refreshMs), onChange: onChooseRefresh,
-                    'aria-label': tr(t, 'header.autoRefresh'),
-                  }, REFRESH_OPTIONS.map(function (ms) {
-                    return h('option', { key: ms, value: String(ms) }, ms > 0 ? tr(t, 'header.seconds', { n: Math.round(ms / 1000) }) : tr(t, 'header.off'))
-                  }))),
+                h(ThemeSwitch, { theme: theme, t: t, onTheme: onTheme }),
                 h('button', {
-                  type: 'button', className: 'dshpano-btn', onClick: onRefresh, disabled: !!state.refreshing,
+                  type: 'button', className: 'dshpano-v4-refreshbtn', onClick: onRefresh, disabled: !!state.refreshing,
                   'aria-busy': state.refreshing ? 'true' : undefined,
                 },
-                  h('span', { className: state.refreshing ? 'dshpano-spin' : undefined, style: { display: 'inline-flex' }, 'aria-hidden': 'true' }, h(Glyph, { name: 'refresh', size: 14 })),
+                  h('span', { className: state.refreshing ? 'dshpano-spin' : undefined, style: { display: 'inline-flex' }, 'aria-hidden': 'true' }, h(Glyph, { name: 'refresh', size: 13 })),
                   h('span', null, state.refreshing ? tr(t, 'header.refreshing') : tr(t, 'header.refreshNow')))),
               h('div', { className: 'dshpano-updated' }, updatedLabel))),
           h('div', { className: 'dshpano-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveText),
-          view === 'process'
-            ? h('div', { className: 'dshpano-l2bar' },
-              h('button', { type: 'button', className: 'dshpano-btn dshpano-l2back', onClick: function () { setView('overview'); setFocus(null) } },
-                h(Glyph, { name: 'chevronRight', size: 13, className: 'dshpano-rot180' }), tr(t, 'l2.back')),
-              modelHint ? h('span', { className: 'dshpano-model-hint', title: modelHint.title }, modelHint.text) : null)
-            : modelHint
-              ? h('div', { className: 'dshpano-toolbar dshpano-toolbar-l1' },
-                h('span', { className: 'dshpano-model-hint', title: modelHint.title }, modelHint.text))
-              : null,
+          h('div', { className: 'dshpano-v4-tabrow' },
+            h('div', { className: 'dshpano-tabs dshpano-v4-tabs', role: 'tablist', 'aria-label': tr(t, 'view.tablist'), onKeyDown: onTabKeyDown },
+              V4_TABS.map(function (id) {
+                return h('button', {
+                  key: id, type: 'button', role: 'tab', id: 'dshpano-tab-' + id,
+                  className: 'dshpano-tab dshpano-v4-tab' + (tab === id ? ' is-active' : ''),
+                  'aria-selected': tab === id ? 'true' : 'false',
+                  'aria-controls': 'dshpano-panel',
+                  tabIndex: tab === id ? 0 : -1,
+                  onClick: function () { applyTab(id) },
+                }, tr(t, 'v4.tab.' + id))
+              })),
+            h('div', { className: 'dshpano-v4-tabmeta' }, tabMeta)),
           stale
             ? h('div', { className: 'dshpano-stale', role: 'status' },
               h('span', { className: 'dshpano-stale-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 15 })),
@@ -512,9 +614,12 @@
                 h('small', null, tr(t, 'footer.staleHint'))),
               h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'state.retry')))
             : null,
-          h('div', { id: 'dshpano-panel', role: 'region', 'aria-label': tr(t, view === 'process' ? 'l2.aria' : view === 'system' ? 'system.aria' : 'page.title') }, bodyEl),
-          h('footer', { className: 'dshpano-footer' },
-            h('span', null, refreshMs > 0 ? tr(t, 'footer.auto', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'footer.manual')),
+          h('div', {
+            id: 'dshpano-panel', role: 'tabpanel', 'aria-labelledby': 'dshpano-tab-' + tab,
+            'aria-label': panelLabel, tabIndex: -1,
+          }, bodyEl),
+          h('footer', { className: 'dshpano-footer dshpano-v4-footer' },
+            h('span', null, tr(t, 'v4.foot.readonly')),
             h('span', { 'aria-hidden': 'true', className: 'dshpano-footer-sep' }, String.fromCharCode(183)),
             h('span', null, tr(t, 'footer.interval', { label: intervalLabel }))))))
   }

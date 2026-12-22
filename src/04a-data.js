@@ -55,10 +55,6 @@
   }
 
   /** Full title (long prompt for subagents), used for tooltips. */
-  function sessionFullTitle(session) {
-    return (session && session.title) ? String(session.title) : ''
-  }
-
   function modelInfoOf(session) {
     var m = session && session.model
     if (!m && session && session.process && !Array.isArray(session.process)) m = session.process.model

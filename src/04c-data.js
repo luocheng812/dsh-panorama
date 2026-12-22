@@ -253,21 +253,6 @@
   }
 
   /** Children (subagents) of a session, active first then recent. */
-  function childrenOf(sessionId, sessions) {
-    var out = []
-    for (var i = 0; i < sessions.length; i++) {
-      var s = sessions[i]
-      if (s && s.origin === 'subagent' && s.parentSessionId === sessionId) out.push(s)
-    }
-    out.sort(function (a, b) {
-      var ra = (STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status])
-      var rb = (STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status])
-      if (ra !== rb) return ra - rb
-      return (b.lastEventAt || 0) - (a.lastEventAt || 0)
-    })
-    return out
-  }
-
   function sessionSort(a, b) {
     var ra = (STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status])
     var rb = (STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status])

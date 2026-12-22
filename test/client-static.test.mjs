@@ -88,13 +88,23 @@ test('L1 now strip has exactly four cells: needs you / running / done today / er
 })
 
 // ── P1: tab Arrow focus ──────────────────────────────────────────────────
-test('the global Process tab is gone: the session workspace is an L2 drill-down with a back button', () => {
+test('v4: four tabs replace the two-view IA; the sessions tab owns the workspace', () => {
+  assert.match(read('00-header.js'), /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
+  assert.match(page, /role: 'tablist'/)
+  assert.match(page, /role: 'tab'/)
+  assert.match(page, /aria-selected/)
+  assert.match(page, /id: 'dshpano-tab-' \+ id/)
+  assert.match(page, /'aria-controls': 'dshpano-panel'/)
+  assert.match(page, /onKeyDown: onTabKeyDown/)
+  assert.match(page, /event\.key !== 'ArrowLeft' && event\.key !== 'ArrowRight'/)
+  assert.match(page, /tab === 'sessions'/)
+  assert.match(page, /tab === 'system'/)
+  assert.match(page, /tab === 'settings'/)
+  assert.match(page, /h\(ProcessView, \{/)
+  assert.match(page, /h\(SystemPage, \{/)
+  assert.match(page, /h\(SettingsTab, \{/)
+  assert.match(page, /h\(OverviewBody, \{/)
   assert.doesNotMatch(page, /dshpano-tab-process/)
-  assert.doesNotMatch(page, /role: 'tablist'/)
-  assert.match(page, /view === 'process'/)
-  assert.match(page, /className: 'dshpano-btn dshpano-l2back'/)
-  assert.match(page, /tr\(t, 'l2\.back'\)/)
-  assert.match(page, /l2\.aria/)
 })
 
 // ── P1: 620 overflow / read order ────────────────────────────────────────
@@ -153,11 +163,20 @@ test('overview session card no longer renders the retired Ribbon', () => {
   assert.match(processJs, /function focusVisibleFor\(key\)/)
 })
 
-test('process view no longer repeats recent activity in its right column', () => {
-  const right = processJs.slice(processJs.indexOf("h('aside', { className: 'dshpano-proc-right' }"))
+test('v4 session tab right column has exactly four inspector cards (no stats/tokens/timeline)', () => {
+  const right = processJs.slice(processJs.indexOf("h('aside', { className: 'dshpano-proc-right dshpano-v4-aside' }"))
   assert.doesNotMatch(right, /h\(Timeline,/)
   assert.doesNotMatch(processJs, /var sessionEvents = /)
-  assert.match(right, /InspectorStatsCard/)
+  for (const gone of ['InspectorStatsCard', 'InspectorTokenCard', 'InspectorContextCard', 'InspectorSubagentsCard', 'InspectorDeliverablesCard']) {
+    assert.ok(!processJs.includes('function ' + gone), gone + ' retired')
+  }
+  assert.match(right, /card: govCard/)
+  assert.match(right, /card: todoCard/)
+  assert.match(right, /card: goalCard/)
+  assert.match(right, /card: boundsCard/)
+  for (const key of ['l2.governance.title', 'todo.title', 'goal.title', 'boundaries.title']) {
+    assert.ok(right.includes("tr(t, '" + key + "')"), 'slot label ' + key)
+  }
 })
 
 test('pending nowbar cell turns into a waiting filter button only when pending > 0', () => {
@@ -222,14 +241,14 @@ test('context warning appears at >=85% and clicking it filters to tight sessions
   assert.match(read('08-sidebars.js'), /function isTightSession\(x\)/)
 })
 
-test('coverage card reads the three host domains and states available:false honestly', () => {
+test('v4 replaces the coverage card with four system groups that state unavailable honestly', () => {
   const side = read('08-sidebars.js')
-  assert.match(side, /function CoverageCard\(props\)/)
-  assert.match(side, /data\.automation/)
-  assert.match(side, /data\.plugins/)
-  assert.match(side, /data\.mcp/)
-  assert.match(side, /coverage\.unavailable/)
-  assert.match(page, /h\(CoverageCard, \{ key: 'coverage', data: data, t: t \}\)/)
+  assert.ok(!side.includes('function CoverageCard'), 'coverage card retired')
+  assert.match(side, /function OutsideCard\(props\)/)
+  const sys = read('09b-system.js')
+  assert.match(sys, /v4\.system\.unavailable/)
+  assert.match(sys, /slotsInfo\.available/)
+  assert.equal((sys.match(/group\('(?:ext|automation|governance|runtime)'/g) || []).length, 4, 'four groups')
 })
 
 test('a second model re-introduces per-card chips and a model-count toolbar hint', () => {
@@ -240,23 +259,21 @@ test('a second model re-introduces per-card chips and a model-count toolbar hint
 })
 
 // ── Phase 2: L1 six-block contract + five footer folds ───────────────────
-test('L1 renders exactly six first-screen blocks and five footer folds', () => {
-  // six blocks: now strip, needs-you (conditional), feed, pulse, today, beyond
+test('v4 此刻 tab renders six first-screen blocks and no footer folds', () => {
   assert.match(page, /h\(KpiRow, \{ derived: d, t: t, onFilter: setFilter \}\)/)
   assert.match(page, /h\(NeedsYou, \{ rows: needs,/)
   assert.match(page, /h\(Feed, \{/)
   assert.match(page, /h\(ActivityPulse, \{ activity: d\.activity, t: t \}\)/)
   assert.match(page, /h\(TodayCard, \{ today: d\.today, derived: d, t: t \}\)/)
   assert.match(page, /h\(OutsideCard, \{ derived: d, t: t, now: now, data: data \}\)/)
-  // five folds exist and are closed by default (native <details>, no open attr)
-  for (const key of ['fold.all', 'fold.jobs', 'fold.schedule', 'fold.system', 'fold.usage']) {
-    assert.ok(page.includes("tr(t, '" + key + "'"), 'fold ' + key)
+  assert.ok(!page.includes('function Fold('), 'footer folds retired')
+  assert.ok(!page.includes('fold.all'), 'no fold i18n key left in page')
+  const body = page.slice(page.indexOf('function OverviewBody'), page.indexOf('// ── v4 · storage helpers'))
+  assert.doesNotMatch(body, /<details/)
+  assert.doesNotMatch(body, /h\(Fold,/)
+  for (const retired of ['foldSessions', 'foldJobs', 'scheduleBlock', 'foldGoals', 'foldSystem', 'foldUsage', 'foldTimeline']) {
+    assert.ok(!body.includes(retired + ' ='), retired + ' retired')
   }
-  assert.equal((page.match(/h\(Fold, \{ foldKey:/g) || []).length, 5, 'exactly five folds')
-  assert.doesNotMatch(page, /<details[^>]+open/, 'folds start closed')
-  // old always-on detail cards no longer sit at the top level of the overview body
-  const body = page.slice(page.indexOf('function OverviewBody'), page.indexOf('// ── Storage helpers'))
-  assert.ok(!body.includes("h('details'"), 'legacy single details block is gone')
 })
 
 test('NeedsYou is conditional, capped at three rows, and opens the blocked session', () => {
@@ -306,17 +323,26 @@ test('host snapshot carries schemaVersion and a local-day today roll-up', () => 
 })
 
 // ── Phase 3: system page, L2 inspectors, session-panel slim ──────────────
-test('system page is a second in-main view reachable from the system fold', () => {
-  assert.match(page, /view === 'system'/)
+test('v4 system tab groups the twelve domains into four collapsible groups', () => {
+  assert.match(page, /tab === 'system'/)
   assert.match(page, /h\(SystemPage, \{/)
-  assert.match(page, /onSystem: function \(\) \{ setView\('system'\); setFocus\(null\) \}/)
-  assert.match(page, /tr\(t, 'system\.open'\)/)
   const sys = read('09b-system.js')
   assert.match(sys, /function SystemPage\(props\)/)
-  for (const domain of ['plugins', 'mcp', 'automation', 'skills', 'models', 'slots']) {
+  for (const domain of ['plugins', 'mcp', 'automation', 'skills', 'models', 'slots', 'permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
     assert.ok(sys.includes("domain: '" + domain + "'"), 'domain ' + domain)
   }
   assert.match(sys, /tr\(t, 'system\.unavailable'\)/)
+  assert.match(sys, /h\('details', \{ className: 'dshpano-v4-group'/)
+  for (const key of ['ext', 'automation', 'governance', 'runtime']) {
+    assert.ok(sys.includes("group('" + key + "'"), 'group ' + key)
+  }
+  assert.match(sys, /v4\.system\.group\.ext/)
+  assert.match(sys, /v4\.system\.group\.runtime/)
+  assert.doesNotMatch(sys, /dshpano-sysgrid/)
+  assert.match(sys, /extSum/)
+  assert.match(sys, /autoSum/)
+  assert.match(sys, /govSum/)
+  assert.match(sys, /runtimeSum/)
 })
 
 test('system page reports unavailable domains instead of faking zero', () => {
@@ -328,21 +354,33 @@ test('system page reports unavailable domains instead of faking zero', () => {
   assert.match(page, /slotsSvc\.snapshot\(\)/)
 })
 
-test('L2 inspector has todo, goal, subagent and boundary cards in a fixed order', () => {
+test('v4 session tab right column has governance, todo, goal, boundary cards in a fixed order', () => {
   const proc = read('09-process.js')
+  assert.match(proc, /function InspectorGovernanceCard\(props\)/)
   assert.match(proc, /function InspectorTodoCard\(props\)/)
   assert.match(proc, /function InspectorGoalCard\(props\)/)
   assert.match(proc, /function InspectorBoundariesCard\(props\)/)
-  const aside = proc.slice(proc.indexOf("h('aside', { className: 'dshpano-proc-right' }"))
-  const order = ['InspectorTodoCard', 'InspectorGoalCard', 'InspectorSubagentsCard', 'InspectorBoundariesCard'].map((n) => aside.indexOf(n))
+  const pv = proc.slice(proc.indexOf('function ProcessView(props) {'))
+  const order = ['h(InspectorGovernanceCard', 'h(InspectorTodoCard', 'h(InspectorGoalCard', 'h(InspectorBoundariesCard'].map((n) => pv.indexOf(n))
   assert.ok(
     order.every((x) => x >= 0),
-    'all inspector cards mounted'
+    'all four inspector cards built'
   )
   assert.deepEqual(
     order,
     order.slice().sort((a, b) => a - b),
-    'inspector order keeps todo/goal before boundaries'
+    'governance → todo → goal → boundaries'
+  )
+  const aside = pv.slice(pv.indexOf("h('aside', { className: 'dshpano-proc-right dshpano-v4-aside' }"))
+  const slotsOrder = ['card: govCard', 'card: todoCard', 'card: goalCard', 'card: boundsCard'].map((n) => aside.indexOf(n))
+  assert.ok(
+    slotsOrder.every((x) => x >= 0),
+    'all four slots mounted'
+  )
+  assert.deepEqual(
+    slotsOrder,
+    slotsOrder.slice().sort((a, b) => a - b),
+    'aside order is stable'
   )
   assert.match(proc, /todo\.progress/)
   assert.match(proc, /goal\.phase/)
@@ -389,12 +427,14 @@ test('slim deep link uses an in-memory view request, not desktop read-only local
   assert.doesNotMatch(open, /localStorage/)
 })
 
-test('goals fold merges into schedules and goal roll-up derives from session projections', () => {
+test('v4 retires the footer folds but keeps the goal roll-up contract', () => {
   assert.match(data, /goalSummary/)
   assert.match(data, /goals: goalItems, goalSummary: goalSummary/)
-  assert.match(page, /foldSchedule = h\(React\.Fragment, null, scheduleBlock, foldGoals\)/)
-  assert.match(page, /fold\.goals/)
+  assert.ok(!page.includes('foldSchedule = h(React.Fragment'))
+  assert.ok(!page.includes('fold.goals'))
   assert.match(read('08-sidebars.js'), /function OutsideCard\(props\)/)
+  assert.match(read('09b-system.js'), /v4\.system\.gov\.plan/)
+  assert.match(read('09b-system.js'), /derived\.goalSummary/)
 })
 
 test('v3.2.0 knows about the new host domains in the derive fallback', () => {
@@ -403,15 +443,19 @@ test('v3.2.0 knows about the new host domains in the derive fallback', () => {
 })
 
 // ── v3.3: deliverables + settings.section ───────────────────────────────
-test('L2 deliverables card exists and is wired to the session.deliverables field', () => {
-  assert.match(processJs, /function InspectorDeliverablesCard\(props\)/)
-  assert.match(processJs, /var d = props\.session && props\.session\.deliverables/)
-  assert.match(processJs, /h\(InspectorDeliverablesCard, \{ session: session, t: t \}\)/)
-  // no fabricated empties: the card hides when both lists are empty
-  assert.match(processJs, /if \(!files\.length && !changes\.length\) return null/)
-  // read-only: no fetch/state writes inside the card
-  const card = processJs.slice(processJs.indexOf('function InspectorDeliverablesCard'), processJs.indexOf('function InspectorStatsCard'))
-  assert.doesNotMatch(card, /fetch\(|localStorage/)
+test('v4 retires the deliverables, stats, token and context inspector cards', () => {
+  for (const gone of ['InspectorDeliverablesCard', 'InspectorStatsCard', 'InspectorTokenCard', 'InspectorContextCard', 'InspectorSubagentsCard']) {
+    assert.ok(!processJs.includes('function ' + gone), gone + ' is gone')
+    assert.ok(!processJs.includes('h(' + gone + ','), gone + ' is unmounted')
+  }
+  assert.ok(!processJs.includes('TokenDonut'))
+  assert.ok(!processJs.includes('TokenCard'))
+  assert.ok(!processJs.includes('ContextCard'))
+  // the four v4 cards are still derived from real session fields
+  assert.match(processJs, /session\.governance/)
+  assert.match(processJs, /session\.todos/)
+  assert.match(processJs, /session\.goal/)
+  assert.match(processJs, /session\.boundaries/)
 })
 
 test('settings.section + settings.section.icon are registered read-only', () => {
@@ -476,7 +520,7 @@ test('L2 governance inspector card reads session.governance and masks missing', 
   assert.match(proc, /l2\.governance\.workflows/)
   assert.match(proc, /l2\.governance\.attachments/)
   // the card never fetches or writes
-  const card = proc.slice(proc.indexOf('function InspectorGovernanceCard'), proc.indexOf('function InspectorStatsCard'))
+  const card = proc.slice(proc.indexOf('function InspectorGovernanceCard'), proc.indexOf('function SessionRail'))
   assert.doesNotMatch(card, /fetch\(|localStorage/)
 })
 
@@ -512,4 +556,160 @@ test('host snapshot declares schemaVersion 3 governance domains', () => {
   assert.match(host, /for \(const agent of liveAgents\)/)
   assert.match(host, /listRecords\(\)/)
   assert.match(host, /describeRecord\(key\)/)
+})
+
+// ═══════════════════════════════════════════════════════════════════════════
+// v4.0.0 — one skeleton, two themes, four tabs
+// ═══════════════════════════════════════════════════════════════════════════
+
+test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard', () => {
+  const header = read('00-header.js')
+  assert.match(header, /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
+  assert.match(page, /function parseHash\(\)/)
+  assert.match(page, /function hashFor\(tab, sessionId\)/)
+  assert.match(page, /function writeHash\(tab, sessionId\)/)
+  assert.match(page, /window\.history\.replaceState\(null, '', next\)/)
+  assert.match(page, /window\.addEventListener\('hashchange', onHashChange\)/)
+  assert.match(page, /function readSavedTab\(\) \{ return readPref\(V4_TAB_KEY, V4_TABS, null\) \}/)
+  assert.match(page, /function readSavedDefaultTab\(\) \{ return readPref\(V4_DEFAULT_TAB_KEY, \['now', 'sessions', 'system'\], 'now'\) \}/)
+  assert.match(page, /var initial = h0 \? h0\.tab : \(view === 'process' \? 'sessions' : \(saved \|\| readSavedDefaultTab\(\)\)\)/)
+  assert.match(read('00-header.js'), /var V4_TAB_KEY = 'dsh\.panorama\.tab'/)
+  assert.match(page, /aria-selected': tab === id \? 'true' : 'false'/)
+  assert.match(page, /tabIndex: tab === id \? 0 : -1/)
+  assert.match(page, /document\.getElementById\('dshpano-tab-' \+ V4_TABS\[next\]\)/)
+  assert.match(page, /var next = event\.key === 'ArrowRight'/)
+  for (const k of ['v4.tab.now', 'v4.tab.sessions', 'v4.tab.system', 'v4.tab.settings']) assert.ok(i18n.includes("'" + k + "'"), k)
+  const zh = i18n.slice(i18n.indexOf('var zh = {'), i18n.indexOf('var en = {'))
+  const en = i18n.slice(i18n.indexOf('var en = {'))
+  assert.match(zh, /'v4\.tab\.now': '此刻'/)
+  assert.match(en, /'v4\.tab\.now': 'Now'/)
+})
+
+test('v4 theme: light/dark token sets, auto via prefers-color-scheme, persisted preference', () => {
+  assert.match(read('00-header.js'), /var V4_THEME_KEY = 'dsh\.panorama\.theme'/)
+  assert.match(page, /function readSavedTheme\(\) \{ return readPref\(V4_THEME_KEY, \['auto', 'light', 'dark'\], 'auto'\) \}/)
+  assert.match(page, /function saveTheme\(value\)/)
+  assert.match(page, /window\.matchMedia\('\(prefers-color-scheme: dark\)'\)/)
+  assert.match(page, /'data-theme': resolvedTheme, 'data-density': density, 'data-tab': tab/)
+  assert.match(page, /var resolvedTheme = theme === 'auto' \? \(sysDark \? 'dark' : 'light'\) : theme/)
+  assert.match(page, /role: 'group', 'aria-label': tr\(t, 'v4\.theme\.aria'\)/)
+  assert.match(page, /'aria-pressed': props\.theme === id \? 'true' : 'false'/)
+  const light = css.slice(css.indexOf('.dshpano-root[data-theme="light"]'))
+  const dark = css.slice(css.indexOf('.dshpano-root[data-theme="dark"]'))
+  assert.ok(light.length > 400 && dark.length > 400, 'both theme blocks exist')
+  for (const token of ['--pano-bg:', '--pano-surface:', '--pano-text:', '--pano-accent:', '--pano-ok:', '--pano-warn:', '--pano-err:', '--pano-line:']) {
+    assert.ok(light.includes(token), 'light ' + token)
+    assert.ok(dark.includes(token), 'dark ' + token)
+  }
+  assert.match(light, /color-scheme: light/)
+  assert.match(dark, /color-scheme: dark/)
+  // no purple/cyan leftovers in the v4 token names: model/tools map to accent
+  assert.match(light, /--pano-model: var\(--pano-accent\)/)
+  assert.match(light, /--pano-tools: var\(--pano-accent\)/)
+  assert.match(light, /--pano-other: var\(--pano-idle\)/)
+})
+
+test('v4 settings tab: four preference rows, browser-local only, all option sets match storage', () => {
+  assert.match(page, /function SettingsTab\(props\)/)
+  assert.match(page, /function ThemeSwitch\(props\)/)
+  const st = page.slice(page.indexOf('function SettingsTab(props)'))
+  assert.equal((st.match(/row\('v4\.settings\./g) || []).length, 4, 'exactly four rows')
+  for (const k of ['v4.settings.theme', 'v4.settings.refresh', 'v4.settings.defaultTab', 'v4.settings.density']) assert.ok(st.includes("'" + k + "'"), k)
+  assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
+  assert.match(page, /function readSavedDensity\(\) \{ return readPref\(V4_DENSITY_KEY, \['comfortable', 'compact'\], 'comfortable'\) \}/)
+  assert.match(read('00-header.js'), /var V4_DENSITY_KEY = 'dsh\.panorama\.density'/)
+  assert.match(read('00-header.js'), /var V4_DEFAULT_TAB_KEY = 'dsh\.panorama\.defaultTab'/)
+  assert.match(read('00-header.js'), /var REFRESH_OPTIONS = \[0, 10000, 30000, 60000\]/)
+  assert.match(page, /\[10000, 'v4\.settings\.sec10'\], \[30000, 'v4\.settings\.sec30'\], \[60000, 'v4\.settings\.sec60'\]/)
+})
+
+test('v4 density: data-density attribute, compact overrides, reduced-motion kill switch', () => {
+  assert.match(page, /'data-density': density/)
+  assert.match(css, /\.dshpano-root\[data-density="compact"\] \.dshpano-v4-sess \{[^}]*padding: 6px 12px 5px;/)
+  assert.match(css, /\.dshpano-root\[data-density="compact"\] \.dshpano-ws-body \{ gap: 5px; \}/)
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: reduce\) \{\s*\.dshpano-root \*, \.dshpano-root \*::before, \.dshpano-root \*::after \{ animation: none !important; transition: none !important; \}/
+  )
+  assert.match(css, /@keyframes dshpano-fade \{ from \{ opacity: 0; \} to \{ opacity: 1; \} \}/)
+  assert.match(css, /animation: dshpano-fade \.16s ease-out/)
+})
+
+test('v4 会话 tab: left rail (search + filter), 2-turn window and earlier control', () => {
+  assert.match(read('00-header.js'), /var V4_TURN_PAGE = 2/)
+  assert.match(processJs, /function SessionRail\(props\)/)
+  assert.match(processJs, /type: 'search'/)
+  assert.match(processJs, /tr\(t, 'v4\.sessions\.search'\)/)
+  assert.match(processJs, /aria-label': tr\(t, 'v4\.sessions\.searchAria'\)/)
+  assert.match(processJs, /'aria-current': s\.id === selectedId \? 'true' : 'false'/)
+  assert.match(processJs, /var turnWindowState = React\.useState\(V4_TURN_PAGE\)/)
+  assert.match(processJs, /var shownStart = Math\.max\(0, allTurns\.length - turnWindow\)/)
+  assert.match(processJs, /setTurnWindow\(function \(n\) \{ return n \+ V4_TURN_PAGE \}\)/)
+  assert.match(processJs, /tr\(t, 'v4\.sessions\.earlier', \{ n: hiddenTurns \}\)/)
+  assert.match(processJs, /h\(SessionRail, \{ sessions: railSessions/)
+  assert.match(processJs, /dshpano-process dshpano-v4-process/)
+  assert.match(processJs, /dshpano-proc-center dshpano-v4-center/)
+  assert.match(processJs, /function V4InspectorSlot\(props\)/)
+  assert.match(processJs, /h\(V4InspectorSlot, \{ card: govCard/)
+  assert.match(processJs, /tr\(t, 'v4\.sessions\.emptyCard'\)/)
+})
+
+test('v4 此刻 tab: compact card keeps context/jobs/todos/subagents/model meta and opens in-tab', () => {
+  assert.match(sessionJs, /className: 'dshpano-session dshpano-v4-sess'/)
+  assert.match(sessionJs, /className: 'dshpano-title-btn dshpano-v4-sess-titlebtn'/)
+  assert.match(sessionJs, /className: 'dshpano-linkbtn dshpano-viewproc'/)
+  assert.match(sessionJs, /onClick: function \(\) \{ onProcess\(session\.id\) \}/)
+  assert.match(sessionJs, /var onOpen = props\.onOpen/)
+  assert.match(sessionJs, /var onProcess = props\.onProcess/)
+  assert.match(sessionJs, /if \(e && e\.stopPropagation\) e\.stopPropagation\(\); onOpen\(session\.id\)/)
+  assert.match(sessionJs, /tr\(t, 'session\.jobsCount', \{ n: jobs\.length \}\)/)
+  assert.match(sessionJs, /v4\.sessions\.todosN/)
+  assert.match(sessionJs, /v4\.sessions\.subagentsN/)
+  assert.match(sessionJs, /props\.modelCount > 1 && model\.id/)
+  assert.match(sessionJs, /isIdle \? tr\(t, 'v4\.sessions\.idleLine'\) : stage\.label/)
+  assert.match(sessionJs, /dshpano-v4-ctxbar/)
+  // the overview no longer has any fold/details markup
+  assert.ok(!page.includes('function Fold'))
+  assert.ok(!page.includes('FoldSessionRow'))
+})
+
+test('v4 removes retired v3 blocks: no token donut, fleet tree, timeline or five folds', () => {
+  for (const gone of ['TokenDonut', 'TokenCard', 'ContextCard', 'FleetCard', 'CoverageCard', 'JobsCard', 'Timeline', 'PendingBlock']) {
+    assert.ok(!src.includes('function ' + gone), gone + ' is gone from src')
+  }
+  assert.ok(!page.includes("h('details'"))
+  assert.ok(!page.includes('h(Timeline'))
+  assert.ok(!page.includes('h(CoverageCard'))
+  // the 12 domains still live in the system tab, now grouped
+  assert.match(read('09b-system.js'), /dshpano-v4-groups/)
+  assert.match(read('09b-system.js'), /function group\(key, name, sum, cards, open\)/)
+  assert.match(read('09b-system.js'), /group\('ext', tr\(t, 'v4\.system\.group\.ext'\), extSum, \[pluginCard, mcpCard, skillsCard, modelsCard\], true\)/)
+  assert.match(read('09b-system.js'), /group\('runtime', tr\(t, 'v4\.system\.group\.runtime'\), runtimeSum, \[termCard, teleCard, slotsCard\], false\)/)
+})
+
+test('v4 i18n: every v4 key exists in both locales and the dictionaries stay balanced', () => {
+  const zh = i18n.slice(i18n.indexOf('var zh = {'), i18n.indexOf('var en = {'))
+  const en = i18n.slice(i18n.indexOf('var en = {'))
+  const zhKeys = [...zh.matchAll(/^\s+'([a-zA-Z0-9_.]+)':/gm)].map((m) => m[1])
+  const enKeys = [...en.matchAll(/^\s+'([a-zA-Z0-9_.]+)':/gm)].map((m) => m[1])
+  assert.deepEqual(zhKeys.slice().sort(), enKeys.slice().sort(), 'zh and en define the same keys')
+  const v4zh = zhKeys.filter((k) => k.startsWith('v4.'))
+  const v4en = enKeys.filter((k) => k.startsWith('v4.'))
+  assert.ok(v4zh.length >= 60, 'v4 zh keys: ' + v4zh.length)
+  assert.deepEqual(v4zh.slice().sort(), v4en.slice().sort())
+  assert.equal(new Set(zhKeys).size, zhKeys.length, 'no duplicate zh keys')
+  assert.equal(new Set(enKeys).size, enKeys.length, 'no duplicate en keys')
+})
+
+test('v4 CSS keeps the visual rules: 12px floor, 12px radii on cards, responsive single column', () => {
+  const small = [...css.matchAll(/font-size:\s*([0-9.]+)px/g)].filter((m) => parseFloat(m[1]) < 12)
+  assert.equal(small.length, 0, 'sub-12px font sizes: ' + small.map((m) => m[0]).join(', '))
+  assert.equal((css.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 0, 'no hex colours')
+  assert.match(css, /\.dshpano-root\[data-theme="light"\] \{/)
+  assert.match(css, /\.dshpano-root\[data-theme="dark"\] \{/)
+  assert.match(css, /@media \(max-width: 1200px\)/)
+  assert.match(css, /@media \(max-width: 900px\)/)
+  assert.match(css, /@media \(max-width: 620px\)/)
+  assert.match(css, /\.dshpano-v4-nowgrid \{ display: grid; grid-template-columns: minmax\(0, 1fr\) 312px; gap: 18px;/)
+  assert.match(css, /\.dshpano-process\.dshpano-v4-process \{ display: grid; grid-template-columns: 250px minmax\(0, 1fr\) 296px; gap: 16px;/)
 })

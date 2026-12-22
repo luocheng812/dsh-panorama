@@ -2,14 +2,27 @@
 
 左侧栏的「全景」入口打开一个只读的实时值班台，回答三个问题：**此刻谁在跑、谁在等你、卡在哪一步？** 以及 **每个会话是怎么一步步走到现在的？** 它只覆盖当前 DSH 进程的 live 会话，不是整个 DSH 状态。
 
-> v3.4.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
+> v4.0.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
 
-## 视图
+## v4.0.0 的四个 tab
 
-- **全景（L1）**：顶部一条 68px 的「此刻」摘要（待你处理 → 活跃会话 → 近 30 分钟步数 / 工具 → 近 30 分钟 Token，带迷你趋势柱）；全宽「活动脉搏」30 分钟堆叠柱状图（模型步 / 工具调用 / 失败点；悬停或键盘逐分钟看明细）；按工作区列出「正在发生」会话卡——每张卡含当前阶段、本轮耗时 / 步数 / 工具 / Token、上下文水位、待处理提醒、子智能体与后台任务，并可点「查看过程」；筛选为 运行中 / 后台 / 全部；空闲会话经「空闲」筛选查看。Token 构成环图、耗时构成条、智能体编队树、上下文水位排行、后台任务与最近活动时间线收进页尾的折叠区（「用量、编队与最近活动」）。
-- **会话工作区（L2）**：从会话卡「查看过程」下钻，「← 全景」返回。顶部「此刻」四格（此刻 / 轮次·步骤 / 上下文 / 本轮用量）→ 轮次折叠 + 步骤时间线 → 右侧检查器。右栏：本会话统计、累计 Token、上下文水位、待办、目标、子智能体、后台任务、边界与压缩。
-- **系统与扩展（二级页）**：页尾「系统与扩展」折叠里的「打开系统与扩展页 →」。六域只读卡片：插件（含失败诊断）/ MCP / 定时与目标 / 技能 / 模型 / 占座登记。
-- **原生会话面板「全景」窄条**：DSH 会话面板（标题栏开关）里的只读 section：上下文 %、待办完成数、子代理 active/total、目标 phase；「在全景中查看」跳到全景并打开该会话的 L2。
+一个骨架、两套主题 token、四个 tab；默认打开「此刻」。「上一个 tab」与主题 / 密度 / 默认 tab 都存本机 `localStorage`（`dsh.panorama.theme` / `.tab` / `.defaultTab` / `.density`）；hash 路由 `#now | #sessions | #system | #settings`、`#sessions/<id>`。
+
+- **此刻**：4 格此刻条（待你处理 / 运行中 / 今天完成 / 异常）→ 仅阻塞时出现的「现在需要你」→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills）→ 右栏活动脉搏 / 今天 / 主线之外。会话卡一行阶段，一行上下文水位条 + 后台 / 待办 / 子代理 / 工具失败 / 模型。点卡或「查看过程」进入**会话** tab；点标题进原生 DSH 会话。
+- **会话**：三栏 —— 左「会话轨道」（搜索 + 全部 / 运行中 / 空闲，点行就地切换）；中「本会话」（标题 + 状态 / 模型 / 轮次·步骤 / 上下文；轮次窗口默认最近 **2** 轮，「加载更早」+2 轮，最近一轮默认展开；每轮默认最近 8 步可再展开）；右「检查器」四卡 —— **治理与协作 → 待办 → 目标 → 边界与压缩**。无数据的卡显示一行提示而不是消失。
+- **系统**：12 个只读域收进 4 个可折叠组 —— **扩展**（插件 / MCP / 技能 / 模型）、**自动化**（定时 / 工作流）、**治理**（权限预设 / 团队任务 / 凭据状态）、**运行时**（终端 / 遥测 / 占座）。`summary` 一行汇总；首组默认展开。
+- **设置**：主题（跟随系统 / 浅色 / 深色）、刷新间隔（10 / 30 / 60 秒）、默认 tab（此刻 / 会话 / 系统）、密度（舒适 / 紧凑）。只写本机，不改 DSH 配置。
+- **原生会话面板窄条**：`conversation.session.panel.section`（order 30）；「在全景中查看」进入**会话** tab 并选中该会话（内存事件 + `dsh-panorama.pendingView` 兜底）。
+- **DSH 官方 Settings 壳的「全景」页**：`settings.section` + `settings.section.icon`，与页内「设置」tab 共用本机偏好。
+
+## 主题与可访问性
+
+- 两套 `--pano-*` token：`data-theme="light" | "dark"`，无 hex；`auto` 跟随 `prefers-color-scheme` 并实时响应系统切换。
+- `data-density="compact"` 收紧会话卡 / 轨道 / 设置行 / 系统组 / 此刻格的行距。
+- 标签栏 `role=tablist` + `role=tab` + `role=tabpanel`（`aria-selected` / `aria-controls` / roving tabindex），←/→ 切换并移动焦点。
+- 活动脉搏 `role=img` 可聚焦：←/→ 逐分钟、Home/End 首尾、Esc 清除。
+- 系统组是原生 `<details>`；主题与设置选项用 `aria-pressed`；搜索框 `type=search`。
+- `prefers-reduced-motion` 下动效全关；字号下限 12px；屏幕阅读器状态只随刷新更新，不会每秒播报。
 
 ## KPI 的口径（重要）
 
@@ -20,30 +33,30 @@
 | 近 30 分钟 Token | 同一 30 分钟窗口的桶用量 | 输入 / 输出 / 缓存读 / 缓存写；与脉搏相邻一致            |
 | 待你处理         | 待审批 + 待回答提问      | 审批 / 提问拆分在副文案中                                |
 
-当快照不含 30 分钟用量（旧版 Host）时，Token KPI 才回退为「今日 Token」（`stats.tokensToday`，本地零点起）；有 30 分钟数据时标题为「近 30 分钟 Token」。右上环图/耗时条标注的统计范围（会话累计 / 今日）以界面标注为准。
+当快照不含 30 分钟用量（旧版 Host）时，Token KPI 才回退为「今日 Token」（`stats.tokensToday`，本地零点起）。「今天」卡的 Token 行为输入 / 输出合计。「耗时占比」不再单独占一行（v4 把它从「今天」卡里拿掉了；单步耗时可在会话时间线的步骤卡里看）。
 
 ## 数据与刷新
 
 - Host 半部分在 DSH Connection 服务上注册只读路由 `GET /api/dsh-panorama/snapshot`，由 DSH 自身事件日志（turn / step / tool / usage / job / approval 等）实时推导过程、耗时、Token 与活动分桶。
-- 默认每 10 秒自动刷新（可选 关闭 / 5 秒 / 10 秒 / 30 秒；设置存浏览器 localStorage，键 `dsh-panorama.refreshMs`）；也可点「立即刷新」。视图与选中会话也记在 localStorage（`dsh-panorama.view`、`dsh-panorama.session`）。
-- 点击会话卡标题 / ↗ 打开对应会话；点击「查看过程」进入过程视图并选中该会话。
-- 只读：不写会话、不停任务、不改任何插件或 profile 设置。
+- 默认每 10 秒自动刷新（可选 手动 / 10 / 30 / 60 秒；设置存浏览器 localStorage，键 `dsh-panorama.refreshMs`）；也可点「立即刷新」。选中会话记在 `dsh-panorama.session`；主题 / tab / 默认 tab / 密度记在 `dsh.panorama.*`。
+- 「此刻」点会话卡或「查看过程」→ 进入**会话** tab 并选中该会话；点会话标题或「打开会话 ↗」→ 跳原生 DSH 会话。
+- 只读：不写会话、不停任务、不改任何插件或 profile 设置；设置 tab 不发任何请求。
 
 ## 键盘与可访问性
 
-- 视图 tab（总览 / 过程）用 ←/→ 切换并移动焦点，Home/End 跳首尾；Tab 键进入页面其它可交互元素。
+- 四个 tab（此刻 / 会话 / 系统 / 设置）用 ←/→ 切换并移动焦点（roving tabindex）；Tab 键进入页面其它可交互元素。
 - 活动脉搏是 `role=img` 的可聚焦图表（Tab 可到达）：聚焦即显示最近一分钟明细，←/→ 逐分钟、Home/End 跳首尾、Esc 清除；`prefers-reduced-motion` 下关闭动效。
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 
-- **v3.3.0 新增**：L2 右栏「产出」检查器（已交付文件 `deliverables/presented` + 本轮改动 `workspace/changes` 摘要；无数据不渲染）；DSH 官方 Settings 壳里的「全景」设置页（`settings.section` + `settings.section.icon`）：自动刷新间隔（与页头共享 localStorage 偏好）+ 指标口径 + 覆盖范围 + 只读说明。
-
-- **v3.4.0 新增（P2 治理域，schemaVersion 3）**：每会话 `governance`（plan / permissions / team / workflows / attachments）；顶层 `permissions` / `team` / `workflows` / `terminals` / `telemetry` / `credentials`（只列 key 名 + configured，绝不读值）；System 页 6 张新卡 + L2「治理与协作」卡；`pnpm run coverage`（index.js line ≥90%，现 92.61%）。
+- **v4.0.0**：UI 重设计（四 tab、双主题、密度、hash、本机偏好）；v3 的页尾折叠、Token 环图 / 编队树 / 时间线、L2 返回条与专属统计 / Token / 上下文 / 子代理 / 产出 / 统计检查器全部退役；右栏只留「治理与协作 → 待办 → 目标 → 边界与压缩」。
+- 数据契约仍是 schemaVersion 3：v3.4 的治理域（`governance` + 6 个顶层域）与 v3.3 的 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js line ≥90%）继续是门禁。
+- DSH 官方 Settings 壳里的「全景」设置页（`settings.section` + `settings.section.icon`）仍保留，与页内「设置」tab 共享刷新间隔等本机偏好。
 
 ## 数据范围与限制
 
-- 只覆盖当前 DSH 进程内存中已加载的会话（含子智能体）；未加载的历史会话不出现；空闲会话折叠。不是整个 DSH 的状态：不含自动化任务（schedule）、MCP 连接、插件健康（plugin inventory）、系统资源与成本。
-- v2.2 起快照 append 只读覆盖域：`automation`、`plugins`（含 diagnostics≤10）、`mcp`（state 计数 / tools / items≤10，不取 lastError）；v3.2 起再加 `skills`、`models`，每会话加 `todos` / `goal` / `subagents` / `boundaries`（`worktree` 投影）。缺 service 时返回 `available:false`（不是 0）。DSH 才会出现在快照里。
-- 过程数据取自每个会话最近 1600 条事件，最多 4 轮 / 40 步；更早的部分不显示，截断时界面会标注。**每轮默认展示最后 8 步**，其余可点开。
+- 只覆盖当前 DSH 进程内存中已加载的会话（含子智能体）；未加载的历史会话不出现。**v4 起空闲会话和子智能体在「此刻」的会话列表里仍然可见**（不再折叠进页尾）。不是整个 DSH 的状态：系统资源与成本不在范围内。
+- 快照的只读覆盖域：`automation`、`plugins`（含 diagnostics≤10）、`mcp`（state 计数 / tools / items≤10，不取 lastError）、`skills`、`models`、`permissions`、`team`、`workflows`、`terminals`、`telemetry`、`credentials`（只列 key 名 + configured，绝不读值）；每会话 `todos` / `goal` / `subagents` / `boundaries` / `governance` / `deliverables`。缺 service 时返回 `available:false`（不是 0）。
+- 过程数据取自每个会话最近 1600 条事件，最多 40 步；轮次窗口默认最近 **2** 轮，可继续加载更早轮次；**每轮默认展示最后 8 步**，其余可点开；截断时界面会标注「窗口前 N」。
 - 工具调用 `tool.children[]`（run_code 内部的嵌套子调用）保留在快照中，目前过程带与步骤卡只展示主调用。
 - 阶段（正在思考 / 执行工具 / 等待你处理 …）为实时状态推导的展示值，并非持久化业务状态。
 - 耗时的口径：步内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟窗口内步骤耗时是**墙钟并集**（不会把跨会话重叠的毫秒相加），全局耗时合计 ≤ 60000ms/分钟。详见包内 `src/04c-data.js` 的 deriveView 与 index.js 的 collectOverview。
@@ -55,7 +68,7 @@
 
 ## 设计与实现
 
-- 实现：`index.js`（Host）+ `src/*.js` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 数据契约（v2 字段，向后兼容）在快照字段与 `04c-data.js` 中体现。
-- 颜色全用 DSH 主题 alias token（`--dsw-alias-*`）并带 fallback，亮 / 暗主题自动适配。
+- 实现：`index.js`（Host）+ `src/*.js` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 数据契约（schemaVersion 3，追加式、向后兼容）在快照字段与 `04c-data.js` 中体现。
+- 颜色：v4 在两个根 token 块（`[data-theme=light]` / `[data-theme=dark]`）里覆盖 `--pano-*` 变量并继承 DSH `--dsw-alias-*` 兜底；组件两主题共用同一套类名。v4 段无 hex；对比度按 WCAG AA 校过。
 - 构建与测试：`pnpm run build`（`scripts/build-client.mjs` 由 `src/*.js` 拼出 `client.js`）；`pnpm run check`；`pnpm test`（`test/` 内 `node:test` 用例随包发布）；`pnpm run verify`（元数据 / 导出 / locale / icon / 文档检查）；`pnpm run pack:dist` 产出 `dist/*.tgz`。
 - 发布用回归测试在 `test/`（`node --test test/`）。

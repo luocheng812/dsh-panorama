@@ -6,7 +6,8 @@
  * (GET /api/dsh-panorama/snapshot). Clicking a session navigates through
  * the host's normal session-opening service.
  *
- * Two in-page views: 总览 (overview) and 过程 (per-session process timeline).
+ * v4: four tabs — 此刻 (now) / 会话 (sessions) / 系统 (system) / 设置 (settings) —
+ * over one skeleton, with light and dark token sets (data-theme).
  * Plain browser JavaScript delivered through the DSH client ModuleLoader: no
  * build step and no runtime imports beyond react.
  */
@@ -23,11 +24,13 @@
   var NS = 'dshPanorama'
   var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'
   var DEFAULT_REFRESH_MS = 10000
-  var REFRESH_OPTIONS = [0, 5000, 10000, 30000]
-  var TIMELINE_PAGE = 8
-  var TIMELINE_STEP = 16
-  var MAX_TURNS = 8
+  var REFRESH_OPTIONS = [0, 10000, 30000, 60000]
+  var V4_TABS = ['now', 'sessions', 'system', 'settings']
+  var V4_TURN_PAGE = 2
+  var V4_THEME_KEY = 'dsh.panorama.theme'
+  var V4_TAB_KEY = 'dsh.panorama.tab'
+  var V4_DEFAULT_TAB_KEY = 'dsh.panorama.defaultTab'
+  var V4_DENSITY_KEY = 'dsh.panorama.density'
   var MAX_STEPS = 40
-  var RIBBON_MAX = 8
   var DEFAULT_VISIBLE_STEPS = 8
   var EARLIER_STEP_PAGE = 8

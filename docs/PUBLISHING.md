@@ -8,7 +8,7 @@
 - `package.json`：`repository` / `homepage` / `bugs` / 结构化 `author`；`engines.dsh ^0.3.0-rc.4`、`engines.node >=20`；MIT；`keywords` 含 `dsh-plugin`；不设 `private`。
 - `dsh.bundle.patch` + `dsh.client`；`locale/{zh,en}.json` 有 `meta.title`/`meta.description`，`meta.detail` 省略 → 详情页回退 README（符合 dsh-doc「detail 只能是单图」）。
 - 图标 `icon.svg`（36×36 v4 实底屏+白脉+live 点）；README 截图 `docs/screens/*.png`；`docs/ARCHITECTURE.md`、`DETAIL.md`、`INSTALL.md`。
-- 规范：ESLint 9（0 error / 0 warning）、Prettier 3、`.editorconfig`；`pnpm run check` / `pnpm run lint` / `pnpm run format:check` / `pnpm test`（95/95）/ `pnpm run verify` 全绿。
+- 规范：ESLint 9（0 error / 0 warning）、Prettier 3、`.editorconfig`；`pnpm run check` / `pnpm run lint` / `pnpm run format:check` / `pnpm test`（104/104）/ `pnpm run verify` 全绿。
 - CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）。
 - git：仓库 `D:\Projects\dsh-plugins\dsh-panorama`，远端 `https://github.com/luocheng812/dsh-panorama.git`，tag `v3.0.0`。
 

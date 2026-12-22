@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Panorama",
-    "description": "A read-only cross-session control room for DeepSeek Harness. Open Panorama → Overview from the sidebar to see who is running, who is waiting on you, and where work is stuck: a Now strip (pending → active sessions → 30-minute steps and tokens), an activity pulse, and session cards grouped by workspace. Open Process for one session's latest 4 turns / 40 steps. Token mix, agent fleet, background jobs and recent activity fold in at the page foot. Read-only. Covers only live sessions in this DSH process — not automations, MCP, plugin health or system resources."
+    "description": "Read-only cross-session watch desk (Panorama): one skeleton, light/dark themes, four tabs — Now (who is running, who is waiting, what needs you), Sessions (searchable list, step timeline, governance and todos), System (extensions / automation / governance / runtime groups), Settings (theme / refresh / default tab / density, stored only on this machine). Read-only; live sessions of this process only."
   }
 }

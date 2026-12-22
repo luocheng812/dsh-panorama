@@ -19,15 +19,12 @@
     var data = props.data
     var t = props.t
     var derived = props.derived
-    var onBack = props.onBack
     var slotsInfo = props.slotsInfo || { available: false, nodes: [] }
     var plugins = isObj(data && data.plugins) ? data.plugins : { available: false }
     var mcp = isObj(data && data.mcp) ? data.mcp : { available: false }
     var auto = isObj(data && data.automation) ? data.automation : { available: false }
     var skills = isObj(data && data.skills) ? data.skills : { available: false }
     var models = isObj(data && data.models) ? data.models : { available: false }
-    var goalSummary = (derived && derived.goalSummary) || { total: 0 }
-    var goals = (derived && derived.goals) || []
     var autoItems = arrOf(auto.items)
     var skillItems = arrOf(skills.items)
     var modelItems = arrOf(models.items)
@@ -66,16 +63,7 @@
             h('span', { className: 'dshpano-sysrow-main' }, it.title || it.id || ''),
             h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.scheduledAt ? ' · ' + fmtClock(it.scheduledAt) : '')))
         })
-        : (auto.available !== false ? h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')) : null),
-      goals.length
-        ? h('div', { style: { marginTop: '8px' } },
-          h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'fold.schedule.goals')),
-          sysRows(goals.slice(0, 6), function (g, i) {
-            return h('li', { key: 'gi' + i, className: 'dshpano-sysrow' },
-              h('span', { className: 'dshpano-sysrow-main' }, g.objective || '—'),
-              h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + g.phase) + ' · ' + tr(t, 'goal.rounds', { n: g.roundsStarted, max: g.maxGoalRounds })))
-          }))
-        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.goals.empty')))
+        : (auto.available !== false ? h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')) : null))
     var skillsChildren = skillItems.length
       ? sysRows(skillItems.slice(0, 12), function (it, i) {
         return h('li', { key: 'si' + i, className: 'dshpano-sysrow' },
@@ -145,48 +133,90 @@
           }))
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note'))
 
-    return h('div', { className: 'dshpano-system' },
-      h('div', { className: 'dshpano-l2bar' },
-        h('button', { type: 'button', className: 'dshpano-btn dshpano-l2back', onClick: onBack },
-          h(Glyph, { name: 'chevronRight', size: 13, className: 'dshpano-rot180' }), tr(t, 'system.back')),
-        h('span', { className: 'dshpano-model-hint' }, tr(t, 'system.sub'))),
-      h('div', { className: 'dshpano-sysgrid' },
-        h(SystemDomainCard, { t: t, domain: 'plugins', title: tr(t, 'system.plugins.title'), glyph: 'layers',
-          available: plugins.available, reason: plugins.reason,
-          meta: plugins.available ? tr(t, 'system.plugins.meta', { n: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) }) : null }, pluginChildren),
-        h(SystemDomainCard, { t: t, domain: 'mcp', title: tr(t, 'system.mcp.title'), glyph: 'wrench',
-          available: mcp.available, reason: mcp.reason,
-          meta: mcp.available ? tr(t, 'system.mcp.meta', { n: num(mcp.total), on: num(mcp.connected), tools: num(mcp.tools) }) : null }, mcpChildren),
-        h(SystemDomainCard, { t: t, domain: 'automation', title: tr(t, 'system.automation.title'), glyph: 'clock',
-          available: auto.available !== false, reason: auto.reason,
-          meta: tr(t, 'system.automation.meta', { n: num(auto.total), on: num(auto.active), goals: num(goalSummary.total) }) }, autoChildren),
-        h(SystemDomainCard, { t: t, domain: 'skills', title: tr(t, 'system.skills.title'), glyph: 'flag',
-          available: skills.available, reason: skills.reason,
-          meta: skills.available ? tr(t, 'system.skills.meta', { n: num(skills.total), providers: arrOf(skills.byProvider).length }) : null }, skillsChildren),
-        h(SystemDomainCard, { t: t, domain: 'models', title: tr(t, 'system.models.title'), glyph: 'bot',
-          available: models.available, reason: models.reason,
-          meta: models.available ? tr(t, 'system.models.meta', { providers: arrOf(models.providers).length, n: num(models.total) }) : null }, modelsChildren),
-        h(SystemDomainCard, { t: t, domain: 'slots', title: tr(t, 'system.slots.title'), glyph: 'branch',
-          available: slotsInfo.available, reason: slotsInfo.reason,
-          meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren),
-        h(SystemDomainCard, { t: t, domain: 'permissions', title: tr(t, 'system.permissions.title'), glyph: 'shield',
-          available: permDomain.available, reason: permDomain.reason,
-          meta: permDomain.available ? tr(t, 'system.permissions.meta', { n: permOptions.length, def: permDomain.defaultPreset || '—' }) : null }, permChildren),
-        h(SystemDomainCard, { t: t, domain: 'team', title: tr(t, 'system.team.title'), glyph: 'user',
-          available: teamDomain.available, reason: teamDomain.reason,
-          meta: teamDomain.available ? tr(t, 'system.team.meta', { sessions: num(teamDomain.enabledSessions), n: num(teamDomain.total), pending: num(teamDomain.pending), prog: num(teamDomain.inProgress), done: num(teamDomain.completed) }) : null }, teamChildren),
-        h(SystemDomainCard, { t: t, domain: 'workflows', title: tr(t, 'system.workflows.title'), glyph: 'branch',
-          available: wfDomain.available, reason: wfDomain.reason,
-          meta: wfDomain.available ? tr(t, 'system.workflows.meta', { n: num(wfDomain.total), active: num(wfDomain.active) }) : null }, wfChildren),
-        h(SystemDomainCard, { t: t, domain: 'terminals', title: tr(t, 'system.terminals.title'), glyph: 'play',
-          available: termDomain.available, reason: termDomain.reason,
-          meta: termDomain.available ? tr(t, 'system.terminals.meta', { backends: arrOf(termDomain.backends).length, n: num(termDomain.total), live: num(termDomain.live) }) : null }, termChildren),
-        h(SystemDomainCard, { t: t, domain: 'telemetry', title: tr(t, 'system.telemetry.title'), glyph: 'activity',
-          available: teleDomain.available, reason: teleDomain.reason,
-          meta: teleDomain.available ? tr(t, 'system.telemetry.meta', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : null }, teleChildren),
-        h(SystemDomainCard, { t: t, domain: 'credentials', title: tr(t, 'system.credentials.title'), glyph: 'shield',
-          available: credDomain.available, reason: credDomain.reason,
-          meta: credDomain.available ? tr(t, 'system.credentials.meta', { n: num(credDomain.total), scopes: arrOf(credDomain.byScope).length }) : null }, credChildren)))
+    // v4.0.0: four collapsible groups over the same 12 read-only domains.
+    var planOn = 0
+    var planSessions = arrOf(derived && derived.sessions)
+    for (var psi = 0; psi < planSessions.length; psi++) {
+      var pg = planSessions[psi] && planSessions[psi].governance
+      if (pg && pg.plan && pg.plan.available && pg.plan.active) planOn++
+    }
+    var extSum = [
+      plugins.available !== false ? tr(t, 'v4.system.ext.plugins', { total: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) }) : tr(t, 'v4.system.unavailable'),
+      mcp.available !== false ? tr(t, 'v4.system.ext.mcp', { on: num(mcp.connected), total: num(mcp.total) }) : tr(t, 'v4.system.unavailable'),
+      skills.available !== false ? tr(t, 'v4.system.ext.skills', { n: num(skills.total) }) : tr(t, 'v4.system.unavailable'),
+      models.available !== false ? tr(t, 'v4.system.ext.models', { n: num(models.total) }) : tr(t, 'v4.system.unavailable'),
+    ].join(' · ')
+    var autoSum = [
+      auto.available !== false ? tr(t, 'v4.system.auto.schedule', { total: num(auto.total), active: num(auto.active), paused: num(auto.paused) }) : tr(t, 'v4.system.unavailable'),
+      wfDomain.available !== false ? tr(t, 'v4.system.auto.workflows', { total: num(wfDomain.total), active: num(wfDomain.active) }) : tr(t, 'v4.system.unavailable'),
+    ].join(' · ')
+    var govSum = [
+      permDomain.available !== false ? tr(t, 'v4.system.gov.permissions', { preset: permDomain.defaultPreset || '—' }) : tr(t, 'v4.system.unavailable'),
+      tr(t, 'v4.system.gov.plan', { n: planOn }),
+      teamDomain.available !== false ? tr(t, 'v4.system.gov.team', { n: num(teamDomain.total) }) : tr(t, 'v4.system.unavailable'),
+      credDomain.available !== false ? tr(t, 'v4.system.gov.cred', { n: num(credDomain.total) }) : tr(t, 'v4.system.unavailable'),
+    ].join(' · ')
+    var runtimeSum = [
+      termDomain.available !== false ? tr(t, 'v4.system.runtime.terminals', { live: num(termDomain.live) }) : tr(t, 'v4.system.unavailable'),
+      teleDomain.available !== false ? tr(t, 'v4.system.runtime.telemetry', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : tr(t, 'v4.system.unavailable'),
+      slotsInfo.available ? tr(t, 'v4.system.runtime.slots', { n: slotNodes.length }) : tr(t, 'v4.system.unavailable'),
+    ].join(' · ')
+
+    function group(key, name, sum, cards, open) {
+      return h('details', { className: 'dshpano-v4-group', key: key, 'data-group': key, open: open ? true : undefined },
+        h('summary', { className: 'dshpano-v4-gsummary' },
+          h('span', { className: 'dshpano-v4-gchev', 'aria-hidden': 'true' }, h(Glyph, { name: 'chevronDown', size: 13 })),
+          h('span', { className: 'dshpano-v4-gname' }, name),
+          h('span', { className: 'dshpano-v4-gsum' }, sum)),
+        h('div', { className: 'dshpano-v4-gbody' }, cards))
+    }
+
+    var pluginCard = h(SystemDomainCard, { t: t, domain: 'plugins', title: tr(t, 'system.plugins.title'), glyph: 'layers',
+      available: plugins.available, reason: plugins.reason,
+      meta: plugins.available ? tr(t, 'system.plugins.meta', { n: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) }) : null }, pluginChildren)
+    var mcpCard = h(SystemDomainCard, { t: t, domain: 'mcp', title: tr(t, 'system.mcp.title'), glyph: 'wrench',
+      available: mcp.available, reason: mcp.reason,
+      meta: mcp.available ? tr(t, 'system.mcp.meta', { n: num(mcp.total), on: num(mcp.connected), tools: num(mcp.tools) }) : null }, mcpChildren)
+    var autoCard = h(SystemDomainCard, { t: t, domain: 'automation', title: tr(t, 'system.automation.title'), glyph: 'clock',
+      available: auto.available !== false, reason: auto.reason,
+      meta: tr(t, 'system.automation.meta', { n: num(auto.total), on: num(auto.active), goals: num(derived && derived.goalSummary ? derived.goalSummary.total : 0) }) }, autoChildren)
+    var skillsCard = h(SystemDomainCard, { t: t, domain: 'skills', title: tr(t, 'system.skills.title'), glyph: 'flag',
+      available: skills.available, reason: skills.reason,
+      meta: skills.available ? tr(t, 'system.skills.meta', { n: num(skills.total), providers: arrOf(skills.byProvider).length }) : null }, skillsChildren)
+    var modelsCard = h(SystemDomainCard, { t: t, domain: 'models', title: tr(t, 'system.models.title'), glyph: 'bot',
+      available: models.available, reason: models.reason,
+      meta: models.available ? tr(t, 'system.models.meta', { providers: arrOf(models.providers).length, n: num(models.total) }) : null }, modelsChildren)
+    var slotsCard = h(SystemDomainCard, { t: t, domain: 'slots', title: tr(t, 'system.slots.title'), glyph: 'branch',
+      available: slotsInfo.available, reason: slotsInfo.reason,
+      meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren)
+    var permCard = h(SystemDomainCard, { t: t, domain: 'permissions', title: tr(t, 'system.permissions.title'), glyph: 'shield',
+      available: permDomain.available, reason: permDomain.reason,
+      meta: permDomain.available ? tr(t, 'system.permissions.meta', { n: permOptions.length, def: permDomain.defaultPreset || '—' }) : null }, permChildren)
+    var teamCard = h(SystemDomainCard, { t: t, domain: 'team', title: tr(t, 'system.team.title'), glyph: 'user',
+      available: teamDomain.available, reason: teamDomain.reason,
+      meta: teamDomain.available ? tr(t, 'system.team.meta', { sessions: num(teamDomain.enabledSessions), n: num(teamDomain.total), pending: num(teamDomain.pending), prog: num(teamDomain.inProgress), done: num(teamDomain.completed) }) : null }, teamChildren)
+    var wfCard = h(SystemDomainCard, { t: t, domain: 'workflows', title: tr(t, 'system.workflows.title'), glyph: 'branch',
+      available: wfDomain.available, reason: wfDomain.reason,
+      meta: wfDomain.available ? tr(t, 'system.workflows.meta', { n: num(wfDomain.total), active: num(wfDomain.active) }) : null }, wfChildren)
+    var termCard = h(SystemDomainCard, { t: t, domain: 'terminals', title: tr(t, 'system.terminals.title'), glyph: 'play',
+      available: termDomain.available, reason: termDomain.reason,
+      meta: termDomain.available ? tr(t, 'system.terminals.meta', { backends: arrOf(termDomain.backends).length, n: num(termDomain.total), live: num(termDomain.live) }) : null }, termChildren)
+    var teleCard = h(SystemDomainCard, { t: t, domain: 'telemetry', title: tr(t, 'system.telemetry.title'), glyph: 'activity',
+      available: teleDomain.available, reason: teleDomain.reason,
+      meta: teleDomain.available ? tr(t, 'system.telemetry.meta', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : null }, teleChildren)
+    var credCard = h(SystemDomainCard, { t: t, domain: 'credentials', title: tr(t, 'system.credentials.title'), glyph: 'shield',
+      available: credDomain.available, reason: credDomain.reason,
+      meta: credDomain.available ? tr(t, 'system.credentials.meta', { n: num(credDomain.total), scopes: arrOf(credDomain.byScope).length }) : null }, credChildren)
+
+    return h('div', { className: 'dshpano-system dshpano-v4-system' },
+      h('div', { className: 'dshpano-v4-systemhead' },
+        h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'system.title')),
+        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'v4.system.head'))),
+      h('div', { className: 'dshpano-v4-groups' },
+        group('ext', tr(t, 'v4.system.group.ext'), extSum, [pluginCard, mcpCard, skillsCard, modelsCard], true),
+        group('automation', tr(t, 'v4.system.group.automation'), autoSum, [autoCard, wfCard], false),
+        group('governance', tr(t, 'v4.system.group.governance'), govSum, [permCard, teamCard, credCard], false),
+        group('runtime', tr(t, 'v4.system.group.runtime'), runtimeSum, [termCard, teleCard, slotsCard], false)))
   }
 
   // ── Phase 3 · conversation.session.panel.section slim summary ───────────

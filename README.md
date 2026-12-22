@@ -2,68 +2,75 @@
 
 > 给同时开很多会话与子智能体的人：一屏看清**谁在跑、谁在等你、什么快满了、时间与 Token 花在哪**。
 
-`dsh-panorama` · **v3.4.0** · DSH `^0.3.0-rc.4` · MIT
+`dsh-panorama` · **v4.0.0** · DSH `^0.3.0-rc.4` · MIT
 
-全景是 DeepSeek Harness（DSH）的一个只读插件：它把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一页「舰队指挥台」，并能下钻到单个会话最近几轮的步骤时间线。它**只读**——不会审批、停止、继续或修改任何会话。
+全景是 DeepSeek Harness（DSH）的一个只读插件：把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一个**一套骨架 · 浅 / 深两主题 · 四个 tab** 的值班台。它**只读**——不会审批、停止、继续或修改任何会话。
 
 ## 界面
 
-![全景总览（1440×900）](docs/screens/overview.png)
+四个 tab 共享同一副骨架（页头 / 标签栏 / 内容 / 页脚），主题切换只替换 `--pano-*` token：
 
-![全景过程视图](docs/screens/process.png)
+| 此刻（默认）                                     | 会话                                               |
+| ------------------------------------------------ | -------------------------------------------------- |
+| ![此刻 · 浅色](docs/screens/v4-light-now.png)    | ![会话 · 浅色](docs/screens/v4-light-sessions.png) |
+| **系统**                                         | **设置**                                           |
+| ![系统 · 浅色](docs/screens/v4-light-system.png) | ![设置 · 浅色](docs/screens/v4-light-settings.png) |
 
-![系统与扩展页](docs/screens/system.png)
+深色两主题：
 
-## 它能做什么
+| 此刻                                         | 会话                                              | 系统                                            | 设置                                              |
+| -------------------------------------------- | ------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| ![此刻 · 深色](docs/screens/v4-dark-now.png) | ![会话 · 深色](docs/screens/v4-dark-sessions.png) | ![系统 · 深色](docs/screens/v4-dark-system.png) | ![设置 · 深色](docs/screens/v4-dark-settings.png) |
 
-- **此刻条四格**：需要你 / 运行中 / 今天完成 / 异常。待你处理 > 0 时首格可点，直接筛到等待处理；异常格聚合近 30 分钟工具失败，≥85% 上下文紧张的会话多时也可点筛到这些会话。
-- **「现在需要你」**：只有阻塞的审批 / 提问才出现（空态整块不渲染），按已等时长倒序、最多 3 行，点行打开对应会话；超过 3 条给「查看全部」。
-- **活动脉搏**：右栏 30 分钟堆叠柱图（模型步 / 工具调用 / 失败点，可按分钟悬停或键盘查看明细）。
-- **会话列表**：单列、不按工作区分组；固定排序 需要你 → 运行中 → 后台 → 空闲（新→旧）。一张卡 = 一条会话，含当前阶段、本轮耗时 / 步数 / 工具 / Token、上下文水位、待处理提醒、子智能体与后台任务。筛选（等待处理 / 上下文紧张 / 后台 / 空闲）入口在「此刻条」与「全部会话」折叠里。
-- **今天**：右栏本地日滚动口径 —— 会话 / 轮次、步骤 / 工具、失败、Token 输入 / 输出、模型 / 工具耗时占比。
-- **主线之外**：后台任务、定时任务、子代理计数。
-- **页尾 5 个折叠入口**：全部会话（含空闲、子代理与最近活动时间线）/ 后台任务 / 定时 · 目标 / 系统与扩展（覆盖边界 + 编队树）/ 用量明细（Token 构成环 + 耗时构成 + 上下文水位排行）。默认折叠，点开才展开。
-- **L2 会话工作区**：从会话卡「查看过程」下钻（不再有全局「过程」tab）。顶部「此刻」四格（此刻 / 轮次·步骤 / 上下文 / 本轮用量）→ 轮次折叠 + 步骤时间线；右侧检查器：本会话统计、Token / 上下文、**待办（todo）**、**目标（goal）**、子智能体、后台任务、**边界与压缩**（compaction 次数、失败步骤、读入事件、worktree）。默认最近 8 步，可「显示更早步骤」。
-- **系统与扩展页**：从页尾「系统与扩展」折叠或「打开系统与扩展页 →」进入（同一 main 内的二级视图，「← 全景」返回）。六域只读汇总：插件（含失败诊断）、MCP（连接状态 / 工具数）、定时与目标、技能、模型、占座登记（本插件注册的三个 slot 座位）。服务不可用时显示「该服务不可用」，不伪装成 0。
-- **原生会话面板的「全景」窄条**：在 DSH 的会话面板（标题栏开关）里多一个只读「全景」section（`conversation.session.panel.section`，order 30）：上下文水位、待办完成数、子代理计数、目标状态；「在全景中查看」跳到全景并打开该会话的 L2 工作区。
-- **目标（goal）进入 L1/L2**：读取 DSH 的 `goal` 投影（`goal/change`）——右栏「主线之外」之外，页尾「定时 · 目标」折叠列出每个目标（objective / phase / roundsStarted / maxGoalRounds / 阻塞原因），L2 检查器显示本会话当前目标；目标来自 `sessionProjections.getProjections(session).values.goal`，缺失时为 null 不伪造。
-- **新数据域（schemaVersion 2）**：每会话新增 `todos`、`goal`、`subagents`（直接子代计数与列表）、`boundaries`（compactions / failedSteps / eventsRead / windowFromSeq / truncated / worktrees）；顶层新增 `skills`、`models` 只读域；`schemaVersion` 升至 2（追加，v1 客户端仍可读）。
-- **可访问性**：脉搏可聚焦后用 ←/→ 逐分钟查看；折叠入口是原生 `<details>`（键盘可达）；`prefers-reduced-motion`；字号下限 12px；中 / 英双语；亮 / 暗主题自动适配（全部走 DSH 主题 token，无 hex 兜底）。
-- **响应式**：1440 桌面（双栏 300px 证据栏，首屏 6 张完整会话卡）/ 1100（证据栏 280px）/ ≤1023 单栏 / 820 / ≤620 紧凑。
+## 四个 tab
+
+- **此刻（Now）**：4 格「此刻条」（待你处理 / 运行中 / 今天完成 / 异常）→ 只有阻塞的审批 / 提问才出现的「现在需要你」→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills；固定排序 需要你 → 运行中 → 后台 → 空闲）→ 右栏活动脉搏 / 今天 / 主线之外。会话卡一条含：状态点、标题、阶段、**上下文水位条**、后台 / 待办 / 子代理 / 工具失败数、模型、本轮耗时。点卡或「查看过程」进入**会话** tab 并选中该会话；点标题（或会话页的「打开会话 ↗」）才跳原生 DSH 会话。
+- **会话（Sessions）**：三栏工作区。左「会话轨道」：搜索框 + 全部 / 运行中 / 空闲过滤，点行就地切换。中「本会话」：标题 + 状态 / 模型 / 轮次·步骤 / 上下文 + 轮次窗口（**默认最近 2 轮**，「加载更早」每次 +2 轮；最近一轮默认展开，步骤默认最近 8 步可展开更早；截断时脚注写清已读事件 / 窗口前 N）。右「检查器」固定四卡：**治理与协作 → 待办 → 目标 → 边界与压缩**（无数据时显示一行「这个会话还没有这项数据」）。
+- **系统（System）**：12 个只读域收进 4 个可折叠组：**扩展**（插件 / MCP / 技能 / 模型）、**自动化**（定时 / 工作流）、**治理**（权限预设 / 团队任务 / 凭据状态）、**运行时**（终端 / 遥测 / 占座）。每组 `summary` 一行汇总（如「插件 282（255 启用 · 1 失败）· MCP 4/5 已连」），首组默认展开，其余点开。服务不可用时如实标注，不伪装成 0。
+- **设置（Settings）**：主题（跟随系统 / 浅色 / 深色）、刷新间隔（10 / 30 / 60 秒；手动刷新随时可用）、默认 tab（此刻 / 会话 / 系统）、密度（舒适 / 紧凑）。只写本机 `localStorage`，**不改 DSH 配置**，页面无 fetch、无写请求。
+
+页头常驻：主题分段（跟随系统 / 浅色 / 深色）、立即刷新、更新时间；标签栏右侧一行当前 tab 的说明；页脚写只读来源与刷新状态。
+
+## 主题、刷新与记忆
+
+- **主题**：`data-theme="light" | "dark"` 两套 `--pano-*` token；`auto` 跟随 `prefers-color-scheme` 并**实时**响应系统切换。无 hex，对比度按 WCAG AA 校过。
+- **刷新**：默认每 10 秒自动刷新；可选 0（手动）/ 10 / 30 / 60 秒；也可点「立即刷新」。页面在后台 tab 时跳过自动轮询。
+- **本机偏好**（`localStorage`）：`dsh.panorama.theme`、`dsh.panorama.tab`、`dsh.panorama.defaultTab`、`dsh.panorama.density`；刷新间隔 `dsh-panorama.refreshMs`；选中会话 `dsh-panorama.session`。写失败时静默回退到默认值。
+- **URL hash**：`#now | #sessions | #system | #settings` 与 `#sessions/<id>`；`hashchange` 同步（前进 / 后退 / 手改地址）。
+- **键盘**：标签栏 `role=tablist`，←/→ 切换并移动焦点，roving tabindex；活动脉搏可聚焦后逐分钟 ←/→ / Home / End；系统组是原生 `<details>`；`prefers-reduced-motion` 下动效全关；字号下限 12px；中 / 英双语。
+
+## 数据与边界
+
+- **只读**：Host 只注册一条需要 DSH 登录态的 `GET /api/dsh-panorama/snapshot` 路由（`cache-control: no-store`），只调用读 API；不写会话、不停任务、不改 profile 设置，无外网请求。
+- **数据范围**：只覆盖当前 DSH 进程内存中已加载的 live 会话（含子智能体）；重启即清空；未加载的历史会话不出现。快照 `schemaVersion` 为 3：每会话含 `todos` / `goal` / `subagents` / `boundaries` / `governance` / `deliverables`；顶层含 `automation` / `plugins` / `mcp` / `skills` / `models` / `permissions` / `team` / `workflows` / `terminals` / `telemetry` / `credentials`（凭据只列 key 名 + 是否 configured，绝不读值）。缺 service 时 `available:false`。
+- **过程数据**：来自每个会话最近 1600 条事件；轮次窗口默认最近 2 轮，可继续加载；每轮步骤默认最近 8 步；截断在界面标注。
+- **隐私**：页面会显示会话标题、用户输入 / 助手文本 / 工具参数的前 160–220 字摘要、cwd 绝对路径、模型与耗时；任何能访问该 DSH 的已认证用户都能看到所有 live 会话（DSH 按单用户主机设计）。详见 [docs/DETAIL.md](docs/DETAIL.md)。
 
 要求：DeepSeek Harness `0.3.0-rc.4` 或同一 `0.3.x` 系列（见 [`engines.dsh`](package.json)）。运行时不依赖任何第三方 npm 包。
 
-从发布的 tarball 安装（`dist/` 下）：
+从发布 tarball 安装（`dist/` 下）：
 
 ```sh
 # 先解包到任意目录（文件夹里是 package/）
-tar -xzf dsh-panorama-3.4.0.tgz -C C:\\dsh-plugins
+tar -xzf dsh-panorama-4.0.0.tgz -C C:\\dsh-plugins
 # 打开 DSH → 侧栏「插件」→「添加插件」→「安装第三方插件」→ 填入解压后的目录路径
 # 或在 DSH 完全退出后，用 CLI 直接安装 tarball：
-dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-3.4.0.tgz
+dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-4.0.0.tgz
 ```
 
-安装后侧栏出现「全景」入口（zh）/「Panorama」（en）。图标是统一的「屏中脉 v4」：实心圆角屏 + 白色脉搏线 + 右上 live 点（侧栏用同骨的实心 currentColor 版）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
+安装后侧栏出现「全景」入口（zh）/「Panorama」（en）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
+
+原生会话面板里还有一个只读「全景」窄条（`conversation.session.panel.section`，order 30）：上下文水位、待办完成数、子代理计数、目标状态；「在全景中查看」跳到全景的**会话** tab 并打开该会话。DSH 官方 Settings 壳里另有「全景」设置页（`settings.section` + `settings.section.icon`），与页内设置共用本机偏好。
 
 ## 兼容性与版本
 
 | 项目     | 值                                                                                |
 | -------- | --------------------------------------------------------------------------------- |
-| 当前版本 | `3.4.0`（[CHANGELOG](CHANGELOG.md)）                                              |
+| 当前版本 | `4.0.0`（[CHANGELOG](CHANGELOG.md)）                                              |
 | DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下 |
 | 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测             |
 | 依赖     | 运行时 0 第三方依赖；构建 / 测试仅用 Node.js 内置模块（≥ 20）                     |
 | 语言     | 简体中文、English                                                                 |
-
-> DSH 不满足 `engines.dsh` 时会以 `incompatible-version` 拒绝加载，不会静默出空页。请不要用 `allow-version` 越过兼容护栏；请等插件适配新 DSH 版本。
-
-## 数据、隐私与限制
-
-- **只读**：Host 只注册一条需要 DSH 登录态的 `GET /api/dsh-panorama/snapshot` 路由（`cache-control: no-store`），只调用读 API；不写会话、不停任务、不改 profile 设置。
-- **会显示什么**：会话标题、用户输入 / 助手文本 / 工具参数的前 160–220 字摘要、cwd 绝对路径、模型、Token 与耗时。任何能访问该 DSH 的已认证用户都能看到**所有** live 会话（DSH 本身按单用户主机设计，没有按会话的 ACL）。在共享 / 远程部署前请先了解这一点。
-- **数据边界**：只覆盖当前 DSH 进程内存中已加载的 live 会话，重启即清空；未加载的历史会话不出现。快照顶层还有只读的 `automation` / `plugins` / `mcp` / `skills` / `models` 五域（缺 service 时 `available:false`）与 `schemaVersion`（当前 2）；`today` 为本地日口径；每会话 `todos` / `goal` / `subagents` / `boundaries` 来自投影与事件窗口；`worktree` 来自 `worktree` 投影。过程视图基于每个会话最近 1600 条事件，最多显示最近 8 轮 / 40 步（界面会标注截断）。
-- **无遥测**：插件不向外发送任何数据，也不发起任何外部网络请求。
-- 口径细节见 [docs/DETAIL.md](docs/DETAIL.md) 与 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
 
 ## 开发
 
@@ -79,8 +86,8 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 
 - `index.js` —— Host 半部分（ES module）：只读路由 + 事件日志 → 快照推导。
 - `src/*.js` —— Client 半部分源码（纯 `React.createElement` + 内联 CSS + 手写 SVG）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
-- `test/` —— `node:test` 测试，随包发布：**95 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
-- `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）。
+- `test/` —— `node:test` 测试，随包发布：**104 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言含 10 条 v4 断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
+- `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`screens/`（v4 双主题实拍）。
 - `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。
 
 ```sh
@@ -97,12 +104,12 @@ pnpm run typecheck   # tsc -p tsconfig.json（Host index.js + scripts/*.mjs；al
 dsh-panorama/
 ├── index.js            Host 半部分（ESM）：只读 route + 快照推导
 ├── client.js           生成物：src/*.js 的确定性拼接（勿手改）
-├── src/*.js            Client 源码 14 片段（i18n / CSS / 数据 / 图表 / 卡片 / 过程 / 页面）
+├── src/*.js            Client 源码 14 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面）
 ├── cordis.patch.yml    bundle patch（dsh-panorama:overview）
 ├── locale/{zh,en}.json meta.title / meta.description
 ├── icon.svg            36×36 应用图标
 ├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens/
-├── test/               node:test 测试（95 用例）
+├── test/               node:test 测试（104 用例）
 ├── scripts/            build / check / verify / release-manifest
 └── .github/workflows/  ci.yml
 ```

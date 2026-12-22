@@ -1,11 +1,6 @@
 
   // ── Small visual primitives ──────────────────────────────────────────────
 
-  function ctxColorClass(pct) {
-    if (pct >= 85) return 'is-err'
-    if (pct >= 70) return 'is-warn'
-    return ''
-  }
 
   function KpiRow(props) {
     var d = props.derived

@@ -31,11 +31,6 @@
     return Math.max(lo, Math.min(hi, v))
   }
 
-  function pctOf(part, whole) {
-    if (!(whole > 0)) return 0
-    return clamp(Math.round((part / whole) * 1000) / 10, 0, 100)
-  }
-
   /** Safe integer percent (0..100). */
   function pctInt(part, whole) {
     if (!(whole > 0)) return 0
@@ -54,16 +49,6 @@
     var d = new Date(ts)
     if (isNaN(d.getTime())) return '—'
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes())
-  }
-
-  function fmtAgo(ts, now, t) {
-    if (!ts) return '—'
-    var diff = Math.max(0, (now || Date.now()) - ts)
-    if (diff < 6000) return tr(t, 'time.justNow')
-    if (diff < 60000) return tr(t, 'time.secondsAgo', { n: Math.floor(diff / 1000) })
-    if (diff < 3600000) return tr(t, 'time.minutesAgo', { n: Math.floor(diff / 60000) })
-    if (diff < 86400000) return tr(t, 'time.hoursAgo', { n: Math.floor(diff / 3600000) })
-    return tr(t, 'time.daysAgo', { n: Math.floor(diff / 86400000) })
   }
 
   function fmtDuration(ms, t) {
@@ -271,8 +256,3 @@
     )
   }
 
-  function truncate(text, max) {
-    var s = String(text || '')
-    if (s.length <= max) return s
-    return s.slice(0, Math.max(1, max - 1)) + '…'
-  }

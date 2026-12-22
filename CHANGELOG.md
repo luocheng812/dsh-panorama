@@ -9,6 +9,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - 暂无。
 
+## [4.0.0] — 2026-12-23
+
+**重设计：一套骨架 · 浅 / 深两主题 · 四个 tab。** 这是界面层的 breaking change：旧的「页尾 5 折叠 + 系统二级页 + L2 返回条」整体退场，换成一个带标签栏的骨架；数据契约（schemaVersion 3）与只读边界不变。
+
+### Added — 四个 tab（默认「此刻」）
+
+- **此刻（Now）**：4 格此刻条 → ≥1 行的「现在需要你」（仅阻塞时出现）→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills，需你 → 运行中 → 后台 → 空闲）→ 右栏活动脉搏 / 今天 / 主线之外。6 个首屏区块，无页尾折叠、无 Token 环图 / 编队树 / 时间线。
+- **会话（Sessions）**：三栏工作区 —— 左「会话轨道」（搜索 + 全部 / 运行中 / 空闲过滤，点行就地切换）；中「本会话」（标题 + 元信息 + 轮次窗口：默认最近 **2** 轮，可「加载更早」+2 轮，最近一轮默认展开；步骤卡与 flash）；右「检查器」四卡：治理与协作 → 待办 → 目标 → 边界与压缩（无数据时显示「这个会话还没有这项数据」）。
+- **系统（System）**：12 个只读域收进 **4 个可折叠组** —— 扩展（plugins / mcp / skills / models）、自动化（automation / workflows）、治理（permissions / team / credentials）、运行时（terminals / telemetry / slots）；每组 `summary` 一行汇总，首组默认展开；服务不可用如实写「不可用」，不伪装 0。
+- **设置（Settings）**：主题（跟随系统 / 浅色 / 深色）、刷新间隔（10 / 30 / 60 秒，0 = 手动）、默认 tab（此刻 / 会话 / 系统）、密度（舒适 / 紧凑）。只写本机 localStorage，不改 DSH 配置；页面无 fetch / 无写请求。
+
+### Added — 主题、持久化与键盘
+
+- `data-theme="light" | "dark"`：两套 `--pano-*` token（无 hex，按 WCAG AA 校过对比度）；`auto` 跟随 `prefers-color-scheme` 并实时响应系统切换。
+- `data-density="comfortable" | "compact"`：紧凑 = 更多行（会话卡 / 轨道 / 设置行 / 系统组 / 此刻格）。
+- 本机偏好键：`dsh.panorama.theme`、`dsh.panorama.tab`、`dsh.panorama.defaultTab`、`dsh.panorama.density`；刷新间隔仍为 `dsh-panorama.refreshMs`，选中会话仍为 `dsh-panorama.session`。hash 路由 `#now | #sessions | #system | #settings` 与 `#sessions/<id>`，`hashchange` 同步。
+- 标签栏 `role=tablist` + `role=tab` + `role=tabpanel`（`aria-selected` / `aria-controls` / roving tabindex）；←/→ 切换并移动焦点；主题分段 `aria-pressed`；搜索框 `type=search` 带 label；系统组是原生 `<details>`。
+- 动效只留 3 种（脉搏点、新条目 160ms 淡入、hover）；`prefers-reduced-motion` 下全关。字号下限仍 12px；zh / en 新增 **67 + 7 = 74** 个 `v4.*` 键（两 locale 键集合相等）。
+
+### Changed
+
+- 旧「过程」drill-down / `dshpano-l2back` / `dsh-panorama.view` / `#process` 全部退场；从此刻点会话卡（或「查看过程」）→ 进入「会话」tab 并选中该会话；「打开会话 ↗」仍跳原生 DSH 会话。
+- 会话卡更紧凑：阶段一行、上下文水位条、后台 / 待办 / 子代理 / 工具失败 / 模型一行；点卡进会话 tab，点标题/打开按钮进原生。
+- 刷新间隔选项改为 0 / 10 / 30 / 60 秒（移除 5 秒）；默认仍 10 秒。
+- 退役 v3 大块：Footer Fold（5 个）、FleetCard / JobsCard / CoverageCard / Timeline / TokenDonut / TokenCard / ContextCard / PendingBlock、InspectorTokenCard / InspectorContextCard / InspectorSubagentsCard / InspectorDeliverablesCard / InspectorStatsCard（右栏 7 卡 → 4 卡）。
+- 系统页从 12 张并列卡改成 4 组；目标（goal）汇总不再有独立折叠，只在治理组摘要里给「计划模式 n 开」，会话目标仍在右栏。
+- **修复**：`modelCount` 曾在其 `bodyEl` 之后的块里取值（暂时性死区），v4 统一移到渲染前计算。
+- 文档：README / DETAIL / ARCHITECTURE / CONTRIBUTING 更新到 4.0.0；截图换为 v4 实拍（`docs/screens/v4-*.png`）。
+- 测试 **95 → 104**（client-static +10 条 v4 断言，改 8 条旧断言为 v4 契约；host 用例未动）。
+
+
 ## [3.4.0] — 2026-12-22
 
 P2 治理域收口（剩余审计项）+ 覆盖率门禁。**schemaVersion 3**（追加式，旧读取者不受影响）。
