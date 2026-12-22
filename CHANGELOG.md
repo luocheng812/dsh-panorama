@@ -36,7 +36,7 @@ P2 治理域收口（剩余审计项）+ 覆盖率门禁。**schemaVersion 3**�
 ### Changed
 
 - `SNAPSHOT_SCHEMA_VERSION = 3`（v2 字段全部保留）。
-- README/DETAIL/ARCHITECTURE 更新至 3.4.0；README 用例 87 → 95 待补（见下）。
+- README / DETAIL / ARCHITECTURE 更新至 3.4.0，用例 87 → 95。
 
 ## [3.3.0] — 2026-12-22
 
