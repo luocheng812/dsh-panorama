@@ -1,5 +1,5 @@
 /**
- * 运行台 (Run desk) — Host half.
+ * 全景 (Panorama) — Host half.
  *
  * Read-only cross-session overview. This module registers one authenticated,
  * exact Fetch route on the DSH Connection service. It reads live DSH state on
@@ -7,10 +7,10 @@
  * plugin configuration. All effect-scoped registrations unwind on unload.
  */
 
-export const name = 'dsh-view-overview'
+export const name = 'dsh-panorama'
 export const inject = ['connection']
 
-const ROUTE = '/api/dsh-view-overview/snapshot'
+const ROUTE = '/api/dsh-panorama/snapshot'
 const MAX_TEXT = 220
 const READ_WINDOW = 1600
 const PROCESS_MAX_TURNS = 4
@@ -2272,7 +2272,7 @@ export function apply(ctx) {
           }
         }
       }),
-    'dsh-view-overview: read-only snapshot route'
+    'dsh-panorama: read-only snapshot route'
   )
 }
 

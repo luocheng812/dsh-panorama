@@ -36,17 +36,17 @@
     })
     var activeCount = 0
     for (var sc = 0; sc < d.subs.length; sc++) if (d.subs[sc].status !== 'idle') activeCount++
-    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'fleet.title') },
-      h('div', { className: 'dshov-card-head', style: { marginBottom: '8px' } },
-        h('div', { className: 'dshov-card-head-main' },
-          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 15 })),
-          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'fleet.title'))),
-        h('span', { className: 'dshov-card-sub' }, tr(t, 'fleet.count', { total: d.subs.length, active: activeCount }))),
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'fleet.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'fleet.title'))),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'fleet.count', { total: d.subs.length, active: activeCount }))),
       roots.length === 0
-        ? h('div', { className: 'dshov-fleet-empty' },
-          h('span', { className: 'dshov-fleet-empty-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 14 })),
+        ? h('div', { className: 'dshpano-fleet-empty' },
+          h('span', { className: 'dshpano-fleet-empty-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 14 })),
           h('span', null, tr(t, 'fleet.empty')))
-        : h('div', { className: 'dshov-fleet' }, roots.slice(0, 3).map(function (root) {
+        : h('div', { className: 'dshpano-fleet' }, roots.slice(0, 3).map(function (root) {
           var kids = childMap[root.id] || []
           var shown = kids.slice(0, 6)
           var rs = summaryOf(root, now)
@@ -55,26 +55,26 @@
           var rtitle = sessionTitle(root, t)
           var rmeta = rs.steps ? tr(t, 'session.steps', { n: rs.steps }) : ''
           if (!rmeta && root.openTurn != null) rmeta = 'T' + root.openTurn
-          return h('div', { key: root.id, className: 'dshov-fleet-group' },
-            h('button', { type: 'button', className: 'dshov-fleet-root', onClick: function () { onProcess(root.id) }, title: sessionFullTitle(root) || tr(t, 'session.openProcess', { title: rtitle }) },
-              h('span', { className: 'dshov-status-dot is-sm', 'data-status': root.status || 'idle', 'aria-hidden': 'true' }),
-              h('span', { className: 'dshov-fleet-title' }, rtitle),
-              rmeta ? h('span', { className: 'dshov-fleet-meta' }, rmeta) : null,
-              rel > 0 ? h('span', { className: 'dshov-fleet-meta' }, fmtDuration(rel, t)) : null),
-            h('div', { className: 'dshov-fleet-tree' }, shown.map(function (kid) {
+          return h('div', { key: root.id, className: 'dshpano-fleet-group' },
+            h('button', { type: 'button', className: 'dshpano-fleet-root', onClick: function () { onProcess(root.id) }, title: sessionFullTitle(root) || tr(t, 'session.openProcess', { title: rtitle }) },
+              h('span', { className: 'dshpano-status-dot is-sm', 'data-status': root.status || 'idle', 'aria-hidden': 'true' }),
+              h('span', { className: 'dshpano-fleet-title' }, rtitle),
+              rmeta ? h('span', { className: 'dshpano-fleet-meta' }, rmeta) : null,
+              rel > 0 ? h('span', { className: 'dshpano-fleet-meta' }, fmtDuration(rel, t)) : null),
+            h('div', { className: 'dshpano-fleet-tree' }, shown.map(function (kid) {
               var ktitle = sessionTitle(kid, t)
               var kp = processOf(kid)
               var ks = summaryOf(kid, now)
               var kel = elapsedOf(kid, now, kp)
               var kstage = stageView(kid, t)
-              return h('button', { key: kid.id, type: 'button', className: 'dshov-fleet-child', onClick: function () { onProcess(kid.id) }, title: (sessionFullTitle(kid) || ktitle) + ' · ' + tr(t, 'session.openProcess', { title: ktitle }) },
-                h('span', { className: 'dshov-status-dot is-sm', 'data-status': kid.status || 'idle', 'aria-hidden': 'true' }),
-                h('span', { className: 'dshov-fleet-title' }, ktitle),
+              return h('button', { key: kid.id, type: 'button', className: 'dshpano-fleet-child', onClick: function () { onProcess(kid.id) }, title: (sessionFullTitle(kid) || ktitle) + ' · ' + tr(t, 'session.openProcess', { title: ktitle }) },
+                h('span', { className: 'dshpano-status-dot is-sm', 'data-status': kid.status || 'idle', 'aria-hidden': 'true' }),
+                h('span', { className: 'dshpano-fleet-title' }, ktitle),
                 kid.status === 'running' || kid.status === 'waiting'
-                  ? h('span', { className: 'dshov-fleet-meta', title: kstage.detail || kstage.label }, kstage.detail ? truncate(kstage.detail, 28) : '')
+                  ? h('span', { className: 'dshpano-fleet-meta', title: kstage.detail || kstage.label }, kstage.detail ? truncate(kstage.detail, 28) : '')
                   : null,
-                h('span', { className: 'dshov-fleet-meta' }, kel > 0 ? fmtDuration(kel, t) : (ks.turns ? 'T' + ks.turns : '')))
-            }), kids.length > 6 ? h('div', { className: 'dshov-fleet-more' }, tr(t, 'fleet.more', { n: kids.length - 6 })) : null))
+                h('span', { className: 'dshpano-fleet-meta' }, kel > 0 ? fmtDuration(kel, t) : (ks.turns ? 'T' + ks.turns : '')))
+            }), kids.length > 6 ? h('div', { className: 'dshpano-fleet-more' }, tr(t, 'fleet.more', { n: kids.length - 6 })) : null))
         }))
     )
   }
@@ -95,21 +95,21 @@
     var ownerTitle = props.ownerTitle || ''
     var onOpen = props.onOpen
     var content = [
-      h('span', { key: 'top', className: 'dshov-job-top' },
-        h('span', { className: 'dshov-job-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: status === 'stopping' ? 'clock' : 'play', size: 12 })),
-        h('span', { className: 'dshov-job-label', title: job.label || job.id }, job.label || job.id),
-        h('span', { className: 'dshov-job-status' },
-          h('span', { className: 'dshov-job-status-dot', 'data-status': status, 'aria-hidden': 'true' }),
+      h('span', { key: 'top', className: 'dshpano-job-top' },
+        h('span', { className: 'dshpano-job-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: status === 'stopping' ? 'clock' : 'play', size: 12 })),
+        h('span', { className: 'dshpano-job-label', title: job.label || job.id }, job.label || job.id),
+        h('span', { className: 'dshpano-job-status' },
+          h('span', { className: 'dshpano-job-status-dot', 'data-status': status, 'aria-hidden': 'true' }),
           tr(t, jobStatusKey(status)), elapsed > 0 ? ' · ' + fmtDuration(elapsed, t) : '')),
     ]
     var sub = []
     if (ownerTitle) sub.push(h('span', { key: 'owner', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, ownerTitle))
-    if (job.kind || job.detail || job.progress) sub.push(h('span', { key: 'detail', className: 'dshov-job-detail' }, job.detail || job.progress || job.kind))
-    if (sub.length) content.push(h('span', { key: 'sub', className: 'dshov-job-sub' }, sub))
+    if (job.kind || job.detail || job.progress) sub.push(h('span', { key: 'detail', className: 'dshpano-job-detail' }, job.detail || job.progress || job.kind))
+    if (sub.length) content.push(h('span', { key: 'sub', className: 'dshpano-job-sub' }, sub))
     if (onOpen && job.owner) {
-      return h('button', { type: 'button', className: 'dshov-job', onClick: function () { onOpen(job.owner) }, title: tr(t, 'jobs.open') + (ownerTitle ? ' · ' + ownerTitle : '') }, content)
+      return h('button', { type: 'button', className: 'dshpano-job', onClick: function () { onOpen(job.owner) }, title: tr(t, 'jobs.open') + (ownerTitle ? ' · ' + ownerTitle : '') }, content)
     }
-    return h('div', { className: 'dshov-job' }, content)
+    return h('div', { className: 'dshpano-job' }, content)
   }
 
   function JobsCard(props) {
@@ -119,13 +119,13 @@
     var byId = props.sessionById
     var onOpen = props.onOpen
     if (!jobs.length) return null
-    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'jobs.title') },
-      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
-        h('div', { className: 'dshov-card-head-main' },
-          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'job', size: 15 })),
-          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'jobs.title'))),
-        h('span', { className: 'dshov-card-sub' }, jobs.length + '')),
-      h('div', { className: 'dshov-jobs' }, jobs.map(function (job) {
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'jobs.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'job', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'jobs.title'))),
+        h('span', { className: 'dshpano-card-sub' }, jobs.length + '')),
+      h('div', { className: 'dshpano-jobs' }, jobs.map(function (job) {
         var owner = job.owner ? byId.get(job.owner) : null
         return h(JobRow, {
           key: job.id, job: job, t: t, now: now, onOpen: owner ? onOpen : null,
@@ -144,39 +144,39 @@
     var hasAny = (data.automation !== undefined || data.plugins !== undefined || data.mcp !== undefined)
     if (!hasAny) return null
     function unavailable() {
-      return h('span', { className: 'dshov-cov-na' }, tr(t, 'coverage.unavailable'))
+      return h('span', { className: 'dshpano-cov-na' }, tr(t, 'coverage.unavailable'))
     }
     var auto = data.automation, plg = data.plugins, mcp = data.mcp
     var rows = []
     if (auto && typeof auto === 'object') {
-      rows.push(h('div', { key: 'auto', className: 'dshov-cov-row' },
-        h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.automation')),
+      rows.push(h('div', { key: 'auto', className: 'dshpano-cov-row' },
+        h('span', { className: 'dshpano-cov-name' }, tr(t, 'coverage.automation')),
         auto.available
-          ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.autoValue', { active: numOr0(auto.active), total: numOr0(auto.total), paused: numOr0(auto.paused) }))
+          ? h('span', { className: 'dshpano-cov-val' }, tr(t, 'coverage.autoValue', { active: numOr0(auto.active), total: numOr0(auto.total), paused: numOr0(auto.paused) }))
           : unavailable()))
     }
     if (plg && typeof plg === 'object') {
-      rows.push(h('div', { key: 'plugins', className: 'dshov-cov-row' },
-        h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.plugins')),
+      rows.push(h('div', { key: 'plugins', className: 'dshpano-cov-row' },
+        h('span', { className: 'dshpano-cov-name' }, tr(t, 'coverage.plugins')),
         plg.available
-          ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.pluginsValue', { enabled: numOr0(plg.enabled), total: numOr0(plg.total), failed: numOr0(plg.failed) }))
+          ? h('span', { className: 'dshpano-cov-val' }, tr(t, 'coverage.pluginsValue', { enabled: numOr0(plg.enabled), total: numOr0(plg.total), failed: numOr0(plg.failed) }))
           : unavailable()))
     }
     if (mcp && typeof mcp === 'object') {
-      rows.push(h('div', { key: 'mcp', className: 'dshov-cov-row' },
-        h('span', { className: 'dshov-cov-name' }, tr(t, 'coverage.mcp')),
+      rows.push(h('div', { key: 'mcp', className: 'dshpano-cov-row' },
+        h('span', { className: 'dshpano-cov-name' }, tr(t, 'coverage.mcp')),
         mcp.available
-          ? h('span', { className: 'dshov-cov-val' }, tr(t, 'coverage.mcpValue', { connected: numOr0(mcp.connected), total: numOr0(mcp.total), tools: numOr0(mcp.tools) }))
+          ? h('span', { className: 'dshpano-cov-val' }, tr(t, 'coverage.mcpValue', { connected: numOr0(mcp.connected), total: numOr0(mcp.total), tools: numOr0(mcp.tools) }))
           : unavailable()))
     }
-    return h('section', { className: 'dshov-card dshov-cov-card', 'aria-label': tr(t, 'coverage.title') },
-      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
-        h('div', { className: 'dshov-card-head-main' },
-          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 15 })),
-          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'coverage.title'))),
-        h('span', { className: 'dshov-card-sub' }, tr(t, 'coverage.sub'))),
-      h('div', { className: 'dshov-cov-rows' }, rows),
-      h('p', { className: 'dshov-card-sub dshov-cov-note' }, tr(t, 'coverage.hint')))
+    return h('section', { className: 'dshpano-card dshpano-cov-card', 'aria-label': tr(t, 'coverage.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'coverage.title'))),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'coverage.sub'))),
+      h('div', { className: 'dshpano-cov-rows' }, rows),
+      h('p', { className: 'dshpano-card-sub dshpano-cov-note' }, tr(t, 'coverage.hint')))
   }
 
   // ── Timeline ────────────────────────────────────────────────────────────
@@ -205,15 +205,15 @@
       var s = byId.get(id)
       return s ? sessionTitle(s, t) : ''
     }
-    return h('section', { className: 'dshov-card', 'aria-label': tr(t, 'timeline.title') },
-      h('div', { className: 'dshov-card-head', style: { marginBottom: '6px' } },
-        h('div', { className: 'dshov-card-head-main' },
-          h('span', { className: 'dshov-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'clock', size: 15 })),
-          h('h2', { className: 'dshov-card-mini-title' }, tr(t, 'timeline.title'))),
-        h('span', { className: 'dshov-card-sub' }, items.length ? items.length + '' : tr(t, 'timeline.subtitle'))),
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'timeline.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '6px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'clock', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'timeline.title'))),
+        h('span', { className: 'dshpano-card-sub' }, items.length ? items.length + '' : tr(t, 'timeline.subtitle'))),
       items.length === 0
-        ? h('p', { className: 'dshov-tl-empty' }, tr(t, 'timeline.empty'))
-        : h('div', { className: 'dshov-tl-list' },
+        ? h('p', { className: 'dshpano-tl-empty' }, tr(t, 'timeline.empty'))
+        : h('div', { className: 'dshpano-tl-list' },
           shown.map(function (item, idx) {
             var sid = item.sessionId
             var known = byId.has(sid)
@@ -224,23 +224,23 @@
             if (label === key) label = tr(t, 'kind.event')
             var prefix = item.title || ''
             return h('button', {
-              key: String(sid) + ':' + String(item.seq) + ':' + kind + ':' + idx, type: 'button', className: 'dshov-tl-item',
+              key: String(sid) + ':' + String(item.seq) + ':' + kind + ':' + idx, type: 'button', className: 'dshpano-tl-item',
               onClick: function () { if (known) onOpen(sid) },
               title: known ? tr(t, 'timeline.open') + ' · ' + sessionName(sid) : undefined,
             },
-              h('span', { className: 'dshov-tl-icon ' + timelineTone(kind), 'aria-hidden': 'true' }, h(Glyph, { name: kindGlyph(kind), size: 13 })),
-              h('span', { className: 'dshov-tl-body' },
-                h('span', { className: 'dshov-tl-top' },
-                  h('span', { className: 'dshov-tl-kind' }, label),
-                  kind === 'tool-call' || kind === 'tool-error' || kind === 'approval' ? (prefix ? h('span', { className: 'dshov-tl-name' }, prefix) : null) : null,
-                  item.durationMs != null ? h('span', { className: 'dshov-tl-kind' }, '· ' + fmtMs(item.durationMs, t)) : null,
-                  h('span', { className: 'dshov-tl-when' }, fmtAgo(item.at, now, t))),
-                text ? h('span', { className: 'dshov-tl-text' }, text) : null,
-                h('span', { className: 'dshov-tl-session' }, sessionName(sid) || (sid ? shortId(sid) : ''))))
+              h('span', { className: 'dshpano-tl-icon ' + timelineTone(kind), 'aria-hidden': 'true' }, h(Glyph, { name: kindGlyph(kind), size: 13 })),
+              h('span', { className: 'dshpano-tl-body' },
+                h('span', { className: 'dshpano-tl-top' },
+                  h('span', { className: 'dshpano-tl-kind' }, label),
+                  kind === 'tool-call' || kind === 'tool-error' || kind === 'approval' ? (prefix ? h('span', { className: 'dshpano-tl-name' }, prefix) : null) : null,
+                  item.durationMs != null ? h('span', { className: 'dshpano-tl-kind' }, '· ' + fmtMs(item.durationMs, t)) : null,
+                  h('span', { className: 'dshpano-tl-when' }, fmtAgo(item.at, now, t))),
+                text ? h('span', { className: 'dshpano-tl-text' }, text) : null,
+                h('span', { className: 'dshpano-tl-session' }, sessionName(sid) || (sid ? shortId(sid) : ''))))
           }),
           showMore && items.length > limit
-            ? h('div', { className: 'dshov-tl-more' },
-              h('button', { type: 'button', className: 'dshov-btn dshov-btn-ghost', onClick: onMore },
+            ? h('div', { className: 'dshpano-tl-more' },
+              h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onMore },
                 tr(t, 'timeline.more', { n: items.length - limit })))
             : null))
   }
@@ -335,10 +335,10 @@
     }
     var els = []
     if (groups.length === 0) {
-      els.push(h('div', { key: 'empty', className: 'dshov-state' },
-        h('span', { className: 'dshov-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 20 })),
-        h('p', { className: 'dshov-state-title' }, filter === 'all' ? tr(t, 'feed.empty.title') : tr(t, 'feed.emptyFilter')),
-        h('p', { className: 'dshov-state-body' }, filter === 'all' ? tr(t, 'feed.empty.body') : null)))
+      els.push(h('div', { key: 'empty', className: 'dshpano-state' },
+        h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 20 })),
+        h('p', { className: 'dshpano-state-title' }, filter === 'all' ? tr(t, 'feed.empty.title') : tr(t, 'feed.emptyFilter')),
+        h('p', { className: 'dshpano-state-body' }, filter === 'all' ? tr(t, 'feed.empty.body') : null)))
     }
     for (var gIdx = 0; gIdx < groups.length; gIdx++) {
       (function (group) {
@@ -348,15 +348,15 @@
           pending += blockingPendingCount(group.sessions[ii])
           cards++
         }
-        els.push(h('section', { key: 'ws-' + group.id, className: 'dshov-ws', 'aria-label': group.title },
-          h('div', { className: 'dshov-ws-head' },
-            h('span', { className: 'dshov-ws-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'folder', size: 14 })),
-            h('h3', { className: 'dshov-ws-title', title: group.title }, group.title),
-            group.path ? h('span', { className: 'dshov-ws-path', title: group.path }, group.path) : null,
-            h('span', { className: 'dshov-ws-chips' },
-              pending > 0 ? h('span', { className: 'dshov-chip dshov-chip-warn' }, tr(t, 'workspaces.waiting', { n: pending })) : null,
-              h('span', { className: 'dshov-chip' }, tr(t, 'workspaces.count', { n: cards })))),
-          h('div', { className: 'dshov-ws-body' }, group.sessions.map(function (s) {
+        els.push(h('section', { key: 'ws-' + group.id, className: 'dshpano-ws', 'aria-label': group.title },
+          h('div', { className: 'dshpano-ws-head' },
+            h('span', { className: 'dshpano-ws-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'folder', size: 14 })),
+            h('h3', { className: 'dshpano-ws-title', title: group.title }, group.title),
+            group.path ? h('span', { className: 'dshpano-ws-path', title: group.path }, group.path) : null,
+            h('span', { className: 'dshpano-ws-chips' },
+              pending > 0 ? h('span', { className: 'dshpano-chip dshpano-chip-warn' }, tr(t, 'workspaces.waiting', { n: pending })) : null,
+              h('span', { className: 'dshpano-chip' }, tr(t, 'workspaces.count', { n: cards })))),
+          h('div', { className: 'dshpano-ws-body' }, group.sessions.map(function (s) {
             var kids = (childrenByParent[s.id] || []).filter(function (k) { return k.status !== 'idle' })
             return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
           }))))
@@ -373,19 +373,19 @@
     if (cTight > 0) filterDefs.push({ id: 'tight', label: tr(t, 'feed.filter.tight'), n: cTight })
     if (idle.length > 0) filterDefs.push({ id: 'idle', label: tr(t, 'feed.filter.idle'), n: idle.length })
     return h('div', null,
-      h('div', { className: 'dshov-feed-head' },
-        h('div', { className: 'dshov-feed-title-line' },
-          h('h2', { className: 'dshov-feed-title' }, tr(t, 'feed.title'))),
-        h('div', { className: 'dshov-filters', role: 'group', 'aria-label': tr(t, 'feed.title') },
+      h('div', { className: 'dshpano-feed-head' },
+        h('div', { className: 'dshpano-feed-title-line' },
+          h('h2', { className: 'dshpano-feed-title' }, tr(t, 'feed.title'))),
+        h('div', { className: 'dshpano-filters', role: 'group', 'aria-label': tr(t, 'feed.title') },
           filterDefs.map(function (fd) {
             return h('button', {
-              key: fd.id, type: 'button', className: 'dshov-filter', 'aria-pressed': filter === fd.id ? 'true' : 'false',
+              key: fd.id, type: 'button', className: 'dshpano-filter', 'aria-pressed': filter === fd.id ? 'true' : 'false',
               onClick: function () { onFilter(fd.id) },
-            }, h('span', null, fd.label), h('span', { className: 'dshov-filter-num' }, String(fd.n)))
+            }, h('span', null, fd.label), h('span', { className: 'dshpano-filter-num' }, String(fd.n)))
           }))),
       filter === 'idle'
-        ? (idle.length ? h('div', { className: 'dshov-ws-body', style: { gap: '12px' } }, idle.slice().sort(sessionSort).map(function (s) {
+        ? (idle.length ? h('div', { className: 'dshpano-ws-body', style: { gap: '12px' } }, idle.slice().sort(sessionSort).map(function (s) {
             return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: [] })
-          })) : h('div', { className: 'dshov-state' }, h('p', { className: 'dshov-state-body' }, tr(t, 'feed.emptyFilter'))))
+          })) : h('div', { className: 'dshpano-state' }, h('p', { className: 'dshpano-state-body' }, tr(t, 'feed.emptyFilter'))))
         : els)
   }

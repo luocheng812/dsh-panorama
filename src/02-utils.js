@@ -261,7 +261,7 @@
     // Knock the pulse out of the filled screen with a mask so the sidebar's own
     // background shows through — works on light and dark themes alike.
     var uid = String(React.useId()).replace(/[^a-zA-Z0-9_-]/g, '')
-    var maskId = 'dshov-entry-cut-' + uid
+    var maskId = 'dshpano-entry-cut-' + uid
     return h('svg', {
       viewBox: '0 0 24 24',
       width: size,

@@ -80,7 +80,7 @@ test('KPI token label switches to Today / session total only when 30-minute buck
 
 // ── P1: tab Arrow focus ──────────────────────────────────────────────────
 test('tab keyboard handler focuses the target tab by id (not the old aria-selected node)', () => {
-  assert.ok(page.includes("document.getElementById('dshov-tab-' + next)"))
+  assert.ok(page.includes("document.getElementById('dshpano-tab-' + next)"))
   assert.doesNotMatch(page, /querySelector\('\[aria-selected="true"\]'\)/)
   assert.match(page, /key === 'Home' \? 'overview' : key === 'End' \? 'process'/)
 })
@@ -90,16 +90,16 @@ test('620 breakpoint releases turn-user nowrap and keeps it clamped to two lines
   assert.match(css, /@media \(max-width: 620px\)/)
   const m = css.match(/@media \(max-width: 620px\) \{[\s\S]*?\n\}/)
   assert.ok(m, '620 block exists')
-  assert.match(m[0], /\.dshov-turn-user \{ white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; \}/)
-  assert.match(css, /\.dshov-turn-user \{[^}]*overflow-wrap: anywhere;/)
+  assert.match(m[0], /\.dshpano-turn-user \{ white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; \}/)
+  assert.match(css, /\.dshpano-turn-user \{[^}]*overflow-wrap: anywhere;/)
 })
 
 test('process view puts main content before the session list below 900px', () => {
   const m = css.match(/@media \(max-width: 900px\) \{[\s\S]*?\n\}/)
   assert.ok(m, '900 block exists')
-  assert.match(m[0], /\.dshov-proc-center \{ order: 1; \}/)
-  assert.match(m[0], /\.dshov-proc-left \{[^}]*order: 2;/)
-  assert.match(m[0], /\.dshov-proc-right \{[^}]*order: 3;/)
+  assert.match(m[0], /\.dshpano-proc-center \{ order: 1; \}/)
+  assert.match(m[0], /\.dshpano-proc-left \{[^}]*order: 2;/)
+  assert.match(m[0], /\.dshpano-proc-right \{[^}]*order: 3;/)
 })
 
 // ── P1: process view default window ──────────────────────────────────────
@@ -108,22 +108,22 @@ test('long turns default to the latest 8 steps with a working show-earlier contr
   assert.match(read('00-header.js'), /var EARLIER_STEP_PAGE = 8/)
   assert.match(processJs, /var visibleSteps = props\.visibleSteps \|\| DEFAULT_VISIBLE_STEPS/)
   assert.match(processJs, /if \(steps\.length > visibleSteps\)/)
-  assert.match(processJs, /className: 'dshov-btn dshov-step-earlier'/)
+  assert.match(processJs, /className: 'dshpano-btn dshpano-step-earlier'/)
   assert.match(processJs, /onCollapseEarlier/)
   assert.match(processJs, /visibleCounts\[key\] \|\| DEFAULT_VISIBLE_STEPS/)
 })
 
 test('step chevron button gets a >= 32px hit area', () => {
-  assert.match(css, /\.dshov-stepcard-chev \{[^}]*width: 32px; height: 32px;/)
-  assert.doesNotMatch(processJs, /className: 'dshov-stepcard-chev', style: \{ border: 0, background: 'transparent', padding: 0/)
+  assert.match(css, /\.dshpano-stepcard-chev \{[^}]*width: 32px; height: 32px;/)
+  assert.doesNotMatch(processJs, /className: 'dshpano-stepcard-chev', style: \{ border: 0, background: 'transparent', padding: 0/)
 })
 
 // ── a11y: aria-live only on refresh, not every tick ──────────────────────
 test('aria-live is detached from the per-second updated label and lives in an sr-only status node', () => {
-  assert.match(page, /className: 'dshov-updated' \}, updatedLabel\)/)
-  assert.match(page, /className: 'dshov-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true'/)
+  assert.match(page, /className: 'dshpano-updated' \}, updatedLabel\)/)
+  assert.match(page, /className: 'dshpano-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true'/)
   assert.match(page, /tr\(t, 'state\.refreshed', \{ time: fmtClock\(state\.updatedAt\) \}\)/)
-  assert.match(css, /\.dshov-sr \{ position: absolute;/)
+  assert.match(css, /\.dshpano-sr \{ position: absolute;/)
 })
 
 // ── empty snapshot copy ─────────────────────────────────────────────────
@@ -137,12 +137,12 @@ test('empty snapshot process view no longer claims the session was removed', () 
 test('overview session card no longer renders the retired Ribbon', () => {
   assert.doesNotMatch(sessionJs, /function Ribbon\(props\)/)
   assert.doesNotMatch(sessionJs, /h\(Ribbon,/)
-  assert.match(sessionJs, /className: 'dshov-linkbtn dshov-viewproc'/)
+  assert.match(sessionJs, /className: 'dshpano-linkbtn dshpano-viewproc'/)
   assert.match(processJs, /function focusVisibleFor\(key\)/)
 })
 
 test('process view no longer repeats recent activity in its right column', () => {
-  const right = processJs.slice(processJs.indexOf("h('aside', { className: 'dshov-proc-right' }"))
+  const right = processJs.slice(processJs.indexOf("h('aside', { className: 'dshpano-proc-right' }"))
   assert.doesNotMatch(right, /h\(Timeline,/)
   assert.doesNotMatch(processJs, /var sessionEvents = /)
   assert.match(right, /InspectorStatsCard/)

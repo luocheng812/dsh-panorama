@@ -53,7 +53,7 @@
       if (!vals || !vals.length) return null
       var max = 1
       for (var ti = 0; ti < vals.length; ti++) if (vals[ti] > max) max = vals[ti]
-      return h('span', { className: 'dshov-now-trend', 'aria-hidden': 'true' }, vals.map(function (v, vi) {
+      return h('span', { className: 'dshpano-now-trend', 'aria-hidden': 'true' }, vals.map(function (v, vi) {
         return h('span', { key: vi, className: vi === vals.length - 1 ? 'is-last' : undefined, style: { height: Math.max(2, Math.round((v / max) * 14)) + 'px' } })
       }))
     }
@@ -69,59 +69,59 @@
     }
     var tightCell = tight.length
       ? h('button', {
-        type: 'button', className: 'dshov-now-cell is-tight is-clickable',
+        type: 'button', className: 'dshpano-now-cell is-tight is-clickable',
         onClick: function () { if (typeof onFilter === 'function') onFilter('tight') },
         'aria-label': tr(t, 'kpi.contextTight', { n: tight.length }) + ': ' + tight.map(function (x) { return x.title + ' ' + x.pct + '%' }).join(', '),
         title: tr(t, 'kpi.contextTightHint'),
       },
-        h('div', { className: 'dshov-now-cap' },
-          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
+        h('div', { className: 'dshpano-now-cap' },
+          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
           h('span', null, tr(t, 'kpi.contextTight', { n: tight.length }))),
-        h('div', { className: 'dshov-now-val' }, tight[0].pct + '%', h('span', { className: 'dshov-now-unit' }, tr(t, 'kpi.contextPeak'))),
-        h('div', { className: 'dshov-now-hint', title: tight.map(function (x) { return x.title }).join(' · ') }, tight.map(function (x) { return x.title }).join(' · ')))
+        h('div', { className: 'dshpano-now-val' }, tight[0].pct + '%', h('span', { className: 'dshpano-now-unit' }, tr(t, 'kpi.contextPeak'))),
+        h('div', { className: 'dshpano-now-hint', title: tight.map(function (x) { return x.title }).join(' · ') }, tight.map(function (x) { return x.title }).join(' · ')))
       : null
-    return h('section', { className: 'dshov-now dshov-nowbar', 'aria-label': tr(t, 'kpi.nowAria') },
+    return h('section', { className: 'dshpano-now dshpano-nowbar', 'aria-label': tr(t, 'kpi.nowAria') },
       pending > 0
         ? h('button', {
-          type: 'button', className: 'dshov-now-cell is-pending is-hot is-clickable',
+          type: 'button', className: 'dshpano-now-cell is-pending is-hot is-clickable',
           onClick: function () { if (typeof onFilter === 'function') onFilter('waiting') },
           'aria-label': tr(t, 'kpi.pendingGo', { n: pending }) + ' — ' + pendingHint,
           title: tr(t, 'kpi.pendingGo', { n: pending }),
         },
-          h('div', { className: 'dshov-now-cap' },
-            h('span', { className: 'dshov-kpi-pulse-dot', 'aria-hidden': 'true' }),
-            h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
+          h('div', { className: 'dshpano-now-cap' },
+            h('span', { className: 'dshpano-kpi-pulse-dot', 'aria-hidden': 'true' }),
+            h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
             h('span', null, tr(t, 'kpi.pending')),
-            h('span', { className: 'dshov-now-go', 'aria-hidden': 'true' }, '→')),
-          h('div', { className: 'dshov-now-val', title: pendingHint }, String(pending)),
-          h('div', { className: 'dshov-now-hint', title: pendingHint }, pendingHint))
-        : h('div', { className: 'dshov-now-cell is-pending' },
-          h('div', { className: 'dshov-now-cap' },
-            h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 14 })),
+            h('span', { className: 'dshpano-now-go', 'aria-hidden': 'true' }, '→')),
+          h('div', { className: 'dshpano-now-val', title: pendingHint }, String(pending)),
+          h('div', { className: 'dshpano-now-hint', title: pendingHint }, pendingHint))
+        : h('div', { className: 'dshpano-now-cell is-pending' },
+          h('div', { className: 'dshpano-now-cap' },
+            h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 14 })),
             h('span', null, tr(t, 'kpi.pending'))),
-          h('div', { className: 'dshov-now-val', title: pendingHint }, String(pending)),
-          h('div', { className: 'dshov-now-hint', title: pendingHint }, pending > 0 ? pendingHint : tr(t, 'kpi.pendingNone'))),
-      h('div', { className: 'dshov-now-cell' },
-        h('div', { className: 'dshov-now-cap' },
-          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 14 })),
+          h('div', { className: 'dshpano-now-val', title: pendingHint }, String(pending)),
+          h('div', { className: 'dshpano-now-hint', title: pendingHint }, pending > 0 ? pendingHint : tr(t, 'kpi.pendingNone'))),
+      h('div', { className: 'dshpano-now-cell' },
+        h('div', { className: 'dshpano-now-cap' },
+          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 14 })),
           h('span', null, tr(t, 'kpi.active'))),
-        h('div', { className: 'dshov-now-val' }, String(c.activeSessions), h('span', { className: 'dshov-now-unit' }, tr(t, 'now.sessionsUnit'))),
-        h('div', { className: 'dshov-now-hint', title: acceptHint }, acceptHint)),
-      h('div', { className: 'dshov-now-cell' },
-        h('div', { className: 'dshov-now-cap' },
-          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 14 })),
+        h('div', { className: 'dshpano-now-val' }, String(c.activeSessions), h('span', { className: 'dshpano-now-unit' }, tr(t, 'now.sessionsUnit'))),
+        h('div', { className: 'dshpano-now-hint', title: acceptHint }, acceptHint)),
+      h('div', { className: 'dshpano-now-cell' },
+        h('div', { className: 'dshpano-now-cap' },
+          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 14 })),
           h('span', null, tr(t, 'kpi.steps30')),
           trendBars(stepVals)),
-        h('div', { className: 'dshov-now-val', title: fullNumber(d.kpi.steps) + ' ' + tr(t, 'activity.legend.model') }, fullNumber(d.kpi.steps)),
-        h('div', { className: 'dshov-now-hint', title: d.kpi.toolErrors > 0 ? tr(t, 'kpi.stepsHint', { tools: fullNumber(d.kpi.toolCalls), errors: fullNumber(d.kpi.toolErrors) }) : tr(t, 'kpi.stepsHintNoErr', { tools: fullNumber(d.kpi.toolCalls) }) },
+        h('div', { className: 'dshpano-now-val', title: fullNumber(d.kpi.steps) + ' ' + tr(t, 'activity.legend.model') }, fullNumber(d.kpi.steps)),
+        h('div', { className: 'dshpano-now-hint', title: d.kpi.toolErrors > 0 ? tr(t, 'kpi.stepsHint', { tools: fullNumber(d.kpi.toolCalls), errors: fullNumber(d.kpi.toolErrors) }) : tr(t, 'kpi.stepsHintNoErr', { tools: fullNumber(d.kpi.toolCalls) }) },
           d.kpi.toolErrors > 0 ? tr(t, 'kpi.stepsHint', { tools: fullNumber(d.kpi.toolCalls), errors: fullNumber(d.kpi.toolErrors) }) : tr(t, 'kpi.stepsHintNoErr', { tools: fullNumber(d.kpi.toolCalls) }))),
-      h('div', { className: 'dshov-now-cell' },
-        h('div', { className: 'dshov-now-cap' },
-          h('span', { className: 'dshov-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 14 })),
+      h('div', { className: 'dshpano-now-cell' },
+        h('div', { className: 'dshpano-now-cap' },
+          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 14 })),
           h('span', null, tokenTitle),
           trendBars(tokenVizVals)),
-        h('div', { className: 'dshov-now-val', title: fullNumber(tokenValue) + ' tokens' }, compactNumber(tokenValue)),
-        h('div', { className: 'dshov-now-hint', title: tokenHint }, tokenHint)),
+        h('div', { className: 'dshpano-now-val', title: fullNumber(tokenValue) + ' tokens' }, compactNumber(tokenValue)),
+        h('div', { className: 'dshpano-now-hint', title: tokenHint }, tokenHint)),
       tightCell)
   }
 
@@ -154,17 +154,17 @@
       var hSteps = b.steps > 0 ? Math.max(1.5, (b.steps / yMax) * plotH) : 0
       var hTools = b.tools > 0 ? Math.max(1.5, (b.tools / yMax) * plotH) : 0
       var yTools = baseY - hSteps - hTools
-      if (hSteps > 0) bars.push(h('rect', { key: 's' + k, className: 'dshov-pbar-steps', x: x.toFixed(2), y: (baseY - hSteps).toFixed(2), width: barW.toFixed(2), height: hSteps.toFixed(2), rx: 1.2 }))
-      if (hTools > 0) bars.push(h('rect', { key: 't' + k, className: 'dshov-pbar-tools', x: x.toFixed(2), y: yTools.toFixed(2), width: barW.toFixed(2), height: hTools.toFixed(2), rx: 1.2 }))
+      if (hSteps > 0) bars.push(h('rect', { key: 's' + k, className: 'dshpano-pbar-steps', x: x.toFixed(2), y: (baseY - hSteps).toFixed(2), width: barW.toFixed(2), height: hSteps.toFixed(2), rx: 1.2 }))
+      if (hTools > 0) bars.push(h('rect', { key: 't' + k, className: 'dshpano-pbar-tools', x: x.toFixed(2), y: yTools.toFixed(2), width: barW.toFixed(2), height: hTools.toFixed(2), rx: 1.2 }))
       if (b.errors > 0) {
-        bars.push(h('circle', { key: 'e' + k, className: 'dshov-pbar-err', cx: (x + barW / 2).toFixed(2), cy: Math.max(3, yTools - 4).toFixed(2), r: 2.4 }))
+        bars.push(h('circle', { key: 'e' + k, className: 'dshpano-pbar-err', cx: (x + barW / 2).toFixed(2), cy: Math.max(3, yTools - 4).toFixed(2), r: 2.4 }))
       }
-      if (hoverIdx === k) bars.push(h('rect', { key: 'h' + k, className: 'dshov-pbar-hover', x: (k * step - 1).toFixed(2), y: 0, width: (step + 2).toFixed(2), height: VB_H, rx: 3 }))
+      if (hoverIdx === k) bars.push(h('rect', { key: 'h' + k, className: 'dshpano-pbar-hover', x: (k * step - 1).toFixed(2), y: 0, width: (step + 2).toFixed(2), height: VB_H, rx: 3 }))
       // Bind the bucket index per column. (A directly captured loop var used to
       // leave every handler pointing at index n, so hover state went out of
       // range and the tooltip never rendered.)
       bars.push(h('rect', Object.assign({
-        key: 'hit' + k, className: 'dshov-phit', x: (k * step).toFixed(2), y: 0, width: step.toFixed(2), height: VB_H,
+        key: 'hit' + k, className: 'dshpano-phit', x: (k * step).toFixed(2), y: 0, width: step.toFixed(2), height: VB_H,
       }, hoverHandlers(k))))
     }
     function hoverHandlers(idx) {
@@ -205,49 +205,49 @@
       : tr(t, 'activity.aria', { steps: act.totalSteps || 0, tools: act.totalTools || 0, errors: act.totalErrors || 0 })
     var hovered = hoverIdx >= 0 && hoverIdx < n ? buckets[hoverIdx] : null
     var tipLeft = hoverIdx >= 0 ? clamp((hoverIdx + 0.5) / Math.max(1, n) * 100, 12, 88) : 0
-    return h('section', { className: 'dshov-card dshov-pulse-card', 'aria-label': tr(t, 'activity.title') },
-      h('div', { className: 'dshov-pulse-head' },
-        h('div', { className: 'dshov-pulse-title-wrap' },
-          h('div', { className: 'dshov-pulse-title-line' },
-            h('h2', { className: 'dshov-pulse-title' }, tr(t, 'activity.title')),
-            h('span', { className: 'dshov-pulse-sub' }, tr(t, 'activity.subtitle')))),
-        h('div', { className: 'dshov-legend' },
-          h('span', { className: 'dshov-legend-item' }, h('span', { className: 'dshov-swatch is-model', 'aria-hidden': 'true' }), tr(t, 'activity.legend.model')),
-          h('span', { className: 'dshov-legend-item' }, h('span', { className: 'dshov-swatch is-tools', 'aria-hidden': 'true' }), tr(t, 'activity.legend.tools')),
-          h('span', { className: 'dshov-legend-item' }, h('span', { className: 'dshov-swatch is-err', 'aria-hidden': 'true' }), tr(t, 'activity.legend.errors')))),
-      h('div', { className: 'dshov-pulse-body' },
-        h('div', { className: 'dshov-pulse-yaxis', 'aria-hidden': 'true' },
+    return h('section', { className: 'dshpano-card dshpano-pulse-card', 'aria-label': tr(t, 'activity.title') },
+      h('div', { className: 'dshpano-pulse-head' },
+        h('div', { className: 'dshpano-pulse-title-wrap' },
+          h('div', { className: 'dshpano-pulse-title-line' },
+            h('h2', { className: 'dshpano-pulse-title' }, tr(t, 'activity.title')),
+            h('span', { className: 'dshpano-pulse-sub' }, tr(t, 'activity.subtitle')))),
+        h('div', { className: 'dshpano-legend' },
+          h('span', { className: 'dshpano-legend-item' }, h('span', { className: 'dshpano-swatch is-model', 'aria-hidden': 'true' }), tr(t, 'activity.legend.model')),
+          h('span', { className: 'dshpano-legend-item' }, h('span', { className: 'dshpano-swatch is-tools', 'aria-hidden': 'true' }), tr(t, 'activity.legend.tools')),
+          h('span', { className: 'dshpano-legend-item' }, h('span', { className: 'dshpano-swatch is-err', 'aria-hidden': 'true' }), tr(t, 'activity.legend.errors')))),
+      h('div', { className: 'dshpano-pulse-body' },
+        h('div', { className: 'dshpano-pulse-yaxis', 'aria-hidden': 'true' },
           yTicks.map(function (v, yti) {
-            return h('span', { key: yti, className: 'dshov-pulse-ytick', style: { top: (baseY - (v / yMax) * plotH) + 'px', transform: 'translateY(-50%)' } }, v > 0 ? compactNumber(v) : '0')
+            return h('span', { key: yti, className: 'dshpano-pulse-ytick', style: { top: (baseY - (v / yMax) * plotH) + 'px', transform: 'translateY(-50%)' } }, v > 0 ? compactNumber(v) : '0')
           })),
-        h('div', { className: 'dshov-pulse-plot' },
+        h('div', { className: 'dshpano-pulse-plot' },
           h('svg', {
-            className: 'dshov-pulse-svg', viewBox: '0 0 ' + VB_W + ' ' + VB_H, preserveAspectRatio: 'none',
+            className: 'dshpano-pulse-svg', viewBox: '0 0 ' + VB_W + ' ' + VB_H, preserveAspectRatio: 'none',
             role: 'img', 'aria-label': aria + ' ' + tr(t, 'activity.kbHint'), tabIndex: 0, focusable: 'true',
             onKeyDown: onPulseKeyDown,
             onFocus: function () { if (hoverIdx < 0 && n > 0) setHoverIdx(n - 1) },
             onBlur: function () { setHoverIdx(-1) },
           },
-            [4, 33, 62].map(function (y, gi) { return h('line', { key: 'g' + gi, className: 'dshov-pgrid', x1: 0, y1: y, x2: VB_W, y2: y }) }),
+            [4, 33, 62].map(function (y, gi) { return h('line', { key: 'g' + gi, className: 'dshpano-pgrid', x1: 0, y1: y, x2: VB_W, y2: y }) }),
             bars),
-          !act.hasData ? h('div', { className: 'dshov-pulse-empty' }, tr(t, 'activity.empty')) : null,
-          hovered ? h('div', { className: 'dshov-pulse-tip', style: { left: tipLeft + '%' }, role: 'status', 'aria-live': 'polite' },
-            h('div', { className: 'dshov-pulse-tip-title' }, tr(t, 'activity.tooltipTime', { from: fmtClockShort(hovered.t), to: fmtClockShort((hovered.t || 0) + (act.bucketMs || 60000)) })),
-            h('div', { className: 'dshov-pulse-tip-row' },
-              h('span', { className: 'dshov-swatch is-model' }), h('span', null, tr(t, 'activity.tooltipSteps', { n: hovered.steps })),
-              h('span', { className: 'dshov-swatch is-tools' }), h('span', null, tr(t, 'activity.tooltipTools', { n: hovered.tools })),
-              hovered.errors > 0 ? h('span', { className: 'dshov-swatch is-err' }) : null,
+          !act.hasData ? h('div', { className: 'dshpano-pulse-empty' }, tr(t, 'activity.empty')) : null,
+          hovered ? h('div', { className: 'dshpano-pulse-tip', style: { left: tipLeft + '%' }, role: 'status', 'aria-live': 'polite' },
+            h('div', { className: 'dshpano-pulse-tip-title' }, tr(t, 'activity.tooltipTime', { from: fmtClockShort(hovered.t), to: fmtClockShort((hovered.t || 0) + (act.bucketMs || 60000)) })),
+            h('div', { className: 'dshpano-pulse-tip-row' },
+              h('span', { className: 'dshpano-swatch is-model' }), h('span', null, tr(t, 'activity.tooltipSteps', { n: hovered.steps })),
+              h('span', { className: 'dshpano-swatch is-tools' }), h('span', null, tr(t, 'activity.tooltipTools', { n: hovered.tools })),
+              hovered.errors > 0 ? h('span', { className: 'dshpano-swatch is-err' }) : null,
               hovered.errors > 0 ? h('span', null, tr(t, 'activity.tooltipErrors', { n: hovered.errors })) : null),
-            hovered.tokens > 0 ? h('div', { className: 'dshov-pulse-tip-meta' }, tr(t, 'activity.tooltipTokens', { n: fullNumber(hovered.tokens) })) : null,
-            hovered.calls && hovered.calls.length ? h('div', { className: 'dshov-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
+            hovered.tokens > 0 ? h('div', { className: 'dshpano-pulse-tip-meta' }, tr(t, 'activity.tooltipTokens', { n: fullNumber(hovered.tokens) })) : null,
+            hovered.calls && hovered.calls.length ? h('div', { className: 'dshpano-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
           ) : null),
-        h('div', { className: 'dshov-pulse-xaxis', 'aria-hidden': 'true' },
+        h('div', { className: 'dshpano-pulse-xaxis', 'aria-hidden': 'true' },
           xTicks.map(function (tk, xti) {
             var left = n > 1 ? (tk.idx / (n - 1)) * 100 : 0
             var tx = 'translateX(-50%)'
             if (tk.idx === 0) tx = 'translateX(0)'
             if (tk.idx === n - 1) tx = 'translateX(-100%)'
-            return h('span', { key: xti, className: 'dshov-pulse-xtick', style: { left: left + '%', transform: tx } }, tk.idx === n - 1 ? tr(t, 'activity.now') : tk.label)
+            return h('span', { key: xti, className: 'dshpano-pulse-xtick', style: { left: left + '%', transform: tx } }, tk.idx === n - 1 ? tr(t, 'activity.now') : tk.label)
           }))))
   }
 

@@ -4,3 +4,6 @@ client.js
 docs/screens
 CHANGELOG.md
 src
+
+pnpm-lock.yaml
+

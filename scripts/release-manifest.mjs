@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.resolve(root, 'dist')
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
-const expected = 'dsh-run-desk-' + pkg.version + '.tgz'
+const expected = 'dsh-panorama-' + pkg.version + '.tgz'
 const tgz = process.argv[2] ? path.resolve(process.argv[2]) : path.join(dist, expected)
 if (!fs.existsSync(tgz)) {
   console.error('tarball not found: ' + tgz)
@@ -24,7 +24,7 @@ const files = entries
   .sort()
 
 // Extract to a scratch dir to obtain exact per-file sizes (tar -tvzf is locale-dependent on Windows).
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'dshov-manifest-'))
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'dshpano-manifest-'))
 let sizes = {}
 try {
   execFileSync('tar', ['-xzf', tgz, '-C', scratch])

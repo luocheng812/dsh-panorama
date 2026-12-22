@@ -4,38 +4,38 @@
   function LoadingSkeleton(props) {
     var t = props.t
     return h('div', { 'aria-busy': 'true', 'aria-label': tr(t, 'loading') },
-      h('div', { className: 'dshov-kpis' }, [0, 1, 2, 3].map(function (i) {
-        return h('div', { key: i, className: 'dshov-kpi dshov-skel-kpi' },
-          h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '42%', height: '12px' } }),
-          h('div', { className: 'dshov-skel', style: { width: '58%', height: '30px', marginTop: '9px' } }),
-          h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '72%', marginTop: '6px' } }),
-          h('div', { className: 'dshov-skel', style: { width: '100%', height: '24px', marginTop: '10px' } }))
+      h('div', { className: 'dshpano-kpis' }, [0, 1, 2, 3].map(function (i) {
+        return h('div', { key: i, className: 'dshpano-kpi dshpano-skel-kpi' },
+          h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '42%', height: '12px' } }),
+          h('div', { className: 'dshpano-skel', style: { width: '58%', height: '30px', marginTop: '9px' } }),
+          h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '72%', marginTop: '6px' } }),
+          h('div', { className: 'dshpano-skel', style: { width: '100%', height: '24px', marginTop: '10px' } }))
       })),
-      h('div', { className: 'dshov-card', style: { marginBottom: '16px' } },
-        h('div', { className: 'dshov-skel', style: { width: '140px', height: '16px', marginBottom: '12px' } }),
-        h('div', { className: 'dshov-skel dshov-skel-block', style: { height: '104px' } })),
-      h('div', { className: 'dshov-grid' },
-        h('div', { className: 'dshov-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+      h('div', { className: 'dshpano-card', style: { marginBottom: '16px' } },
+        h('div', { className: 'dshpano-skel', style: { width: '140px', height: '16px', marginBottom: '12px' } }),
+        h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '104px' } })),
+      h('div', { className: 'dshpano-grid' },
+        h('div', { className: 'dshpano-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
           [0, 1].map(function (i) {
-            return h('div', { key: i, className: 'dshov-card' },
-              h('div', { className: 'dshov-skel', style: { width: '52%', height: '18px' } }),
-              h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '32%', marginTop: '9px' } }),
-              h('div', { className: 'dshov-skel', style: { width: '100%', height: '27px', marginTop: '11px' } }),
-              h('div', { className: 'dshov-skel dshov-skel-line', style: { width: '72%', marginTop: '10px' } }))
+            return h('div', { key: i, className: 'dshpano-card' },
+              h('div', { className: 'dshpano-skel', style: { width: '52%', height: '18px' } }),
+              h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '32%', marginTop: '9px' } }),
+              h('div', { className: 'dshpano-skel', style: { width: '100%', height: '27px', marginTop: '11px' } }),
+              h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '72%', marginTop: '10px' } }))
           })),
-        h('div', { className: 'dshov-side' },
-          h('div', { className: 'dshov-card' }, h('div', { className: 'dshov-skel dshov-skel-block', style: { height: '178px' } })),
-          h('div', { className: 'dshov-card' }, h('div', { className: 'dshov-skel dshov-skel-block', style: { height: '96px' } })))))
+        h('div', { className: 'dshpano-side' },
+          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '178px' } })),
+          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '96px' } })))))
   }
 
   function ErrorState(props) {
     var t = props.t
-    return h('div', { className: 'dshov-state dshov-state-error', role: 'alert' },
-      h('span', { className: 'dshov-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 20 })),
-      h('p', { className: 'dshov-state-title' }, tr(t, 'error.title')),
-      h('p', { className: 'dshov-state-body' }, errorText(props.error, t)),
-      h('div', { className: 'dshov-state-action' },
-        h('button', { type: 'button', className: 'dshov-btn dshov-btn-primary', onClick: props.onRetry }, tr(t, 'error.retry'))))
+    return h('div', { className: 'dshpano-state dshpano-state-error', role: 'alert' },
+      h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 20 })),
+      h('p', { className: 'dshpano-state-title' }, tr(t, 'error.title')),
+      h('p', { className: 'dshpano-state-body' }, errorText(props.error, t)),
+      h('div', { className: 'dshpano-state-action' },
+        h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-primary', onClick: props.onRetry }, tr(t, 'error.retry'))))
   }
 
   // ── Overview body ───────────────────────────────────────────────────────
@@ -84,21 +84,30 @@
         filter: filter, onFilter: setFilter,
         modelCount: props.modelCount,
       }),
-      h('details', { className: 'dshov-details' },
+      h('details', { className: 'dshpano-details' },
         h('summary', null, tr(t, 'details.summary', { n: secondary.length })),
-        h('div', { className: 'dshov-details-body' }, secondary)))
+        h('div', { className: 'dshpano-details-body' }, secondary)))
   }
 
   // ── Storage helpers for view state ──────────────────────────────────────
 
-  var STORAGE_KEY = 'dsh.view-overview.refreshMs'
-  var VIEW_KEY = 'dsh.view-overview.view'
-  var SEL_KEY = 'dsh.view-overview.session'
+  var STORAGE_KEY = 'dsh-panorama.refreshMs'
+  var VIEW_KEY = 'dsh-panorama.view'
+  var SEL_KEY = 'dsh-panorama.session'
+  // One-time fallback for the 2.x key prefix (users keep their saved view state).
+  var LEGACY_PREFIX = 'dsh.view-overview.'
+
+  function readStored(key, suffix) {
+    if (!window.localStorage) return null
+    var value = window.localStorage.getItem(key)
+    if (value === null || value === undefined) value = window.localStorage.getItem(LEGACY_PREFIX + suffix)
+    return value === undefined ? null : value
+  }
 
   function readSavedRefresh() {
     try {
-      var raw = window.localStorage && window.localStorage.getItem(STORAGE_KEY)
-      if (raw === null || raw === undefined || raw === '') return DEFAULT_REFRESH_MS
+      var raw = readStored(STORAGE_KEY, 'refreshMs')
+      if (raw === null || raw === '' ) return DEFAULT_REFRESH_MS
       var value = Number(raw)
       if (REFRESH_OPTIONS.indexOf(value) >= 0) return value
     } catch (err) {}
@@ -113,7 +122,7 @@
 
   function readSavedView() {
     try {
-      if (window.localStorage && window.localStorage.getItem(VIEW_KEY) === 'process') return 'process'
+      if (readStored(VIEW_KEY, 'view') === 'process') return 'process'
     } catch (err) {}
     return 'overview'
   }
@@ -124,7 +133,7 @@
 
   function readSavedSession() {
     try {
-      if (window.localStorage) return window.localStorage.getItem(SEL_KEY) || null
+      if (window.localStorage) return readStored(SEL_KEY, 'session') || null
     } catch (err) {}
     return null
   }
@@ -276,7 +285,7 @@
       // Focus the target tab directly. Querying [aria-selected="true"] here
       // (before React commits) returned the OLD tab, leaving focus on the
       // now-unselected tab with tabIndex=-1.
-      var el = typeof document !== 'undefined' ? document.getElementById('dshov-tab-' + next) : null
+      var el = typeof document !== 'undefined' ? document.getElementById('dshpano-tab-' + next) : null
       if (el && el.focus) { try { el.focus() } catch (err) {} }
     }, [view, onTab])
 
@@ -347,57 +356,57 @@
     }
     return h(React.Fragment, null,
       h('style', null, CSS),
-      h('div', { className: 'dshov-root', ref: rootRef },
-        h('div', { className: 'dshov-shell' },
-          h('header', { className: 'dshov-header' },
-            h('div', { className: 'dshov-heading' },
-              h('p', { className: 'dshov-eyebrow' }, h('span', { className: 'dshov-live-dot', 'aria-hidden': 'true' }), tr(t, 'page.eyebrow')),
-              h('h1', { className: 'dshov-title' }, tr(t, 'page.title')),
-              h('p', { className: 'dshov-subtitle' }, tr(t, 'page.subtitle'))),
-            h('div', { className: 'dshov-controls' },
-              h('div', { className: 'dshov-controls-row' },
-                h('label', { className: 'dshov-select-wrap', title: tr(t, 'header.autoRefresh') },
+      h('div', { className: 'dshpano-root', ref: rootRef },
+        h('div', { className: 'dshpano-shell' },
+          h('header', { className: 'dshpano-header' },
+            h('div', { className: 'dshpano-heading' },
+              h('p', { className: 'dshpano-eyebrow' }, h('span', { className: 'dshpano-live-dot', 'aria-hidden': 'true' }), tr(t, 'page.eyebrow')),
+              h('h1', { className: 'dshpano-title' }, tr(t, 'page.title')),
+              h('p', { className: 'dshpano-subtitle' }, tr(t, 'page.subtitle'))),
+            h('div', { className: 'dshpano-controls' },
+              h('div', { className: 'dshpano-controls-row' },
+                h('label', { className: 'dshpano-select-wrap', title: tr(t, 'header.autoRefresh') },
                   h('span', { 'aria-hidden': 'true' }, tr(t, 'header.autoRefresh')),
                   h('select', {
-                    className: 'dshov-select', value: String(refreshMs), onChange: onChooseRefresh,
+                    className: 'dshpano-select', value: String(refreshMs), onChange: onChooseRefresh,
                     'aria-label': tr(t, 'header.autoRefresh'),
                   }, REFRESH_OPTIONS.map(function (ms) {
                     return h('option', { key: ms, value: String(ms) }, ms > 0 ? tr(t, 'header.seconds', { n: Math.round(ms / 1000) }) : tr(t, 'header.off'))
                   }))),
                 h('button', {
-                  type: 'button', className: 'dshov-btn', onClick: onRefresh, disabled: !!state.refreshing,
+                  type: 'button', className: 'dshpano-btn', onClick: onRefresh, disabled: !!state.refreshing,
                   'aria-busy': state.refreshing ? 'true' : undefined,
                 },
-                  h('span', { className: state.refreshing ? 'dshov-spin' : undefined, style: { display: 'inline-flex' }, 'aria-hidden': 'true' }, h(Glyph, { name: 'refresh', size: 14 })),
+                  h('span', { className: state.refreshing ? 'dshpano-spin' : undefined, style: { display: 'inline-flex' }, 'aria-hidden': 'true' }, h(Glyph, { name: 'refresh', size: 14 })),
                   h('span', null, state.refreshing ? tr(t, 'header.refreshing') : tr(t, 'header.refreshNow')))),
-              h('div', { className: 'dshov-updated' }, updatedLabel))),
-          h('div', { className: 'dshov-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveText),
-          h('div', { className: 'dshov-toolbar' },
-            h('div', { className: 'dshov-tabs', role: 'tablist', 'aria-label': tr(t, 'view.tablist'), onKeyDown: onTabKeyDown },
+              h('div', { className: 'dshpano-updated' }, updatedLabel))),
+          h('div', { className: 'dshpano-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveText),
+          h('div', { className: 'dshpano-toolbar' },
+            h('div', { className: 'dshpano-tabs', role: 'tablist', 'aria-label': tr(t, 'view.tablist'), onKeyDown: onTabKeyDown },
               h('button', {
-                type: 'button', role: 'tab', className: 'dshov-tab', id: 'dshov-tab-overview',
-                'aria-selected': view === 'overview' ? 'true' : 'false', 'aria-controls': 'dshov-panel',
+                type: 'button', role: 'tab', className: 'dshpano-tab', id: 'dshpano-tab-overview',
+                'aria-selected': view === 'overview' ? 'true' : 'false', 'aria-controls': 'dshpano-panel',
                 tabIndex: view === 'overview' ? 0 : -1, onClick: function () { onTab('overview') },
               }, h(Glyph, { name: 'overview', size: 14 }), tr(t, 'view.overview')),
               h('button', {
-                type: 'button', role: 'tab', className: 'dshov-tab', id: 'dshov-tab-process',
-                'aria-selected': view === 'process' ? 'true' : 'false', 'aria-controls': 'dshov-panel',
+                type: 'button', role: 'tab', className: 'dshpano-tab', id: 'dshpano-tab-process',
+                'aria-selected': view === 'process' ? 'true' : 'false', 'aria-controls': 'dshpano-panel',
                 tabIndex: view === 'process' ? 0 : -1, onClick: function () { onTab('process') },
               }, h(Glyph, { name: 'activity', size: 14 }), tr(t, 'view.process'),
-                derived && derived.counts.activeSessions > 0 ? h('span', { className: 'dshov-tab-count' }, String(derived.counts.activeSessions)) : null)),
-            modelHint ? h('span', { className: 'dshov-model-hint', title: modelHint.title }, modelHint.text) : null),
+                derived && derived.counts.activeSessions > 0 ? h('span', { className: 'dshpano-tab-count' }, String(derived.counts.activeSessions)) : null)),
+            modelHint ? h('span', { className: 'dshpano-model-hint', title: modelHint.title }, modelHint.text) : null),
           stale
-            ? h('div', { className: 'dshov-stale', role: 'status' },
-              h('span', { className: 'dshov-stale-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 15 })),
-              h('span', { className: 'dshov-stale-text' },
+            ? h('div', { className: 'dshpano-stale', role: 'status' },
+              h('span', { className: 'dshpano-stale-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 15 })),
+              h('span', { className: 'dshpano-stale-text' },
                 tr(t, 'header.stale', { time: fmtClock(state.updatedAt) }) + ' — ' + errorText(state.error, t),
                 h('small', null, tr(t, 'footer.staleHint'))),
-              h('button', { type: 'button', className: 'dshov-btn', onClick: onRefresh }, tr(t, 'state.retry')))
+              h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'state.retry')))
             : null,
-          h('div', { id: 'dshov-panel', role: 'tabpanel', 'aria-labelledby': view === 'overview' ? 'dshov-tab-overview' : 'dshov-tab-process' }, bodyEl),
-          h('footer', { className: 'dshov-footer' },
+          h('div', { id: 'dshpano-panel', role: 'tabpanel', 'aria-labelledby': view === 'overview' ? 'dshpano-tab-overview' : 'dshpano-tab-process' }, bodyEl),
+          h('footer', { className: 'dshpano-footer' },
             h('span', null, refreshMs > 0 ? tr(t, 'footer.auto', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'footer.manual')),
-            h('span', { 'aria-hidden': 'true', className: 'dshov-footer-sep' }, String.fromCharCode(183)),
+            h('span', { 'aria-hidden': 'true', className: 'dshpano-footer-sep' }, String.fromCharCode(183)),
             h('span', null, tr(t, 'footer.interval', { label: intervalLabel }))))))
   }
 
@@ -447,12 +456,12 @@
     React = require('react')
     h = React.createElement
     return {
-      name: 'dsh-view-overview-client',
+      name: 'dsh-panorama-client',
       inject: ['slots', 'layout', 'locale'],
       apply: function (ctx) {
         var runtime = makeRuntime(ctx)
         runtimeRef = runtime
-        ctx.effect(function () { return ctx.locale.register(NS, { zh: zh, en: en }) }, 'dsh-view-overview: dictionaries')
+        ctx.effect(function () { return ctx.locale.register(NS, { zh: zh, en: en }) }, 'dsh-panorama: dictionaries')
         var t = ctx.locale.bind(NS)
         var disposers = []
         disposers.push(ctx.slots.inject('sidebar.panellist', function () {
@@ -478,7 +487,7 @@
             }
             if (runtimeRef === runtime) runtimeRef = null
           }
-        }, 'dsh-view-overview: slots')
+        }, 'dsh-panorama: slots')
       },
     }
   }

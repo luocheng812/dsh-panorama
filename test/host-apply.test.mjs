@@ -29,10 +29,10 @@ test('apply registers exactly one owner-authenticated GET route and unwinds via 
     }
   }
   apply(ctx)
-  assert.equal(name, 'dsh-view-overview')
+  assert.equal(name, 'dsh-panorama')
   assert.deepEqual(inject, ['connection'])
   assert.ok(registered, 'fetch route registered')
-  assert.equal(registered.path, '/api/dsh-view-overview/snapshot')
+  assert.equal(registered.path, '/api/dsh-panorama/snapshot')
   assert.deepEqual(registered.methods, ['GET'])
   assert.equal(registered.requestBody, 'buffered')
   assert.equal(typeof registered.fetch, 'function')

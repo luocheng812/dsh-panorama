@@ -1,13 +1,35 @@
 # Changelog
 
-All notable changes to **运行台 / Run desk** (`dsh-run-desk`).
+All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
-> 2.4.0 及以前用临时本机包名 `@dsh-local/view-8eed0a62-9da0-4bb8-81db-37cc14b0727d`；2.5.0 起改为公开名 `dsh-run-desk`，仓库迁到 `D:\Projects\dsh-plugins\dsh-run-desk`（GitHub `luocheng812/dsh-run-desk`）。
+> 2.5.0 及以前叫「运行台 / Run desk」(`dsh-run-desk`)；**3.0.0 起改名「全景 / Panorama」** (`dsh-panorama`，仓库 `luocheng812/dsh-panorama`)。历史版本条目里的旧名是当时的真实记录，保留不改。
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 - 暂无。
+
+## [3.0.0] — 2026-12-22
+
+改名 **全景 / Panorama**，统一五套身份；工程基线与蓝图对齐（用户拍板「dsh-panorama，继续推进」）。
+
+### Changed — 改名（breaking）
+
+- 包名 `dsh-run-desk` → **`dsh-panorama`**；GitHub 仓库同步改名（旧 URL 由 GitHub redirect）。
+- 身份统一为一套：Host `name`、route `/api/dsh-panorama/snapshot`、`main` key / `sidebar.panellist` id `dsh-panorama`、Client module id `dsh-panorama`、locale NS `dshPanorama`、CSS 前缀 `dshpano-`、CSS 变量 `--pano-*`、storage key `dsh-panorama.*`、row `dsh-panorama:overview`。
+- UI 名：中文「全景」/ English「Panorama」；`locale/{zh,en}.json` meta、i18n 字典、icon aria-label / gradient id 同步。
+- **迁移**：旧 bundle `dsh-run-desk` 需卸载后安装 `dsh-panorama`（profile 条目重装）。旧 storage 键做了一次性回退（`dsh.view-overview.*` → `dsh-panorama.*`），用户偏好不丢；旧路由不再提供。
+
+### Added — 工程基线
+
+- pnpm：`packageManager: pnpm@12.18.0`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`（替换 package-lock.json）。
+- `tsconfig.json` + `pnpm run typecheck`（tsc 7，allowJs/checkJs，覆盖 Host `index.js`，0 error）。
+- `pnpm run check` 一条龙：`build:check → format:check → typecheck → lint → test → verify:pack`；CI 改 `pnpm/action-setup@v4` + `--frozen-lockfile`。
+- 版本 `2.5.0` → `3.0.0`；`verify:pack` 同步新名与版本。
+
+### Fixed
+
+- 2.5.0 改名遗留：`dsh-view-overview` / `dshViewOverview` / `dshov-` / `--ov-` / `dsh.view-overview.*` 全部归一到新名（历史 CHANGELOG 除外）。
 
 ## [2.5.0] — 2026-12-21
 

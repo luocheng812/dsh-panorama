@@ -1,9 +1,9 @@
 ﻿/**
- * 运行台 — browser half (v2.2 · Run desk).
+ * 全景 — browser half (v2.2 · Panorama).
  *
  * Adds one sidebar entry and one keyed main page. The page is a read-only
  * view over DSH's own live state; data comes from this package's Host route
- * (GET /api/dsh-view-overview/snapshot). Clicking a session navigates through
+ * (GET /api/dsh-panorama/snapshot). Clicking a session navigates through
  * the host's normal session-opening service.
  *
  * Two in-page views: 总览 (overview) and 过程 (per-session process timeline).
@@ -18,10 +18,10 @@
   var React = null
   var h = null
 
-  var PACKAGE = 'dsh-run-desk'
-  var PANEL_ID = 'dsh-view-overview'
-  var NS = 'dshViewOverview'
-  var SNAPSHOT_URL = 'api/dsh-view-overview/snapshot'
+  var PACKAGE = 'dsh-panorama'
+  var PANEL_ID = 'dsh-panorama'
+  var NS = 'dshPanorama'
+  var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'
   var DEFAULT_REFRESH_MS = 10000
   var REFRESH_OPTIONS = [0, 5000, 10000, 30000]
   var TIMELINE_PAGE = 8

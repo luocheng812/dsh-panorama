@@ -1,7 +1,7 @@
 {
-  "name": "dsh-run-desk",
-  "version": "2.5.0",
-  "description": "运行台（Run desk）：DSH 的只读跨会话实时值班台 — 此刻谁在跑、谁在等你、卡在哪一步。含实时摘要、活动脉搏、按工作区会话卡与单会话过程时间线；只读、不写会话。",
+  "name": "dsh-panorama",
+  "version": "3.0.0",
+  "description": "全景（Panorama）：DSH 的只读跨会话值班台 — 此刻谁在跑、谁在等你、卡在哪一步。含实时摘要、活动脉搏、按工作区会话卡与单会话过程时间线；只读、不写会话。",
   "license": "MIT",
   "author": {
     "name": "klausluo",
@@ -11,7 +11,7 @@
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
-    "run-desk",
+    "panorama",
     "overview",
     "dashboard",
     "monitoring",
@@ -42,19 +42,22 @@
   ],
   "scripts": {
     "build": "node scripts/build-client.mjs",
-    "check": "node scripts/check-syntax.mjs",
-    "verify": "node scripts/verify-package.mjs",
-    "manifest": "node scripts/release-manifest.mjs",
-    "test": "node --test",
+    "build:check": "node scripts/check-syntax.mjs",
+    "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pack:dist": "npm pack --pack-destination dist",
-    "prepublishOnly": "npm run check && npm run lint && npm run format:check && npm test && npm run verify"
+    "test": "node --test",
+    "check": "pnpm run build:check && pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run verify:pack",
+    "verify:pack": "node scripts/verify-package.mjs",
+    "verify": "node scripts/verify-package.mjs",
+    "manifest": "node scripts/release-manifest.mjs",
+    "pack:dist": "pnpm pack --pack-destination dist",
+    "prepublishOnly": "pnpm run check"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.4",
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.4"
   },
   "dsh": {
     "bundle": {
@@ -73,16 +76,19 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@types/node": "^20.19.43",
     "eslint": "^9.39.5",
     "globals": "^16.5.0",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/luocheng812/dsh-run-desk.git"
+    "url": "git+https://github.com/luocheng812/dsh-panorama.git"
   },
-  "homepage": "https://github.com/luocheng812/dsh-run-desk#readme",
+  "homepage": "https://github.com/luocheng812/dsh-panorama#readme",
   "bugs": {
-    "url": "https://github.com/luocheng812/dsh-run-desk/issues"
-  }
+    "url": "https://github.com/luocheng812/dsh-panorama/issues"
+  },
+  "packageManager": "pnpm@12.18.0"
 }

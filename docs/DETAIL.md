@@ -1,8 +1,8 @@
-# 运行台（Run desk）
+# 全景（Panorama）
 
-左侧栏的「运行台」入口打开一个只读的实时值班台，回答三个问题：**此刻谁在跑、谁在等你、卡在哪一步？** 以及 **每个会话是怎么一步步走到现在的？** 它只覆盖当前 DSH 进程的 live 会话，不是整个 DSH 状态。
+左侧栏的「全景」入口打开一个只读的实时值班台，回答三个问题：**此刻谁在跑、谁在等你、卡在哪一步？** 以及 **每个会话是怎么一步步走到现在的？** 它只覆盖当前 DSH 进程的 live 会话，不是整个 DSH 状态。
 
-> v2.5.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
+> v3.0.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
 
 ## 两个视图
 
@@ -22,8 +22,8 @@
 
 ## 数据与刷新
 
-- Host 半部分在 DSH Connection 服务上注册只读路由 `GET /api/dsh-view-overview/snapshot`，由 DSH 自身事件日志（turn / step / tool / usage / job / approval 等）实时推导过程、耗时、Token 与活动分桶。
-- 默认每 10 秒自动刷新（可选 关闭 / 5 秒 / 10 秒 / 30 秒；设置存浏览器 localStorage，键 `dsh.view-overview.refreshMs`）；也可点「立即刷新」。视图与选中会话也记在 localStorage（`dsh.view-overview.view`、`dsh.view-overview.session`）。
+- Host 半部分在 DSH Connection 服务上注册只读路由 `GET /api/dsh-panorama/snapshot`，由 DSH 自身事件日志（turn / step / tool / usage / job / approval 等）实时推导过程、耗时、Token 与活动分桶。
+- 默认每 10 秒自动刷新（可选 关闭 / 5 秒 / 10 秒 / 30 秒；设置存浏览器 localStorage，键 `dsh-panorama.refreshMs`）；也可点「立即刷新」。视图与选中会话也记在 localStorage（`dsh-panorama.view`、`dsh-panorama.session`）。
 - 点击会话卡标题 / ↗ 打开对应会话；点击「查看过程」进入过程视图并选中该会话。
 - 只读：不写会话、不停任务、不改任何插件或 profile 设置。
 
