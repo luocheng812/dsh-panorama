@@ -311,6 +311,20 @@ function modelFromValues(values) {
   return null
 }
 
+function emptyToday() {
+  return { turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, usage: zeroUsage() }
+}
+
+function addTodayCounts(target, src) {
+  if (!target || !src) return target
+  target.turns += num(src.turns)
+  target.steps += num(src.steps)
+  target.toolCalls += num(src.toolCalls)
+  target.toolErrors += num(src.toolErrors)
+  addUsage(target.usage, rec(src.usage))
+  return target
+}
+
 function emptyProcessData(now) {
   return {
     process: {
@@ -338,7 +352,8 @@ function emptyProcessData(now) {
     },
     activity: emptyActivity(now),
     model: null,
-    tokensToday: zeroUsage()
+    tokensToday: zeroUsage(),
+    today: emptyToday()
   }
 }
 
@@ -364,6 +379,8 @@ function collectProcessData(events, options) {
   let model = null
   let tokensToday = zeroUsage()
   addUsage(tokensToday, rec(opts.usageBeforeWindow))
+  let today = emptyToday()
+  addTodayCounts(today, rec(opts.todayBeforeWindow))
   let todayStart = 0
   try {
     const d = new Date(now)
@@ -495,6 +512,7 @@ function collectProcessData(events, options) {
       }
       switch (e.type) {
         case 'turn/start': {
+          if (at >= todayStart) today.turns += 1
           const tn = typeof data.turn === 'number' && Number.isFinite(data.turn) ? data.turn : turns.length ? num(turns[turns.length - 1].turn) + 1 : 1
           let t = turnByNo.get(tn)
           if (!t) t = turnOf({ turn: tn }, at)
@@ -519,6 +537,7 @@ function collectProcessData(events, options) {
           break
         }
         case 'step/start': {
+          if (at >= todayStart) today.steps += 1
           const t = turnOf(data, at)
           const s = stepOf(t, data.step, at)
           if (!s._startObserved) {
@@ -541,6 +560,7 @@ function collectProcessData(events, options) {
           const u = usageFromAssistant(data)
           addUsage(s.usage, u)
           if (at >= todayStart) addUsage(tokensToday, u)
+          if (at >= todayStart) addUsage(today.usage, u)
           s._hasAssistant = true
           if (s._assistantAt === null) s._assistantAt = at
           const timing = streamTiming(data, s.startedAt)
@@ -572,6 +592,7 @@ function collectProcessData(events, options) {
           if (!callId) callId = 'evt-' + num(e.seq)
           // A replayed call with the same id is the same call, not a new tool.
           if (callById.has(callId)) break
+          if (at >= todayStart) today.toolCalls += 1
           const t = turnOf(data, at)
           const s = stepOf(t, data.step, at)
           const tool = {
@@ -590,6 +611,7 @@ function collectProcessData(events, options) {
         }
         case 'tool/result': {
           const msg = rec(data.message) || {}
+          if (at >= todayStart && msg.isError === true) today.toolErrors += 1
           const cid = str(msg.source?.callId || msg.toolCallId || data.callId, 120)
           const tool = cid ? callById.get(cid) : null
           if (tool) {
@@ -1188,7 +1210,8 @@ function collectProcessData(events, options) {
     activity,
     activitySpans,
     model,
-    tokensToday
+    tokensToday,
+    today
   }
 }
 
@@ -1247,13 +1270,17 @@ function localDayStart(now) {
   return d.getTime()
 }
 
-function usageTodayFromEvents(events, todayStart) {
-  const out = zeroUsage()
+function todayFromEvents(events, todayStart) {
+  const out = emptyToday()
   for (const raw of arr(events)) {
     const e = rec(raw)
-    if (!e || e.type !== 'assistant/message' || isReplacementEvent(e)) continue
+    if (!e || isReplacementEvent(e)) continue
     if (!(num(e.time) >= todayStart)) continue
-    addUsage(out, usageFromAssistant(rec(e.data) || {}))
+    if (e.type === 'assistant/message') addUsage(out.usage, usageFromAssistant(rec(e.data) || {}))
+    else if (e.type === 'turn/start') out.turns += 1
+    else if (e.type === 'step/start') out.steps += 1
+    else if (e.type === 'tool/call') out.toolCalls += 1
+    else if (e.type === 'tool/result' && rec(rec(e.data)?.message)?.isError === true) out.toolErrors += 1
   }
   return out
 }
@@ -1282,8 +1309,8 @@ async function readEventAtSeq(session, seq) {
  * (near-monotonic) event timestamps finds the day boundary, then only the
  * missing prefix is read.
  */
-async function readTodayUsageBeforeWindow(session, windowFromSeq, todayStart) {
-  if (!session || !(windowFromSeq > 0)) return zeroUsage()
+async function readTodayBeforeWindow(session, windowFromSeq, todayStart) {
+  if (!session || !(windowFromSeq > 0)) return emptyToday()
   let lo = 0
   let hi = windowFromSeq
   while (lo < hi) {
@@ -1296,7 +1323,7 @@ async function readTodayUsageBeforeWindow(session, windowFromSeq, todayStart) {
     if (num(e.time) >= todayStart) hi = mid
     else lo = mid + 1
   }
-  if (lo >= windowFromSeq) return zeroUsage()
+  if (lo >= windowFromSeq) return emptyToday()
   // Step back over any small timestamp regressions: real logs can contain a few
   // ms of out-of-order times, so keep walking while events are still "today".
   let from = lo
@@ -1305,7 +1332,7 @@ async function readTodayUsageBeforeWindow(session, windowFromSeq, todayStart) {
     if (!prev || !(num(prev.time) >= todayStart)) break
     from -= 1
   }
-  return usageTodayFromEvents(await readSessionRange(session, from, windowFromSeq), todayStart)
+  return todayFromEvents(await readSessionRange(session, from, windowFromSeq), todayStart)
 }
 
 /**
@@ -1759,6 +1786,7 @@ export async function collectOverview(ctx, now = Date.now()) {
   const statsAcc = {
     tokenTotals: zeroUsage(),
     tokensToday: zeroUsage(),
+    today: emptyToday(),
     modelMs: 0,
     toolMs: 0,
     waitingMs: 0,
@@ -1793,12 +1821,12 @@ export async function collectOverview(ctx, now = Date.now()) {
     }
     const events = await readSessionEvents(liveSession)
     const windowFromSeq = liveSession && typeof liveSession.seq === 'number' ? Math.max(0, liveSession.seq - READ_WINDOW) : 0
-    let tokenUsageBeforeWindow = zeroUsage()
+    let todayBeforeWindow = emptyToday()
     if (liveSession && windowFromSeq > 0) {
       try {
-        tokenUsageBeforeWindow = await readTodayUsageBeforeWindow(liveSession, windowFromSeq, todayStart)
+        todayBeforeWindow = await readTodayBeforeWindow(liveSession, windowFromSeq, todayStart)
       } catch {
-        tokenUsageBeforeWindow = zeroUsage()
+        todayBeforeWindow = emptyToday()
       }
     }
     let boundary = null
@@ -1832,7 +1860,8 @@ export async function collectOverview(ctx, now = Date.now()) {
         boundary,
         values: docs?.values,
         windowStartSeq: windowFromSeq,
-        usageBeforeWindow: tokenUsageBeforeWindow
+        usageBeforeWindow: todayBeforeWindow.usage,
+        todayBeforeWindow
       })
     } catch {
       processData = emptyProcessData(now)
@@ -1895,6 +1924,7 @@ export async function collectOverview(ctx, now = Date.now()) {
       activity: processData.activity,
       model: processData.model,
       tokensToday: processData.tokensToday,
+      today: processData.today,
       jobs: ownedJobs.map((j) => ({
         id: str(j.id, 120),
         kind: str(j.kind, 40),
@@ -1917,6 +1947,7 @@ export async function collectOverview(ctx, now = Date.now()) {
     try {
       addUsage(statsAcc.tokenTotals, analysis.tokens)
       addUsage(statsAcc.tokensToday, processData.tokensToday)
+      addTodayCounts(statsAcc.today, processData.today)
       const ps = processData.processSummary
       statsAcc.modelMs += ps.modelMs
       statsAcc.toolMs += ps.toolMs
@@ -2043,6 +2074,7 @@ export async function collectOverview(ctx, now = Date.now()) {
     generatedAt: now,
     tokenTotals: statsAcc.tokenTotals,
     tokensToday: statsAcc.tokensToday,
+    today: statsAcc.today,
     // 30-minute totals: same buckets as the Activity pulse (NOT the retained
     // 4-turn / 40-step process window). Client KPI cards should read these.
     steps30m,
@@ -2193,6 +2225,7 @@ export async function collectOverview(ctx, now = Date.now()) {
   }
 
   return {
+    schemaVersion: 1,
     generatedAt: now,
     sessions: sessionsOut,
     workspaces: [...workspaceById.values()].map((w) => ({

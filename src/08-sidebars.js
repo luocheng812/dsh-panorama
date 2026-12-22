@@ -245,6 +245,124 @@
             : null))
   }
 
+  // ── Phase 2 · NeedsYou (L1 ②) ───────────────────────────────────────────
+
+  /** Flatten blocking pending items across top-level sessions into rows. */
+  function needsYouItems(derived, t, now) {
+    var rows = []
+    var top = derived.top || derived.sessions || []
+    for (var i = 0; i < top.length; i++) {
+      var s = top[i]
+      if (!s || s.origin === 'subagent') continue
+      var info = pendingInfo(s)
+      var waited = s.activeSince ? Math.max(0, now - num(s.activeSince)) : 0
+      for (var a = 0; a < info.approvals.length; a++) {
+        var ap = info.approvals[a] || {}
+        rows.push({
+          key: 'a:' + s.id + ':' + (ap.id || a),
+          sessionId: s.id, title: sessionTitle(s, t), kind: 'approval',
+          text: ap.reason ? tr(t, 'needs.approvalReason', { tool: ap.toolName || 'tool', reason: ap.reason }) : tr(t, 'needs.approval', { tool: ap.toolName || 'tool' }),
+          waited: waited, at: num(ap.at) || 0,
+        })
+      }
+      for (var q = 0; q < info.blockingQ.length; q++) {
+        var qq = info.blockingQ[q] || {}
+        rows.push({
+          key: 'q:' + s.id + ':' + (qq.callId || q),
+          sessionId: s.id, title: sessionTitle(s, t), kind: 'question',
+          text: tr(t, 'needs.question', { title: qq.title || tr(t, 'pending.questionUntitled') }),
+          waited: waited, at: 0,
+        })
+      }
+    }
+    rows.sort(function (a, b) {
+      // Oldest wait first: the longest-blocked item is the most urgent.
+      if (b.waited !== a.waited) return b.waited - a.waited
+      return a.title < b.title ? -1 : a.title > b.title ? 1 : 0
+    })
+    return rows
+  }
+
+  function NeedsYou(props) {
+    var rows = props.rows || []
+    var t = props.t
+    var onOpen = props.onOpen
+    var onAll = props.onAll
+    if (!rows.length) return null
+    var shown = rows.slice(0, 3)
+    return h('section', { className: 'dshpano-needs', 'aria-label': tr(t, 'needs.aria') },
+      h('div', { className: 'dshpano-needs-head' },
+        h('h2', { className: 'dshpano-needs-title' }, tr(t, 'needs.title')),
+        h('span', { className: 'dshpano-needs-sub' }, tr(t, 'needs.sub', { n: rows.length })),
+        rows.length > 3 ? h('button', { type: 'button', className: 'dshpano-linkbtn dshpano-needs-all', onClick: onAll }, tr(t, 'needs.more', { n: rows.length })) : null),
+      h('ul', { className: 'dshpano-needs-list' }, shown.map(function (row) {
+        return h('li', { key: row.key },
+          h('button', { type: 'button', className: 'dshpano-needs-row', onClick: function () { onOpen(row.sessionId) }, title: tr(t, 'pending.act') },
+            h('span', { className: 'dshpano-needs-kind ' + (row.kind === 'approval' ? 'is-approval' : 'is-question'), 'aria-hidden': 'true' }, h(Glyph, { name: row.kind === 'approval' ? 'shield' : 'question', size: 14 })),
+            h('span', { className: 'dshpano-needs-session' }, row.title),
+            h('span', { className: 'dshpano-needs-text' }, row.text),
+            row.waited > 0 ? h('span', { className: 'dshpano-needs-wait' }, tr(t, 'needs.waited', { time: fmtWatch(row.waited) })) : null,
+            h('span', { className: 'dshpano-needs-go', 'aria-hidden': 'true' }, '→')))
+      })))
+  }
+
+  // ── Phase 2 · Today (L1 ⑤) ──────────────────────────────────────────────
+
+  function TodayCard(props) {
+    var today = props.today
+    var d = props.derived
+    var t = props.t
+    if (!today) return null
+    var hasCounts = today.turns !== null && today.turns !== undefined
+    var u = today.usage || { input: 0, output: 0 }
+    var mix = d.mix || { modelMs: 0, toolMs: 0, totalMs: 0 }
+    var mixTotal = num(mix.modelMs) + num(mix.toolMs)
+    var rows = []
+    rows.push({ key: 'sc', label: tr(t, 'today.sessions'), value: hasCounts ? fullNumber(today.sessions) + ' / ' + fullNumber(today.turns) : '—' })
+    rows.push({ key: 'st', label: tr(t, 'today.steps'), value: hasCounts ? fullNumber(today.steps) + ' / ' + fullNumber(today.toolCalls) : '—' })
+    rows.push({ key: 'er', label: tr(t, 'today.errors'), value: hasCounts ? fullNumber(today.toolErrors) : '—', warn: hasCounts && today.toolErrors > 0 })
+    rows.push({ key: 'tk', label: tr(t, 'today.tokens'), value: compactNumber(u.input) + ' / ' + compactNumber(u.output) })
+    rows.push({ key: 'mx', label: tr(t, 'today.mix'), value: mixTotal > 0 ? pctInt(mix.modelMs, mixTotal) + '% / ' + pctInt(mix.toolMs, mixTotal) + '%' : '—' })
+    return h('section', { className: 'dshpano-card dshpano-today', 'aria-label': tr(t, 'today.title') },
+      h('div', { className: 'dshpano-today-head' },
+        h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'today.title')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'today.sub'))),
+      hasCounts ? null : h('p', { className: 'dshpano-today-note' }, tr(t, 'today.unavailable')),
+      h('dl', { className: 'dshpano-today-rows' }, rows.map(function (r) {
+        return h('div', { key: r.key, className: 'dshpano-today-row' + (r.warn ? ' is-warn' : '') },
+          h('dt', null, r.label), h('dd', { className: 'dshpano-num' }, r.value))
+      })))
+  }
+
+  // ── Phase 2 · Beyond the main line (L1 ⑥) ──────────────────────────────
+
+  function OutsideCard(props) {
+    var d = props.derived
+    var t = props.t
+    var data = props.data || {}
+    var auto = data.automation || {}
+    var c = d.counts
+    var runningJobs = c.activeJobs + c.stoppingJobs
+    var totalJobs = d.jobs.length
+    var autoAvail = auto && auto.available
+    var autoText = autoAvail
+      ? (auto.active > 0 ? tr(t, 'outside.autoValue', { active: auto.active, time: auto.nextRunAt ? fmtClock(auto.nextRunAt) : '—' }) : tr(t, 'outside.autoNone'))
+      : '—'
+    var rows = [
+      { key: 'jobs', label: tr(t, 'outside.jobs'), value: tr(t, 'outside.jobsValue', { running: runningJobs, total: totalJobs }) },
+      { key: 'auto', label: tr(t, 'outside.auto'), value: autoText },
+      { key: 'subs', label: tr(t, 'outside.subs'), value: tr(t, 'outside.subsValue', { active: c.activeSubagents, total: c.subagents }) },
+    ]
+    return h('section', { className: 'dshpano-card dshpano-outside', 'aria-label': tr(t, 'outside.title') },
+      h('div', { className: 'dshpano-today-head' },
+        h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'outside.title')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'today.sub'))),
+      h('dl', { className: 'dshpano-today-rows' }, rows.map(function (r) {
+        return h('div', { key: r.key, className: 'dshpano-today-row' },
+          h('dt', null, r.label), h('dd', null, r.value))
+      })))
+  }
+
   // ── Overview feed ───────────────────────────────────────────────────────
 
   function Feed(props) {
@@ -265,127 +383,58 @@
         childrenByParent[cs.parentSessionId].push(cs)
       }
     }
-    var top = sessions.filter(function (s) { return s.origin !== 'subagent' && s.status !== 'idle' })
-    // Active subagents whose parent is not shown become their own root.
-    var rendered = {}
-    for (var t0 = 0; t0 < top.length; t0++) rendered[top[t0].id] = true
+    // Phase 2: the first screen is ONE flat, fixed-order list (needs you →
+    // running → background → idle, then newest first). No workspace grouping.
+    var top = sessions.filter(function (s) { return s.origin !== 'subagent' })
+    var topIds = {}
+    for (var t0 = 0; t0 < top.length; t0++) topIds[top[t0].id] = true
     var extra = []
     for (var si = 0; si < sessions.length; si++) {
       var s = sessions[si]
-      if (s.origin === 'subagent' && s.status !== 'idle' && !rendered[s.id]) {
-        if (s.parentSessionId && rendered[s.parentSessionId]) { rendered[s.id] = true; continue }
-        // child of an active subagent already rendered (multi-level)
+      if (s.origin === 'subagent' && s.status !== 'idle' && !topIds[s.id]) {
         var p = s.parentSessionId ? byId.get(s.parentSessionId) : null
-        if (p && p.status !== 'idle' && rendered[p.id]) { rendered[s.id] = true; continue }
-        rendered[s.id] = true
+        if (p && p.origin !== 'subagent' && p.status !== 'idle') continue
         extra.push(s)
       }
     }
-    var allActive = top.concat(extra)
-    var idle = sessions.filter(function (s) { return s.origin !== 'subagent' && s.status === 'idle' })
-    // Counts for filter chips
-    var cRunning = 0, cWaiting = 0, cAll = allActive.length
-    for (var fi = 0; fi < allActive.length; fi++) {
-      if (blockingPendingCount(allActive[fi]) > 0) cWaiting++
-      else if (allActive[fi].status === 'running' || allActive[fi].status === 'background') cRunning++
-    }
-    cRunning = d.counts.running + d.counts.background
-    var cBackground = d.counts.background
-    var cTight = 0
-    for (var ct = 0; ct < allActive.length; ct++) {
-      var cctx = contextOf(allActive[ct])
-      if (cctx && cctx.pct >= 85) cTight++
-    }
-    function isWaitingSession(s) { return s.status === 'waiting' || blockingPendingCount(s) > 0 }
-    function isTightSession(s) { var cx = contextOf(s); return !!(cx && cx.pct >= 85) }
-    var filtered = filter === 'all' ? allActive
-      : filter === 'waiting' ? allActive.filter(isWaitingSession)
-      : filter === 'tight' ? allActive.filter(isTightSession)
-      : filter === 'background' ? allActive.filter(function (s) { return s.status === 'background' })
-      : filter === 'running' ? allActive.filter(function (s) { return s.status === 'running' || s.status === 'waiting' })
-      : []
+    var candidates = top.concat(extra)
+    function isWaitingSession(x) { return x.status === 'waiting' || blockingPendingCount(x) > 0 }
+    function isTightSession(x) { var cx = contextOf(x); return !!(cx && cx.pct >= 85) }
+    var filtered = filter === 'all' ? candidates
+      : filter === 'waiting' ? candidates.filter(isWaitingSession)
+      : filter === 'tight' ? candidates.filter(isTightSession)
+      : filter === 'background' ? candidates.filter(function (x) { return x.status === 'background' })
+      : filter === 'running' ? candidates.filter(function (x) { return x.status === 'running' || x.status === 'waiting' })
+      : filter === 'idle' ? top.filter(function (x) { return x.status === 'idle' })
+      : candidates
     var ordered = filtered.slice().sort(sessionSort)
-    var wsOrder = []
-    var wsMap = {}
-    for (var w = 0; w < d.workspaces.length; w++) {
-      var ws = d.workspaces[w]
-      if (!ws || !ws.id) continue
-      wsOrder.push(ws.id)
-      wsMap[ws.id] = { id: ws.id, title: ws.title || basename(ws.path) || tr(t, 'workspaces.untitled'), path: ws.path || '', sessions: [] }
-    }
-    for (var v = 0; v < ordered.length; v++) {
-      var sv = ordered[v]
-      var wid = sv.workspaceId && wsMap[sv.workspaceId] ? sv.workspaceId : ''
-      if (!wid) {
-        var npath = normPath(sv.cwd)
-        if (npath) {
-          for (var wk in wsMap) if (Object.prototype.hasOwnProperty.call(wsMap, wk) && normPath(wsMap[wk].path) === npath) { wid = wk; break }
-        }
-      }
-      if (wid && wsMap[wid]) wsMap[wid].sessions.push(sv)
-      else {
-        if (!wsMap['__other__']) { wsMap['__other__'] = { id: '__other__', title: tr(t, 'workspaces.unnamed'), path: '', sessions: [] }; wsOrder.push('__other__') }
-        wsMap['__other__'].sessions.push(sv)
-      }
-    }
-    var groups = []
-    for (var gi = 0; gi < wsOrder.length; gi++) {
-      var grp = wsMap[wsOrder[gi]]
-      if (grp && grp.sessions.length) groups.push(grp)
-    }
     var els = []
-    if (groups.length === 0) {
+    if (!ordered.length) {
       els.push(h('div', { key: 'empty', className: 'dshpano-state' },
         h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 20 })),
-        h('p', { className: 'dshpano-state-title' }, filter === 'all' ? tr(t, 'feed.empty.title') : tr(t, 'feed.emptyFilter')),
+        h('p', { className: 'dshpano-state-title' }, filter === 'all' ? tr(t, 'feed.emptyAll') : tr(t, 'feed.emptyFilter')),
         h('p', { className: 'dshpano-state-body' }, filter === 'all' ? tr(t, 'feed.empty.body') : null)))
+    } else {
+      els.push(h('div', { key: 'list', className: 'dshpano-ws-body' }, ordered.map(function (s) {
+        var kids = (childrenByParent[s.id] || []).filter(function (k) { return k.status !== 'idle' })
+        return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
+      })))
     }
-    for (var gIdx = 0; gIdx < groups.length; gIdx++) {
-      (function (group) {
-        var cards = 0
-        var pending = 0
-        for (var ii = 0; ii < group.sessions.length; ii++) {
-          pending += blockingPendingCount(group.sessions[ii])
-          cards++
-        }
-        els.push(h('section', { key: 'ws-' + group.id, className: 'dshpano-ws', 'aria-label': group.title },
-          h('div', { className: 'dshpano-ws-head' },
-            h('span', { className: 'dshpano-ws-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'folder', size: 14 })),
-            h('h3', { className: 'dshpano-ws-title', title: group.title }, group.title),
-            group.path ? h('span', { className: 'dshpano-ws-path', title: group.path }, group.path) : null,
-            h('span', { className: 'dshpano-ws-chips' },
-              pending > 0 ? h('span', { className: 'dshpano-chip dshpano-chip-warn' }, tr(t, 'workspaces.waiting', { n: pending })) : null,
-              h('span', { className: 'dshpano-chip' }, tr(t, 'workspaces.count', { n: cards })))),
-          h('div', { className: 'dshpano-ws-body' }, group.sessions.map(function (s) {
-            var kids = (childrenByParent[s.id] || []).filter(function (k) { return k.status !== 'idle' })
-            return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
-          }))))
-      })(groups[gIdx])
-    }
-    // v2.2: only show chips that can actually match something. "运行中" is
-    // running+waiting sessions; background sessions get their own count; a
-    // zero "等待处理" chip and the duplicate idle chip are gone.
-    var filterDefs = [{ id: 'all', label: tr(t, 'feed.filter.all'), n: cAll }]
-    var cMainRunning = cRunning - cBackground
-    if (cMainRunning > 0) filterDefs.push({ id: 'running', label: tr(t, 'feed.filter.running'), n: cMainRunning })
-    if (cBackground > 0) filterDefs.push({ id: 'background', label: tr(t, 'feed.filter.background'), n: cBackground })
-    if (cWaiting > 0) filterDefs.push({ id: 'waiting', label: tr(t, 'feed.filter.waiting'), n: cWaiting })
-    if (cTight > 0) filterDefs.push({ id: 'tight', label: tr(t, 'feed.filter.tight'), n: cTight })
-    if (idle.length > 0) filterDefs.push({ id: 'idle', label: tr(t, 'feed.filter.idle'), n: idle.length })
+    var filterName = filter === 'waiting' ? tr(t, 'feed.filter.waiting')
+      : filter === 'tight' ? tr(t, 'feed.filter.tight')
+      : filter === 'background' ? tr(t, 'feed.filter.background')
+      : filter === 'running' ? tr(t, 'feed.filter.running')
+      : filter === 'idle' ? tr(t, 'feed.filter.idle') : ''
     return h('div', null,
       h('div', { className: 'dshpano-feed-head' },
         h('div', { className: 'dshpano-feed-title-line' },
-          h('h2', { className: 'dshpano-feed-title' }, tr(t, 'feed.title'))),
-        h('div', { className: 'dshpano-filters', role: 'group', 'aria-label': tr(t, 'feed.title') },
-          filterDefs.map(function (fd) {
-            return h('button', {
-              key: fd.id, type: 'button', className: 'dshpano-filter', 'aria-pressed': filter === fd.id ? 'true' : 'false',
-              onClick: function () { onFilter(fd.id) },
-            }, h('span', null, fd.label), h('span', { className: 'dshpano-filter-num' }, String(fd.n)))
-          }))),
-      filter === 'idle'
-        ? (idle.length ? h('div', { className: 'dshpano-ws-body', style: { gap: '12px' } }, idle.slice().sort(sessionSort).map(function (s) {
-            return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: [] })
-          })) : h('div', { className: 'dshpano-state' }, h('p', { className: 'dshpano-state-body' }, tr(t, 'feed.emptyFilter'))))
-        : els)
+          h('h2', { className: 'dshpano-feed-title' }, tr(t, 'feed.titleSessions')),
+          h('span', { className: 'dshpano-feed-sub' }, tr(t, 'feed.total', { n: candidates.length })),
+          h('span', { className: 'dshpano-feed-sub dshpano-feed-sort' }, tr(t, 'feed.sortHint'))),
+        filter !== 'all'
+          ? h('div', { className: 'dshpano-filter-on' },
+            h('span', null, filterName),
+            h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { onFilter('all') } }, '✕'))
+          : null),
+      els)
   }

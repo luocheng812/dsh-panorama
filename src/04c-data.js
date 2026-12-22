@@ -199,12 +199,33 @@
     var mix = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0 }
     mix.sum = modelMs + toolMs + waitingMs + otherMs
     var activeSessions = stats.activeSessions !== undefined ? num(stats.activeSessions) : (running + waiting + background)
+    // Local-day roll-up. Hosts that know the day send stats.today; older
+    // snapshots only carry tokensToday, so sessions/turns/steps stay unknown
+    // (null) rather than silently being reported as zero.
+    var today = null
+    var stToday = stats.today
+    if (isObj(stToday)) {
+      var tu = isObj(stToday.usage) ? stToday.usage : {}
+      var todaySessions = 0
+      for (var ts = 0; ts < sessions.length; ts++) {
+        var td = sessions[ts].today
+        if (sessions[ts].origin !== 'subagent' && isObj(td) && (num(td.turns) > 0 || num(td.steps) > 0 || num(td.toolCalls) > 0 || num(td.toolErrors) > 0 || num(td.usage && td.usage.total) > 0)) todaySessions++
+      }
+      today = {
+        sessions: todaySessions, turns: num(stToday.turns), steps: num(stToday.steps), toolCalls: num(stToday.toolCalls), toolErrors: num(stToday.toolErrors),
+        usage: { input: num(tu.input), output: num(tu.output), cacheRead: num(tu.cacheRead), cacheWrite: num(tu.cacheWrite) },
+      }
+    } else if (isObj(stats.tokensToday)) {
+      today = { sessions: null, turns: null, steps: null, toolCalls: null, toolErrors: null,
+        usage: { input: num(stats.tokensToday.input), output: num(stats.tokensToday.output), cacheRead: num(stats.tokensToday.cacheRead), cacheWrite: num(stats.tokensToday.cacheWrite) } }
+    }
     return {
       sessions: sessions, workspaces: workspaces, jobs: jobs, stats: stats,
       top: top, subs: subs,
       counts: { running: running, waiting: waiting, background: background, activeSessions: activeSessions, subagents: subs.length, activeSubagents: activeSub, activeJobs: activeJobs, stoppingJobs: stoppingJobs, pendingApprovals: pendingApprovals, pendingQuestions: pendingQuestions, pending: pendingApprovals + pendingQuestions },
       activity: activity, kpi: { steps: kpiSteps, toolCalls: kpiTools, toolErrors: kpiErrors, tokens: kpiTokens, usage30: kpiUsage30, todayUsage: todayUsage, hasBuckets: hasBuckets },
       tokens: tokens, tokenScope: tokenScope, mix: mix,
+      today: today,
     }
   }
 

@@ -1,64 +1,4 @@
 
-  // ── Process view: left session list ─────────────────────────────────────
-
-  function ProcessList(props) {
-    var t = props.t
-    var now = props.now
-    var derived = props.derived
-    var selectedId = props.selectedId
-    var onSelect = props.onSelect
-    var groups = [
-      { id: 'waiting', label: tr(t, 'status.waiting') },
-      { id: 'running', label: tr(t, 'status.running') },
-      { id: 'background', label: tr(t, 'status.background') },
-      { id: 'idle', label: tr(t, 'status.idle') },
-    ]
-    var ordered = derived.sessions.slice().sort(sessionSort)
-    return h('aside', { className: 'dshpano-card dshpano-proc-left', 'aria-label': tr(t, 'process.sessions') },
-      h('div', { className: 'dshpano-proc-list-head' },
-        h('span', { className: 'dshpano-proc-list-title' }, tr(t, 'process.sessions')),
-        h('span', { className: 'dshpano-proc-list-count' }, String(ordered.length))),
-      groups.map(function (grp) {
-        var items = ordered.filter(function (s) {
-          if (grp.id === 'running') return s.status === 'running'
-          if (grp.id === 'waiting') return s.status === 'waiting'
-          if (grp.id === 'background') return s.status === 'background'
-          return s.status !== 'running' && s.status !== 'waiting' && s.status !== 'background'
-        })
-        if (!items.length) return null
-        return h('div', { key: grp.id, className: 'dshpano-proc-group' },
-          h('div', { className: 'dshpano-proc-group-label' },
-            h('span', { className: 'dshpano-status-dot is-sm', 'data-status': grp.id, 'aria-hidden': 'true' }),
-            h('span', null, grp.label),
-            h('span', { className: 'dshpano-num' }, String(items.length))),
-          items.map(function (s) {
-            var p = processOf(s)
-            var sm = summaryOf(s, now)
-            var isSub = s.origin === 'subagent'
-            var title = sessionTitle(s, t)
-            var el = elapsedOf(s, now, p)
-            var sub = ''
-            if (s.status === 'running' || s.status === 'waiting') {
-              sub = (s.openTurn != null ? 'T' + s.openTurn : '') + (s.openStep != null ? ' · S' + s.openStep : '')
-              if (el > 0) sub += (sub ? ' · ' : '') + fmtDuration(el, t)
-            } else if (sm.steps > 0) {
-              sub = tr(t, 'session.steps', { n: sm.steps }) + ' · ' + fmtMs(sm.totalMs, t)
-            } else {
-              sub = tr(t, 'status.' + (STATUS_RANK[s.status] !== undefined ? s.status : 'idle'))
-            }
-            return h('button', {
-              key: s.id, type: 'button', className: 'dshpano-proc-session' + (isSub ? ' is-sub' : ''),
-              'aria-current': selectedId === s.id ? 'true' : undefined,
-              onClick: function () { onSelect(s.id) }, title: sessionFullTitle(s) || title,
-            },
-              h('span', { className: 'dshpano-status-dot is-sm', 'data-status': s.status || 'idle', 'aria-hidden': 'true' }),
-              h('span', { className: 'dshpano-proc-session-body' },
-                h('span', { className: 'dshpano-proc-session-title' }, (isSub ? '↳ ' : '') + title),
-                h('span', { className: 'dshpano-proc-session-sub' }, sub)))
-          }))
-      }))
-  }
-
   // ── Process view: step cards ─────────────────────────────────────────────
 
   function ModelStepCard(props) {
@@ -489,6 +429,25 @@
     }
 
     var centerEls = []
+    var waitText = pending.count > 0
+      ? (pending.approvals.length ? tr(t, 'now.awaitApproval', { n: pending.approvals.length }) : tr(t, 'now.awaitQuestion', { n: pending.blockingQ.length }))
+      : (status === 'running' ? tr(t, 'now.running') : tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle')))
+    var ctxInfo = contextOf(session)
+    var l2ctx = ctxInfo ? ctxInfo.pct + '%' : '—'
+    var turnUsage = lastTurn && lastTurn.usage ? num(lastTurn.usage.total) : 0
+    centerEls.push(h('section', { key: 'l2now', className: 'dshpano-now dshpano-l2now', 'aria-label': tr(t, 'l2.aria') },
+      h('div', { className: 'dshpano-now-cell' },
+        h('div', { className: 'dshpano-now-cap' }, tr(t, 'now.l2Wait')),
+        h('div', { className: 'dshpano-now-val' }, waitText)),
+      h('div', { className: 'dshpano-now-cell' },
+        h('div', { className: 'dshpano-now-cap' }, tr(t, 'now.l2Turn')),
+        h('div', { className: 'dshpano-now-val' }, String(sm.turns || 0), h('span', { className: 'dshpano-now-unit' }, ' / ' + String(sm.steps || 0) + ' ' + tr(t, 'now.stepsUnit')))),
+      h('div', { className: 'dshpano-now-cell' },
+        h('div', { className: 'dshpano-now-cap' }, tr(t, 'now.l2Context')),
+        h('div', { className: 'dshpano-now-val' }, l2ctx)),
+      h('div', { className: 'dshpano-now-cell' },
+        h('div', { className: 'dshpano-now-cap' }, tr(t, 'now.l2Usage')),
+        h('div', { className: 'dshpano-now-val' }, turnUsage > 0 ? compactNumber(turnUsage) : '—', h('span', { className: 'dshpano-now-unit' }, turnUsage > 0 ? ' tokens' : '')))))
     centerEls.push(h('header', { key: 'head', className: 'dshpano-card dshpano-proc-head' },
       h('div', { className: 'dshpano-proc-head-top' },
         h('div', { style: { minWidth: 0, flex: '1 1 auto' } },
@@ -583,7 +542,6 @@
     }
 
     return h('div', { className: 'dshpano-process', ref: undefined },
-      h(ProcessList, { t: t, now: now, derived: derived, selectedId: selectedId, onSelect: onSelect }),
       h('main', { className: 'dshpano-proc-center', ref: centerRef }, centerEls),
       h('aside', { className: 'dshpano-proc-right' },
         h(InspectorStatsCard, { session: session, summary: sm, t: t }),

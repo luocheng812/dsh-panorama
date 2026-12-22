@@ -129,14 +129,7 @@
     }
   }
 
-  function basename(path) {
-    var parts = String(path || '').split(/[\\/]+/).filter(Boolean)
-    return parts.length ? parts[parts.length - 1] : ''
-  }
 
-  function normPath(path) {
-    return String(path || '').replace(/[\\/]+$/, '').toLowerCase()
-  }
 
   function errorText(error, t) {
     if (!error) return ''

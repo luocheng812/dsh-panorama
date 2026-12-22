@@ -232,3 +232,47 @@ test('all 30 buckets: invariants and ordering', async () => {
     assert.equal(b.errors, b.toolErrors)
   }
 })
+
+test('today roll-up is local-day scoped and includes events before the read window', async () => {
+  const events = []
+  let seq = 0
+  // Before local midnight: must not count.
+  events.push(turnStart(seq++, MID - 60000, 1))
+  events.push(stepStart(seq++, MID - 59900, 1, 1))
+  events.push(assistant(seq++, MID - 59000, 1, 1, { input: 100, output: 20 }))
+  events.push(toolCall(seq++, MID - 58900, 1, 1, 'old1', 'read'))
+  events.push(toolResult(seq++, MID - 58800, 1, 1, 'old1'))
+  events.push(turnEnd(seq++, MID - 58000, 1))
+  // Today, early: outside the read window.
+  events.push(turnStart(seq++, OLD, 2))
+  events.push(stepStart(seq++, OLD + 10, 2, 1))
+  events.push(assistant(seq++, OLD + 100, 2, 1, { input: 1000, output: 100 }))
+  events.push(toolCall(seq++, OLD + 200, 2, 1, 'oc1', 'read'))
+  events.push({
+    ...toolResult(seq++, OLD + 300, 2, 1, 'oc1'),
+    data: { ...toolResult(0, 0, 2, 1, 'oc1').data, message: { ...toolResult(0, 0, 2, 1, 'oc1').data.message, isError: true } }
+  })
+  events.push(stepEnd(seq++, OLD + 400, 2, 1))
+  events.push(turnEnd(seq++, OLD + 500, 2))
+  for (let i = 0; i < 1588; i++) events.push({ type: 'noop/fill', seq: seq++, time: TODAY0 + i, data: {} })
+  // A newest in-window turn plus trailing fillers push the window past the early turn.
+  events.push(turnStart(seq++, TODAY0 + 20000, 3))
+  events.push(stepStart(seq++, TODAY0 + 20010, 3, 1))
+  events.push(assistant(seq++, TODAY0 + 20500, 3, 1, { input: 20, output: 7 }))
+  events.push(stepEnd(seq++, TODAY0 + 20800, 3, 1))
+  events.push(turnEnd(seq++, TODAY0 + 20900, 3))
+  for (let i = 0; i < 20; i++) events.push({ type: 'noop/fill', seq: seq++, time: TODAY0 + 30000 + i, data: {} })
+  const sm = makeSession({ id: 'DT', events, seq })
+  const { ctx } = makeCtx([sm])
+  const snap = await collectOverview(ctx, T)
+  const s = snap.sessions[0]
+  assert.ok(s.process.windowStartSeq > 10, 'window actually clips the early today turn')
+  assert.equal(s.today.turns, 2, 'both today turns count, including the pre-window one')
+  assert.equal(s.today.steps, 2)
+  assert.equal(s.today.toolCalls, 1)
+  assert.equal(s.today.toolErrors, 1, 'error result before the window is counted')
+  assert.equal(s.today.usage.total, 1000 + 100 + 20 + 7)
+  assert.equal(snap.stats.today.turns, 2)
+  assert.equal(snap.stats.today.toolErrors, 1)
+  assert.equal(snap.stats.today.usage.total, 1127)
+})

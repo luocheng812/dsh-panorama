@@ -12,74 +12,38 @@
     var t = props.t
     var onFilter = props.onFilter
     var c = d.counts
-    var act = d.activity
-    var buckets = act.buckets || []
-    var stepVals = buckets.map(function (b) { return b.steps })
-    var tokenVals = buckets.map(function (b) { return b.tokens })
-    var hasStepViz = act.buckets && act.buckets.length > 0
-    var pending = c.pending
-    // Token KPI follows the same window as the Activity pulse whenever the
-    // snapshot carries 30-minute usage. Legacy snapshots (no stats/activity)
-    // fall back to the all-time session total and say so in the label.
-    var u30 = d.kpi.usage30 || { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
-    var todayU = d.kpi.todayUsage
-    var tokenTitle, tokenValue, tokenHint, tokenVizVals = null
-    function usageHint(u) {
-      var hit = u.cacheRead + u.input > 0 ? pctInt(u.cacheRead, u.cacheRead + u.input) : 0
-      return tr(t, 'kpi.tokensHint', { input: compactNumber(u.input), output: compactNumber(u.output), pct: hit })
-    }
-    if (hasStepViz && (u30.known || act.totalTokens > 0)) {
-      tokenTitle = tr(t, 'kpi.tokens30')
-      tokenValue = d.kpi.tokens
-      tokenHint = u30.known ? usageHint(u30) : tr(t, 'kpi.tokensHintTotal', { n: compactNumber(u30.total || d.kpi.tokens) })
-      tokenVizVals = tokenVals
-    } else if (todayU) {
-      tokenTitle = tr(t, 'kpi.tokensToday')
-      tokenValue = num(todayU.input) + num(todayU.output) + num(todayU.cacheRead) + num(todayU.cacheWrite)
-      tokenHint = usageHint(todayU)
-    } else {
-      tokenTitle = tr(t, 'tokens.sessionTotal')
-      tokenValue = d.tokens.total
-      tokenHint = usageHint(d.tokens)
-      tokenVizVals = null
-    }
-    var acceptHint = c.background > 0
-      ? tr(t, 'kpi.activeHint', { running: c.running, waiting: c.waiting, background: c.background })
-      : tr(t, 'kpi.activeHint', { running: c.running, waiting: c.waiting, background: 0 })
-    // v2.2: one "right now" strip replaces the four big KPI cards. Pending
-    // comes first (what needs you), then who is running, then the 30-minute
-    // pulse totals and tokens — the same numbers as the chart below.
-    function trendBars(vals) {
-      if (!vals || !vals.length) return null
-      var max = 1
-      for (var ti = 0; ti < vals.length; ti++) if (vals[ti] > max) max = vals[ti]
-      return h('span', { className: 'dshpano-now-trend', 'aria-hidden': 'true' }, vals.map(function (v, vi) {
-        return h('span', { key: vi, className: vi === vals.length - 1 ? 'is-last' : undefined, style: { height: Math.max(2, Math.round((v / max) * 14)) + 'px' } })
-      }))
-    }
-    var pendingHint = pending > 0
-      ? tr(t, 'kpi.pendingHint', { approvals: c.pendingApprovals, questions: c.pendingQuestions })
-      : tr(t, 'kpi.pendingNone')
+    var today = d.today
+    var errorCount = d.kpi.toolErrors
+    // Context pressure is a warning state, not a fifth KPI. Count tight
+    // sessions so the "异常" cell can double as the tight filter entry.
     var tight = []
-    for (var ct = 0; ct < d.sessions.length; ct++) {
-      var csess = d.sessions[ct]
+    for (var ci = 0; ci < d.sessions.length; ci++) {
+      var csess = d.sessions[ci]
       if (!csess || csess.origin === 'subagent') continue
       var cctx = contextOf(csess)
       if (cctx && cctx.pct >= 85) tight.push({ id: csess.id, title: sessionTitle(csess, t), pct: cctx.pct })
     }
-    var tightCell = tight.length
+    var pending = c.pending
+    var pendingHint = pending > 0
+      ? tr(t, 'kpi.pendingHint', { approvals: c.pendingApprovals, questions: c.pendingQuestions })
+      : tr(t, 'kpi.pendingNone')
+    var runningHint = tr(t, 'now.runningHint', { subagents: c.activeSubagents, jobs: c.activeJobs })
+    var doneValue = today && today.turns !== null && today.turns !== undefined ? fullNumber(today.turns) : '—'
+    var doneHint = today && today.turns !== null && today.turns !== undefined
+      ? tr(t, 'now.doneHint', { steps: fullNumber(today.steps), tools: fullNumber(today.toolCalls) })
+      : tr(t, 'today.unavailable')
+    var errHint = errorCount > 0
+      ? tr(t, 'now.errorHint', { n: errorCount }) + (tight.length > 0 ? ' · ' + tr(t, 'kpi.contextTight', { n: tight.length }) : '')
+      : tr(t, 'now.errorNone')
+    var errCell = tight.length > 0
       ? h('button', {
-        type: 'button', className: 'dshpano-now-cell is-tight is-clickable',
+        type: 'button', className: 'dshpano-now-cell is-error is-clickable',
         onClick: function () { if (typeof onFilter === 'function') onFilter('tight') },
         'aria-label': tr(t, 'kpi.contextTight', { n: tight.length }) + ': ' + tight.map(function (x) { return x.title + ' ' + x.pct + '%' }).join(', '),
         title: tr(t, 'kpi.contextTightHint'),
-      },
-        h('div', { className: 'dshpano-now-cap' },
-          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
-          h('span', null, tr(t, 'kpi.contextTight', { n: tight.length }))),
-        h('div', { className: 'dshpano-now-val' }, tight[0].pct + '%', h('span', { className: 'dshpano-now-unit' }, tr(t, 'kpi.contextPeak'))),
-        h('div', { className: 'dshpano-now-hint', title: tight.map(function (x) { return x.title }).join(' · ') }, tight.map(function (x) { return x.title }).join(' · ')))
-      : null
+      }, nowCellBody(tr(t, 'now.error'), 'alert', String(errorCount), tr(t, 'now.errorUnit'), errHint))
+      : h('div', { className: 'dshpano-now-cell' + (errorCount > 0 ? ' is-error' : '') },
+        nowCellBody(tr(t, 'now.error'), 'alert', String(errorCount), tr(t, 'now.errorUnit'), errHint))
     return h('section', { className: 'dshpano-now dshpano-nowbar', 'aria-label': tr(t, 'kpi.nowAria') },
       pending > 0
         ? h('button', {
@@ -87,42 +51,26 @@
           onClick: function () { if (typeof onFilter === 'function') onFilter('waiting') },
           'aria-label': tr(t, 'kpi.pendingGo', { n: pending }) + ' — ' + pendingHint,
           title: tr(t, 'kpi.pendingGo', { n: pending }),
-        },
-          h('div', { className: 'dshpano-now-cap' },
-            h('span', { className: 'dshpano-kpi-pulse-dot', 'aria-hidden': 'true' }),
-            h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 14 })),
-            h('span', null, tr(t, 'kpi.pending')),
-            h('span', { className: 'dshpano-now-go', 'aria-hidden': 'true' }, '→')),
-          h('div', { className: 'dshpano-now-val', title: pendingHint }, String(pending)),
-          h('div', { className: 'dshpano-now-hint', title: pendingHint }, pendingHint))
+        }, nowCellBody(tr(t, 'kpi.pending'), 'alert', String(pending), tr(t, 'now.itemsUnit'), pendingHint, true))
         : h('div', { className: 'dshpano-now-cell is-pending' },
-          h('div', { className: 'dshpano-now-cap' },
-            h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 14 })),
-            h('span', null, tr(t, 'kpi.pending'))),
-          h('div', { className: 'dshpano-now-val', title: pendingHint }, String(pending)),
-          h('div', { className: 'dshpano-now-hint', title: pendingHint }, pending > 0 ? pendingHint : tr(t, 'kpi.pendingNone'))),
+          nowCellBody(tr(t, 'kpi.pending'), 'shield', '0', tr(t, 'now.itemsUnit'), pendingHint)),
       h('div', { className: 'dshpano-now-cell' },
-        h('div', { className: 'dshpano-now-cap' },
-          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 14 })),
-          h('span', null, tr(t, 'kpi.active'))),
-        h('div', { className: 'dshpano-now-val' }, String(c.activeSessions), h('span', { className: 'dshpano-now-unit' }, tr(t, 'now.sessionsUnit'))),
-        h('div', { className: 'dshpano-now-hint', title: acceptHint }, acceptHint)),
+        nowCellBody(tr(t, 'now.running'), 'overview', String(c.running), tr(t, 'now.sessionsUnit'), runningHint)),
       h('div', { className: 'dshpano-now-cell' },
-        h('div', { className: 'dshpano-now-cap' },
-          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 14 })),
-          h('span', null, tr(t, 'kpi.steps30')),
-          trendBars(stepVals)),
-        h('div', { className: 'dshpano-now-val', title: fullNumber(d.kpi.steps) + ' ' + tr(t, 'activity.legend.model') }, fullNumber(d.kpi.steps)),
-        h('div', { className: 'dshpano-now-hint', title: d.kpi.toolErrors > 0 ? tr(t, 'kpi.stepsHint', { tools: fullNumber(d.kpi.toolCalls), errors: fullNumber(d.kpi.toolErrors) }) : tr(t, 'kpi.stepsHintNoErr', { tools: fullNumber(d.kpi.toolCalls) }) },
-          d.kpi.toolErrors > 0 ? tr(t, 'kpi.stepsHint', { tools: fullNumber(d.kpi.toolCalls), errors: fullNumber(d.kpi.toolErrors) }) : tr(t, 'kpi.stepsHintNoErr', { tools: fullNumber(d.kpi.toolCalls) }))),
-      h('div', { className: 'dshpano-now-cell' },
-        h('div', { className: 'dshpano-now-cap' },
-          h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 14 })),
-          h('span', null, tokenTitle),
-          trendBars(tokenVizVals)),
-        h('div', { className: 'dshpano-now-val', title: fullNumber(tokenValue) + ' tokens' }, compactNumber(tokenValue)),
-        h('div', { className: 'dshpano-now-hint', title: tokenHint }, tokenHint)),
-      tightCell)
+        nowCellBody(tr(t, 'now.doneToday'), 'check', doneValue, tr(t, 'now.turnsUnit'), doneHint)),
+      errCell)
+  }
+
+  function nowCellBody(label, glyph, value, unit, hint, withArrow) {
+    return [
+      h('div', { key: 'cap', className: 'dshpano-now-cap' },
+        h('span', { className: 'dshpano-now-dot', 'aria-hidden': 'true' }),
+        h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: glyph, size: 13 })),
+        h('span', null, label),
+        withArrow ? h('span', { className: 'dshpano-now-go', 'aria-hidden': 'true' }, '→') : null),
+      h('div', { key: 'val', className: 'dshpano-now-val' }, value, unit ? h('span', { className: 'dshpano-now-unit' }, unit) : null),
+      h('div', { key: 'hint', className: 'dshpano-now-hint', title: hint }, hint),
+    ]
   }
 
   // ── Activity pulse chart ────────────────────────────────────────────────

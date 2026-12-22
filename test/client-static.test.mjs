@@ -62,27 +62,39 @@ test('KPI steps/tools/errors/tokens come from the activity buckets, not stats.st
   assert.doesNotMatch(charts, /label: tr\(t, 'kpi\.steps30'\), icon: 'activity', value: compactNumber\(d\.kpi\.steps\)/)
 })
 
-test('normalizeActivity keeps per-bucket usage so the token hint matches the 30-minute window', () => {
+test('normalizeActivity keeps per-bucket usage (30-minute window) and deriveView surfaces a day roll-up', () => {
   assert.match(data, /function addBucketUsage\(slot, u\)/)
   assert.match(data, /addBucketUsage\(slots\[idx2\], bb\.usage\)/)
   assert.match(data, /kpiUsage30\.input \+= num\(u30\.input\)/)
-  // hint is built from usage30 (30-min), never from the all-time session tokens
-  assert.match(charts, /var u30 = d\.kpi\.usage30/)
-  assert.match(charts, /tokenHint = u30\.known \? usageHint\(u30\)/)
+  // Phase 2: the "Today" card reads the local-day roll-up (stats.today) with
+  // tokensToday as a legacy fallback that leaves counts unknown (null) rather than zero.
+  assert.match(data, /var stToday = stats\.today/)
+  assert.match(data, /today = \{ sessions: null, turns: null, steps: null, toolCalls: null, toolErrors: null,/)
+  assert.match(read('08-sidebars.js'), /function TodayCard\(props\)/)
+  assert.match(read('08-sidebars.js'), /var today = props\.today/)
 })
 
-test('KPI token label switches to Today / session total only when 30-minute buckets are absent', () => {
-  assert.match(charts, /if \(hasStepViz && \(u30\.known \|\| act\.totalTokens > 0\)\)/)
-  assert.match(charts, /tokenTitle = tr\(t, 'kpi\.tokens30'\)/)
-  assert.match(charts, /else if \(todayU\)/)
-  assert.match(charts, /tokenTitle = tr\(t, 'tokens\.sessionTotal'\)/)
+test('L1 now strip has exactly four cells: needs you / running / done today / errors', () => {
+  assert.match(charts, /className: 'dshpano-now dshpano-nowbar'/)
+  for (const key of ['kpi.pending', 'now.running', 'now.doneToday', 'now.error']) {
+    assert.ok(charts.includes("'" + key + "'"), 'now strip reads ' + key)
+  }
+  assert.match(charts, /var today = d\.today/)
+  assert.match(charts, /now\.doneHint/)
+  assert.match(charts, /now\.errorHint/)
+  // no fifth tight cell and no token donut on the fold
+  assert.doesNotMatch(charts, /tightCell/)
+  assert.match(charts, /onFilter\('tight'\)/, 'tight context stays reachable from the errors cell')
 })
 
 // ── P1: tab Arrow focus ──────────────────────────────────────────────────
-test('tab keyboard handler focuses the target tab by id (not the old aria-selected node)', () => {
-  assert.ok(page.includes("document.getElementById('dshpano-tab-' + next)"))
-  assert.doesNotMatch(page, /querySelector\('\[aria-selected="true"\]'\)/)
-  assert.match(page, /key === 'Home' \? 'overview' : key === 'End' \? 'process'/)
+test('the global Process tab is gone: the session workspace is an L2 drill-down with a back button', () => {
+  assert.doesNotMatch(page, /dshpano-tab-process/)
+  assert.doesNotMatch(page, /role: 'tablist'/)
+  assert.match(page, /view === 'process'/)
+  assert.match(page, /className: 'dshpano-btn dshpano-l2back'/)
+  assert.match(page, /tr\(t, 'l2\.back'\)/)
+  assert.match(page, /l2\.aria/)
 })
 
 // ── P1: 620 overflow / read order ────────────────────────────────────────
@@ -207,7 +219,7 @@ test('context warning appears at >=85% and clicking it filters to tight sessions
   assert.match(charts, /cctx\.pct >= 85/)
   assert.match(charts, /onFilter\('tight'\)/)
   assert.match(charts, /kpi\.contextTight/)
-  assert.match(read('08-sidebars.js'), /function isTightSession\(s\)/)
+  assert.match(read('08-sidebars.js'), /function isTightSession\(x\)/)
 })
 
 test('coverage card reads the three host domains and states available:false honestly', () => {
@@ -225,4 +237,69 @@ test('a second model re-introduces per-card chips and a model-count toolbar hint
   assert.match(sessionJs, /props\.modelCount > 1 && model\.id/)
   assert.match(page, /toolbar\.models/)
   assert.match(data, /kpiSteps/)
+})
+
+// ── Phase 2: L1 six-block contract + five footer folds ───────────────────
+test('L1 renders exactly six first-screen blocks and five footer folds', () => {
+  // six blocks: now strip, needs-you (conditional), feed, pulse, today, beyond
+  assert.match(page, /h\(KpiRow, \{ derived: d, t: t, onFilter: setFilter \}\)/)
+  assert.match(page, /h\(NeedsYou, \{ rows: needs,/)
+  assert.match(page, /h\(Feed, \{/)
+  assert.match(page, /h\(ActivityPulse, \{ activity: d\.activity, t: t \}\)/)
+  assert.match(page, /h\(TodayCard, \{ today: d\.today, derived: d, t: t \}\)/)
+  assert.match(page, /h\(OutsideCard, \{ derived: d, t: t, now: now, data: data \}\)/)
+  // five folds exist and are closed by default (native <details>, no open attr)
+  for (const key of ['fold.all', 'fold.jobs', 'fold.schedule', 'fold.system', 'fold.usage']) {
+    assert.ok(page.includes("tr(t, '" + key + "'"), 'fold ' + key)
+  }
+  assert.equal((page.match(/h\(Fold, \{ foldKey:/g) || []).length, 5, 'exactly five folds')
+  assert.doesNotMatch(page, /<details[^>]+open/, 'folds start closed')
+  // old always-on detail cards no longer sit at the top level of the overview body
+  const body = page.slice(page.indexOf('function OverviewBody'), page.indexOf('// ── Storage helpers'))
+  assert.ok(!body.includes("h('details'"), 'legacy single details block is gone')
+})
+
+test('NeedsYou is conditional, capped at three rows, and opens the blocked session', () => {
+  const side = read('08-sidebars.js')
+  assert.match(side, /function needsYouItems\(derived, t, now\)/)
+  assert.match(side, /if \(!rows\.length\) return null/, 'no empty placeholder')
+  assert.match(side, /var shown = rows\.slice\(0, 3\)/)
+  assert.match(side, /onClick: function \(\) \{ onOpen\(row\.sessionId\) \}/)
+  assert.match(side, /needs\.waited/)
+  assert.match(side, /tr\(t, 'needs\.more', \{ n: rows\.length \}\)/)
+})
+
+test('Today card is labelled as a local-day roll-up and never fakes unknown counts', () => {
+  const side = read('08-sidebars.js')
+  assert.match(side, /tr\(t, 'today\.sub'\)/)
+  assert.match(side, /hasCounts \?/)
+  assert.match(side, /today\.unavailable/)
+  assert.match(read('04c-data.js'), /todaySessions/)
+})
+
+test('session list is flat (no workspace grouping) and uses the fixed status order', () => {
+  const side = read('08-sidebars.js')
+  const feed = side.slice(side.indexOf('function Feed(props)'))
+  assert.doesNotMatch(feed, /dshpano-ws-head/)
+  assert.doesNotMatch(feed, /dshpano-ws-title/)
+  assert.match(feed, /filtered\.slice\(\)\.sort\(sessionSort\)/)
+  assert.match(feed, /feed\.sortHint/)
+  assert.match(feed, /feed\.titleSessions/)
+})
+
+test('theme colours are token-only: no hex fallbacks, no sub-12px font sizes', () => {
+  const hex = css.match(/#[0-9a-fA-F]{3,8}\b/g) || []
+  assert.equal(hex.length, 0, 'hex colours left: ' + hex.slice(0, 5).join(', '))
+  assert.match(css, /var\(--dsw-alias-bg-base\)/, 'tokens still flow through --pano-*')
+  const small = [...css.matchAll(/font-size:\s*([0-9.]+)px/g)].filter((m) => parseFloat(m[1]) < 12)
+  assert.equal(small.length, 0, 'sub-12px font sizes: ' + small.map((m) => m[0]).join(', '))
+  assert.doesNotMatch(css, /--ov-/)
+})
+
+test('host snapshot carries schemaVersion and a local-day today roll-up', () => {
+  const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
+  assert.match(host, /^\s*schemaVersion: 1,/m)
+  assert.match(host, /function emptyToday\(\)/)
+  assert.match(host, /function todayFromEvents\(events, todayStart\)/)
+  assert.match(host, /today: statsAcc\.today,/)
 })

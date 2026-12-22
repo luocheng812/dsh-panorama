@@ -5,27 +5,23 @@
     var t = props.t
     return h('div', { 'aria-busy': 'true', 'aria-label': tr(t, 'loading') },
       h('div', { className: 'dshpano-kpis' }, [0, 1, 2, 3].map(function (i) {
-        return h('div', { key: i, className: 'dshpano-kpi dshpano-skel-kpi' },
+        return h('div', { key: i, className: 'dshpano-now dshpano-skel-now' },
           h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '42%', height: '12px' } }),
-          h('div', { className: 'dshpano-skel', style: { width: '58%', height: '30px', marginTop: '9px' } }),
-          h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '72%', marginTop: '6px' } }),
-          h('div', { className: 'dshpano-skel', style: { width: '100%', height: '24px', marginTop: '10px' } }))
+          h('div', { className: 'dshpano-skel', style: { width: '34%', height: '24px', marginTop: '7px' } }),
+          h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '72%', marginTop: '6px' } }))
       })),
-      h('div', { className: 'dshpano-card', style: { marginBottom: '16px' } },
-        h('div', { className: 'dshpano-skel', style: { width: '140px', height: '16px', marginBottom: '12px' } }),
-        h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '104px' } })),
       h('div', { className: 'dshpano-grid' },
         h('div', { className: 'dshpano-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
-          [0, 1].map(function (i) {
+          [0, 1, 2].map(function (i) {
             return h('div', { key: i, className: 'dshpano-card' },
               h('div', { className: 'dshpano-skel', style: { width: '52%', height: '18px' } }),
               h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '32%', marginTop: '9px' } }),
-              h('div', { className: 'dshpano-skel', style: { width: '100%', height: '27px', marginTop: '11px' } }),
-              h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '72%', marginTop: '10px' } }))
+              h('div', { className: 'dshpano-skel', style: { width: '100%', height: '27px', marginTop: '11px' } }))
           })),
         h('div', { className: 'dshpano-side' },
-          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '178px' } })),
-          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '96px' } })))))
+          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '122px' } })),
+          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '96px' } })),
+          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '72px' } })))))
   }
 
   function ErrorState(props) {
@@ -40,6 +36,34 @@
 
   // ── Overview body ───────────────────────────────────────────────────────
 
+  /** One footer disclosure. Native <details> gives keyboard + a11y for free. */
+  function Fold(props) {
+    return h('details', { className: 'dshpano-fold', key: props.foldKey },
+      h('summary', { className: 'dshpano-fold-summary' },
+        h('span', { className: 'dshpano-fold-label' }, props.label),
+        props.meta ? h('span', { className: 'dshpano-fold-meta' }, props.meta) : null),
+      h('div', { className: 'dshpano-fold-body' }, props.children))
+  }
+
+  /** Compact session row for the "all sessions" fold. */
+  function FoldSessionRow(props) {
+    var s = props.session
+    var t = props.t
+    var now = props.now
+    var ctx = contextOf(s)
+    var status = s.status || 'idle'
+    return h('button', {
+      type: 'button', className: 'dshpano-fold-session', 'data-status': status,
+      onClick: function () { props.onOpen(s.id) }, title: tr(t, 'session.openHint'),
+    },
+      h('span', { className: 'dshpano-status-dot is-sm', 'data-status': status, 'aria-hidden': 'true' }),
+      h('span', { className: 'dshpano-fold-session-title' }, sessionTitle(s, t)),
+      s.origin === 'subagent' ? h('span', { className: 'dshpano-chip dshpano-chip-soft' }, tr(t, 'session.subagent')) : null,
+      ctx ? h('span', { className: 'dshpano-fold-session-meta' }, tr(t, 'session.context', { pct: ctx.pct })) : null,
+      h('span', { className: 'dshpano-fold-session-meta' }, tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle'))),
+      h('span', { className: 'dshpano-fold-session-meta' }, fmtAgo(s.lastEventAt || s.createdAt, now, t)))
+  }
+
   function OverviewBody(props) {
     var d = props.derived
     var t = props.t
@@ -51,48 +75,71 @@
     var limit = props.timelineLimit
     var setLimit = props.setTimelineLimit
 
-    // Loose jobs: active jobs whose owner is not an active session card.
-    var activeIds = {}
-    for (var i = 0; i < d.sessions.length; i++) {
-      if (d.sessions[i].status !== 'idle') activeIds[d.sessions[i].id] = true
-    }
-    var looseJobs = d.jobs.filter(function (j) {
-      return (j.status === 'running' || j.status === 'stopping') && (!j.owner || !activeIds[j.owner])
-    })
-    // v2.2 IA: the first screen is "who needs me → who is running → 30-minute
-    // pulse". Everything else (token mix, agent fleet, context ranking, loose
-    // jobs, recent timeline) lives in a collapsed disclosure below the feed, so
-    // the same numbers are no longer shown twice side by side.
-    var secondary = [
+    // Phase 2 L1: exactly six first-screen blocks — the now strip, "needs you"
+    // (only when something blocks), the flat session list, the pulse, today and
+    // "beyond the main line". Everything else moves into five footer folds.
+    var needs = needsYouItems(d, t, now)
+    var allSessions = d.sessions.slice().sort(sessionSort)
+    var allJobs = d.jobs.slice().sort(function (a, b) { return num(b.startedAt) - num(a.startedAt) })
+    var auto = data && data.automation && data.automation.available ? data.automation : null
+    var autoItems = auto ? arrOf(auto.items) : []
+    var autoCount = auto ? num(auto.total) : 0
+    var foldSessions = h('div', { className: 'dshpano-fold-list' },
+      allSessions.length
+        ? allSessions.map(function (s) { return h(FoldSessionRow, { key: s.id, session: s, t: t, now: now, onOpen: props.onOpen }) })
+        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.sessions.empty')))
+    var foldJobs = allJobs.length
+      ? h(JobsCard, { jobs: allJobs, t: t, now: now, sessionById: byId, onOpen: props.onOpen })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.sessions.empty'))
+    var foldSchedule = auto
+      ? (autoItems.length
+        ? h('div', { className: 'dshpano-fold-list' }, autoItems.map(function (it) {
+          return h('div', { key: it.id, className: 'dshpano-fold-schedule' },
+            h('span', { className: 'dshpano-fold-schedule-title' }, it.title || it.id || ''),
+            h('span', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.' + (it.status === 'active' ? 'active' : it.status === 'paused' ? 'paused' : 'ended')))
+          )
+        }))
+        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.unavailable'))
+    var foldSystem = h(React.Fragment, null,
+      h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.system.note')),
       h(CoverageCard, { key: 'coverage', data: data, t: t }),
+      h(FleetCard, { key: 'fleet', derived: d, t: t, now: now, onProcess: props.onProcess, sessionById: byId }))
+    var foldUsage = h(React.Fragment, null,
       h(TokenCard, { key: 'token', derived: d, t: t }),
-      h(FleetCard, { key: 'fleet', derived: d, t: t, now: now, onProcess: props.onProcess, sessionById: byId }),
-      h(ContextCard, { key: 'ctx', sessions: d.sessions, t: t, onSelect: props.onProcess }),
-      looseJobs.length ? h(JobsCard, { key: 'jobs', jobs: looseJobs, t: t, now: now, sessionById: byId, onOpen: props.onOpen }) : null,
-      h(Timeline, {
-        key: 'timeline', data: data, t: t, now: now, onOpen: props.onOpen, sessionById: byId,
-        limit: limit, showMore: true,
-        onMore: function () { setLimit(function (n) { return n + TIMELINE_STEP }) },
-      }),
-    ]
-    return h('div', null,
+      h(ContextCard, { key: 'ctx', sessions: d.sessions, t: t, onSelect: props.onProcess }))
+    var foldTimeline = h(Timeline, {
+      key: 'timeline', data: data, t: t, now: now, onOpen: props.onOpen, sessionById: byId,
+      limit: limit, showMore: true,
+      onMore: function () { setLimit(function (n) { return n + TIMELINE_STEP }) },
+    })
+
+    return h('div', { className: 'dshpano-l1' },
       h(KpiRow, { derived: d, t: t, onFilter: setFilter }),
-      h(ActivityPulse, { activity: d.activity, t: t }),
-      h(Feed, {
-        derived: d, t: t, now: now, sessionById: byId,
-        onOpen: props.onOpen, onProcess: props.onProcess,
-        filter: filter, onFilter: setFilter,
-        modelCount: props.modelCount,
-      }),
-      h('details', { className: 'dshpano-details' },
-        h('summary', null, tr(t, 'details.summary', { n: secondary.length })),
-        h('div', { className: 'dshpano-details-body' }, secondary)))
+      h('div', { className: 'dshpano-grid' },
+        h('div', { className: 'dshpano-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+          h(NeedsYou, { rows: needs, t: t, onOpen: props.onOpen, onAll: function () { setFilter('waiting') } }),
+          h(Feed, {
+            derived: d, t: t, now: now, sessionById: byId,
+            onOpen: props.onOpen, onProcess: props.onProcess,
+            filter: filter, onFilter: setFilter,
+            modelCount: props.modelCount,
+          })),
+        h('div', { className: 'dshpano-side' },
+          h(ActivityPulse, { activity: d.activity, t: t }),
+          h(TodayCard, { today: d.today, derived: d, t: t }),
+          h(OutsideCard, { derived: d, t: t, now: now, data: data }))),
+      h('section', { className: 'dshpano-folds', 'aria-label': tr(t, 'fold.hint') },
+        h(Fold, { foldKey: 'all', label: tr(t, 'fold.all', { n: allSessions.length }) }, foldSessions, foldTimeline),
+        h(Fold, { foldKey: 'jobs', label: tr(t, 'fold.jobs', { n: allJobs.length }) }, foldJobs),
+        h(Fold, { foldKey: 'schedule', label: tr(t, 'fold.schedule', { n: autoCount }) }, foldSchedule),
+        h(Fold, { foldKey: 'system', label: tr(t, 'fold.system') }, foldSystem),
+        h(Fold, { foldKey: 'usage', label: tr(t, 'fold.usage') }, foldUsage)))
   }
 
   // ── Storage helpers for view state ──────────────────────────────────────
 
   var STORAGE_KEY = 'dsh-panorama.refreshMs'
-  var VIEW_KEY = 'dsh-panorama.view'
   var SEL_KEY = 'dsh-panorama.session'
   // One-time fallback for the 2.x key prefix (users keep their saved view state).
   var LEGACY_PREFIX = 'dsh.view-overview.'
@@ -121,14 +168,10 @@
   }
 
   function readSavedView() {
-    try {
-      if (readStored(VIEW_KEY, 'view') === 'process') return 'process'
-    } catch (err) {}
+    // Phase 2: the global Process tab is gone. A session's workspace is a
+    // drill-down from the overview, so an old saved `process` preference
+    // must not reopen a stale selection on load.
     return 'overview'
-  }
-
-  function saveView(value) {
-    try { if (window.localStorage) window.localStorage.setItem(VIEW_KEY, value) } catch (err) {}
   }
 
   function readSavedSession() {
@@ -259,7 +302,6 @@
 
     var onProcess = React.useCallback(function (sessionId, turnNo, stepNo) {
       setView('process')
-      saveView('process')
       if (sessionId) { setSelectedId(sessionId); saveSession(sessionId) }
       setFocus(turnNo != null ? { turn: turnNo, step: stepNo != null ? stepNo : null } : null)
     }, [])
@@ -269,25 +311,6 @@
       saveSession(sessionId)
       setFocus(null)
     }, [])
-
-    var onTab = React.useCallback(function (next) {
-      setView(next)
-      saveView(next)
-      if (next === 'process') setFocus(null)
-    }, [])
-
-    var onTabKeyDown = React.useCallback(function (event) {
-      var key = event.key
-      if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'Home' && key !== 'End') return
-      event.preventDefault()
-      var next = key === 'Home' ? 'overview' : key === 'End' ? 'process' : (view === 'overview' ? 'process' : 'overview')
-      onTab(next)
-      // Focus the target tab directly. Querying [aria-selected="true"] here
-      // (before React commits) returned the OLD tab, leaving focus on the
-      // now-unselected tab with tabIndex=-1.
-      var el = typeof document !== 'undefined' ? document.getElementById('dshpano-tab-' + next) : null
-      if (el && el.focus) { try { el.focus() } catch (err) {} }
-    }, [view, onTab])
 
     var resolvedSelectedId = selectedId && sessionById.has(selectedId)
       ? selectedId
@@ -319,7 +342,7 @@
       bodyEl = h(ProcessView, {
         data: data, derived: derived, t: t, now: now, selectedId: resolvedSelectedId,
         onSelect: onSelectProcess, onOpen: onOpen,
-        onBack: function () { onTab('overview') },
+        onBack: function () { setView('overview'); setFocus(null) },
         focus: focus,
         timelineLimit: timelineLimit,
         setTimelineLimit: setTimelineLimit,
@@ -381,20 +404,15 @@
                   h('span', null, state.refreshing ? tr(t, 'header.refreshing') : tr(t, 'header.refreshNow')))),
               h('div', { className: 'dshpano-updated' }, updatedLabel))),
           h('div', { className: 'dshpano-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveText),
-          h('div', { className: 'dshpano-toolbar' },
-            h('div', { className: 'dshpano-tabs', role: 'tablist', 'aria-label': tr(t, 'view.tablist'), onKeyDown: onTabKeyDown },
-              h('button', {
-                type: 'button', role: 'tab', className: 'dshpano-tab', id: 'dshpano-tab-overview',
-                'aria-selected': view === 'overview' ? 'true' : 'false', 'aria-controls': 'dshpano-panel',
-                tabIndex: view === 'overview' ? 0 : -1, onClick: function () { onTab('overview') },
-              }, h(Glyph, { name: 'overview', size: 14 }), tr(t, 'view.overview')),
-              h('button', {
-                type: 'button', role: 'tab', className: 'dshpano-tab', id: 'dshpano-tab-process',
-                'aria-selected': view === 'process' ? 'true' : 'false', 'aria-controls': 'dshpano-panel',
-                tabIndex: view === 'process' ? 0 : -1, onClick: function () { onTab('process') },
-              }, h(Glyph, { name: 'activity', size: 14 }), tr(t, 'view.process'),
-                derived && derived.counts.activeSessions > 0 ? h('span', { className: 'dshpano-tab-count' }, String(derived.counts.activeSessions)) : null)),
-            modelHint ? h('span', { className: 'dshpano-model-hint', title: modelHint.title }, modelHint.text) : null),
+          view === 'process'
+            ? h('div', { className: 'dshpano-l2bar' },
+              h('button', { type: 'button', className: 'dshpano-btn dshpano-l2back', onClick: function () { setView('overview'); setFocus(null) } },
+                h(Glyph, { name: 'chevronRight', size: 13, className: 'dshpano-rot180' }), tr(t, 'l2.back')),
+              modelHint ? h('span', { className: 'dshpano-model-hint', title: modelHint.title }, modelHint.text) : null)
+            : modelHint
+              ? h('div', { className: 'dshpano-toolbar dshpano-toolbar-l1' },
+                h('span', { className: 'dshpano-model-hint', title: modelHint.title }, modelHint.text))
+              : null,
           stale
             ? h('div', { className: 'dshpano-stale', role: 'status' },
               h('span', { className: 'dshpano-stale-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 15 })),
@@ -403,7 +421,7 @@
                 h('small', null, tr(t, 'footer.staleHint'))),
               h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'state.retry')))
             : null,
-          h('div', { id: 'dshpano-panel', role: 'tabpanel', 'aria-labelledby': view === 'overview' ? 'dshpano-tab-overview' : 'dshpano-tab-process' }, bodyEl),
+          h('div', { id: 'dshpano-panel', role: 'region', 'aria-label': tr(t, view === 'process' ? 'l2.aria' : 'page.title') }, bodyEl),
           h('footer', { className: 'dshpano-footer' },
             h('span', null, refreshMs > 0 ? tr(t, 'footer.auto', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'footer.manual')),
             h('span', { 'aria-hidden': 'true', className: 'dshpano-footer-sep' }, String.fromCharCode(183)),

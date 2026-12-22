@@ -1,23 +1,23 @@
   var CSS = `
 .dshpano-root {
-  --pano-bg: var(--dsw-alias-bg-base, #f6f7fb);
-  --pano-surface: var(--dsw-alias-bg-layer-1, #ffffff);
-  --pano-surface-2: var(--dsw-alias-bg-layer-2, #eef1f7);
-  --pano-well: var(--dsw-alias-bg-module-platform, var(--dsw-alias-bg-layer-2, #f2f4f8));
+  --pano-bg: var(--dsw-alias-bg-base);
+  --pano-surface: var(--dsw-alias-bg-layer-1);
+  --pano-surface-2: var(--dsw-alias-bg-layer-2);
+  --pano-well: var(--dsw-alias-bg-module-platform, var(--dsw-alias-bg-layer-2));
   --pano-line: var(--dsw-alias-border-l2, rgba(20, 30, 50, .11));
   --pano-line-strong: var(--dsw-alias-border-l3, rgba(20, 30, 50, .2));
-  --pano-text: var(--dsw-alias-label-primary, #151a24);
-  --pano-text-2: var(--dsw-alias-label-secondary, #5b6475);
-  --pano-text-3: var(--dsw-alias-label-tertiary, #7d8696);
-  --pano-accent: var(--dsw-alias-state-business-primary, #4176e6);
-  --pano-model: var(--dsw-alias-chart-messages, #4d93f8);
-  --pano-tools: var(--dsw-alias-chart-tools, #9b7bf5);
-  --pano-other: var(--dsw-alias-chart-system, #a3abb8);
-  --pano-ok: var(--dsw-alias-state-success-primary, #22a878);
-  --pano-warn: var(--dsw-alias-state-warn-primary, #e39a1c);
-  --pano-err: var(--dsw-alias-state-error-primary, #e04747);
-  --pano-idle: var(--dsw-alias-state-idle-primary, #c3c9d4);
-  --pano-done: var(--dsw-alias-state-done-primary, #7c5ce6);
+  --pano-text: var(--dsw-alias-label-primary);
+  --pano-text-2: var(--dsw-alias-label-secondary);
+  --pano-text-3: var(--dsw-alias-label-tertiary);
+  --pano-accent: var(--dsw-alias-state-business-primary);
+  --pano-model: var(--dsw-alias-chart-messages);
+  --pano-tools: var(--dsw-alias-chart-tools);
+  --pano-other: var(--dsw-alias-chart-system);
+  --pano-ok: var(--dsw-alias-state-success-primary);
+  --pano-warn: var(--dsw-alias-state-warn-primary);
+  --pano-err: var(--dsw-alias-state-error-primary);
+  --pano-idle: var(--dsw-alias-state-idle-primary);
+  --pano-done: var(--dsw-alias-state-done-primary);
   --pano-mono: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace);
   --pano-radius: 16px;
   --pano-radius-sm: 10px;
@@ -543,7 +543,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-shell { padding-top: 16px; padding-bottom: 28px; }
 .dshpano-header { margin-bottom: 8px; gap: 8px 18px; }
 .dshpano-title { font-size: 22px; line-height: 27px; margin: 0 2px 0 0; display: inline; }
-.dshpano-eyebrow { margin: 0 10px 0 0; font-size: 11px; }
+.dshpano-eyebrow { margin: 0 10px 0 0; font-size: 12px; }
 .dshpano-subtitle { display: inline; font-size: 12px; line-height: 18px; }
 .dshpano-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; flex: 1 1 360px; }
 .dshpano-heading .dshpano-eyebrow { flex-basis: 100%; }
@@ -592,7 +592,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-details { margin-top: 8px; border: 1px solid var(--pano-line); border-radius: 12px; background: var(--pano-surface); padding: 0 14px; }
 .dshpano-details > summary { display: flex; align-items: center; gap: 8px; min-height: 38px; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--pano-text-2); list-style: none; }
 .dshpano-details > summary::-webkit-details-marker { display: none; }
-.dshpano-details > summary::before { content: '▸'; font-size: 11px; color: var(--pano-text-3); }
+.dshpano-details > summary::before { content: '▸'; font-size: 12px; color: var(--pano-text-3); }
 .dshpano-details[open] > summary::before { content: '▾'; }
 .dshpano-details-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; padding: 0 0 12px; }
 .dshpano-details-body > * { min-width: 0; }
@@ -645,7 +645,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-now-val { font-size: 18px; line-height: 22px; }
 .dshpano-now-cap { line-height: 16px; }
 .dshpano-now-hint { line-height: 16px; }
-.dshpano-eyebrow { margin-bottom: 0; font-size: 10.5px; line-height: 13px; }
+.dshpano-eyebrow { margin-bottom: 0; font-size: 12px; line-height: 16px; }
 .dshpano-title { font-size: 21px; line-height: 25px; }
 .dshpano-header { margin-bottom: 2px; }
 .dshpano-toolbar { margin-bottom: 3px; padding-bottom: 3px; }
@@ -677,5 +677,132 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 
 @media (prefers-reduced-motion: reduce) {
   .dshpano-root *, .dshpano-root *::before, .dshpano-root *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── Phase 2 · L1 首屏（六块）+ 五折叠入口 ─────────────────────────────── */
+.dshpano-shell { max-width: 1440px; }
+.dshpano-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+.dshpano-main { display: flex; flex-direction: column; gap: 12px; }
+.dshpano-now { margin-bottom: 12px; }
+.dshpano-nowbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dshpano-nowbar .dshpano-now-cell { flex: 1 1 0; min-width: 0; padding: 10px 16px; }
+.dshpano-nowbar .dshpano-now-cell.is-pending { flex: 1 1 0; min-width: 0; background: var(--pano-well); }
+.dshpano-nowbar .dshpano-now-cell.is-pending.is-hot { background: var(--pano-warn-weak); }
+.dshpano-nowbar .dshpano-now-cell.is-error { background: transparent; }
+.dshpano-nowbar .dshpano-now-cell.is-error.is-clickable { background: var(--pano-warn-weak); }
+.dshpano-nowbar .dshpano-now-val { font-size: 24px; line-height: 30px; }
+.dshpano-nowbar .dshpano-now-cap { font-size: 12px; line-height: 18px; }
+.dshpano-nowbar .dshpano-now-hint { font-size: 12px; line-height: 18px; }
+.dshpano-now-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--pano-text-3); }
+.dshpano-nowbar > .dshpano-now-cell:nth-child(1) .dshpano-now-dot { background: var(--pano-warn); }
+.dshpano-nowbar > .dshpano-now-cell:nth-child(2) .dshpano-now-dot { background: var(--pano-accent); }
+.dshpano-nowbar > .dshpano-now-cell:nth-child(3) .dshpano-now-dot { background: var(--pano-ok); }
+.dshpano-nowbar > .dshpano-now-cell:nth-child(4) .dshpano-now-dot { background: var(--pano-err); }
+.dshpano-nowbar .dshpano-now-go { margin-left: auto; }
+.dshpano-nowbar .dshpano-kpi-icon { display: inline-flex; color: var(--pano-text-2); }
+
+/* ② 现在需要你 */
+.dshpano-needs { border: 1px solid color-mix(in srgb, var(--pano-warn) 38%, var(--pano-line)); border-radius: var(--pano-radius); background: var(--pano-surface); overflow: hidden; }
+.dshpano-needs-head { display: flex; align-items: center; gap: 8px 12px; padding: 9px 16px 8px; border-bottom: 1px solid color-mix(in srgb, var(--pano-warn) 22%, var(--pano-line)); flex-wrap: wrap; }
+.dshpano-needs-title { margin: 0; font-size: 13.5px; font-weight: 650; line-height: 20px; color: var(--pano-text); }
+.dshpano-needs-sub { font-size: 12px; color: var(--pano-text-2); flex: 1 1 auto; }
+.dshpano-needs-all { margin-left: auto; }
+.dshpano-needs-list { list-style: none; margin: 0; padding: 0; }
+.dshpano-needs-list > li + li { border-top: 1px solid color-mix(in srgb, var(--pano-line) 70%, transparent); }
+.dshpano-needs-row { display: flex; align-items: center; gap: 8px 10px; width: 100%; min-height: 40px; padding: 8px 16px; border: 0; background: transparent; color: var(--pano-text); text-align: left; cursor: pointer; font: inherit; font-size: 12.5px; }
+.dshpano-needs-row:hover { background: var(--pano-hover); }
+.dshpano-needs-kind { display: inline-flex; flex: none; }
+.dshpano-needs-kind.is-approval { color: var(--pano-warn); }
+.dshpano-needs-kind.is-question { color: var(--pano-accent); }
+.dshpano-needs-session { font-weight: 600; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+.dshpano-needs-text { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pano-text); }
+.dshpano-needs-wait { flex: none; color: var(--pano-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+.dshpano-needs-go { flex: none; color: var(--pano-text-2); }
+
+/* ④ 脉搏（高 122 左右的证据栏卡）/ ⑤ 今天 / ⑥ 主线之外 */
+.dshpano-side { gap: 12px; }
+.dshpano-pulse-card { margin-bottom: 0; padding: 12px 14px 8px; }
+.dshpano-pulse-title { font-size: 13.5px; }
+.dshpano-pulse-yaxis, .dshpano-pulse-plot { height: 56px; }
+.dshpano-pulse-svg { height: 56px; }
+.dshpano-pulse-legend { gap: 4px 10px; font-size: 12px; }
+.dshpano-today, .dshpano-outside { padding: 12px 14px 10px; }
+.dshpano-today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.dshpano-today-note { margin: 0 0 4px; font-size: 12px; color: var(--pano-text-2); }
+.dshpano-today-rows { margin: 0; display: grid; gap: 0; }
+.dshpano-today-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--pano-line) 55%, transparent); font-size: 12px; line-height: 18px; }
+.dshpano-today-row:first-child { border-top: 0; }
+.dshpano-today-row dt { color: var(--pano-text-2); min-width: 0; }
+.dshpano-today-row dd { margin: 0; color: var(--pano-text); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshpano-today-row.is-warn dd { color: var(--pano-err); }
+
+/* ⑦ 页尾五折叠入口 */
+.dshpano-folds { margin-top: 14px; }
+.dshpano-fold { border: 1px solid var(--pano-line); border-radius: 12px; background: var(--pano-surface); margin-bottom: 8px; }
+.dshpano-fold-summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; cursor: pointer; list-style: none; font-size: 12.5px; font-weight: 600; color: var(--pano-text-2); }
+.dshpano-fold-summary::-webkit-details-marker { display: none; }
+.dshpano-fold-summary::before { content: '▸'; font-size: 12px; color: var(--pano-text-3); }
+.dshpano-fold[open] > .dshpano-fold-summary::before { content: '▾'; }
+.dshpano-fold-summary:hover { color: var(--pano-text); }
+.dshpano-fold-label { flex: 1 1 auto; }
+.dshpano-fold-meta { font-size: 12px; font-weight: 500; color: var(--pano-text-3); }
+.dshpano-fold-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; padding: 0 14px 12px; }
+.dshpano-fold-body > * { min-width: 0; }
+.dshpano-fold-body > .dshpano-card { border: 1px solid var(--pano-line); }
+.dshpano-fold-list { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; }
+.dshpano-fold-session { display: flex; align-items: center; gap: 8px; min-height: 32px; width: 100%; padding: 3px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--pano-text); text-align: left; cursor: pointer; font: inherit; font-size: 12.5px; }
+.dshpano-fold-session:hover { background: var(--pano-hover); }
+.dshpano-fold-session-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshpano-fold-session-meta { flex: none; color: var(--pano-text-2); font-size: 12px; white-space: nowrap; }
+.dshpano-fold-schedule { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; font-size: 12.5px; }
+.dshpano-fold-schedule-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 之前 chip 筛选条：用一行小字提示当前筛选 + 清除 */
+.dshpano-feed-sort { color: var(--pano-text-3); }
+.dshpano-filter-on { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--pano-text-2); }
+.dshpano-toolbar-l1 { margin: 0 0 8px; padding: 0; border: 0; justify-content: flex-end; }
+.dshpano-toolbar-l1 .dshpano-model-hint { font-size: 12px; }
+.dshpano-model-hint { font-size: 12px; }
+
+/* L2 会话工作区：去掉左侧会话列表，双栏 = 时间线 + 检查器 */
+.dshpano-process { grid-template-columns: minmax(0, 1fr) 300px; }
+.dshpano-l2bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.dshpano-l2back { height: 30px; }
+.dshpano-rot180 { transform: rotate(180deg); display: inline-flex; }
+.dshpano-l2now { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
+.dshpano-l2now .dshpano-now-cell { padding: 8px 12px; }
+.dshpano-l2now .dshpano-now-val { font-size: 15px; line-height: 22px; font-weight: 600; }
+.dshpano-l2now .dshpano-now-val:first-letter { text-transform: none; }
+.dshpano-l2now .dshpano-now-cell:first-child .dshpano-now-val { font-size: 13px; font-weight: 600; color: var(--pano-warn); }
+
+/* 最小字号 12（a11y）：覆盖旧版压字号 */
+.dshpano-eyebrow { font-size: 12px; line-height: 16px; }
+.dshpano-details > summary::before { font-size: 12px; }
+.dshpano-tl-kind, .dshpano-tl-when, .dshpano-tl-session, .dshpano-chip { font-size: 12px; }
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dshpano-grid { grid-template-columns: minmax(0, 1fr) 280px; }
+  .dshpano-side { display: flex; flex-direction: column; }
+}
+@media (max-width: 1023px) {
+  .dshpano-grid { grid-template-columns: minmax(0, 1fr); }
+  .dshpano-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 900px) {
+  .dshpano-nowbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshpano-nowbar .dshpano-now-cell { border-bottom: 1px solid var(--pano-line); }
+  .dshpano-nowbar > .dshpano-now-cell:nth-child(2n) { border-right: 0; }
+  .dshpano-nowbar .dshpano-now-cell.is-pending { flex: 1 1 0; border-bottom: 1px solid var(--pano-line); }
+  .dshpano-needs-session { max-width: 40%; }
+  .dshpano-l2now { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshpano-process { grid-template-columns: minmax(0, 1fr); }
+  .dshpano-proc-right { grid-column: auto; }
+}
+@media (max-width: 620px) {
+  .dshpano-needs-row { flex-wrap: wrap; row-gap: 2px; padding: 8px 12px; }
+  .dshpano-needs-session { max-width: 100%; }
+  .dshpano-needs-text { flex-basis: 100%; white-space: normal; }
+  .dshpano-nowbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dshpano-nowbar .dshpano-now-val { font-size: 20px; line-height: 26px; }
 }
 `
