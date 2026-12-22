@@ -23,13 +23,19 @@ const ACTIVITY_BUCKET_MS = 60 * 1000
 const ACTIVITY_BUCKETS = Math.round(ACTIVITY_WINDOW_MS / ACTIVITY_BUCKET_MS)
 
 /** Snapshot schema. v2 (3.2.0) adds per-session todos/goal/subagents/boundaries
- * and the top-level skills/models/slots domains. Additive: v1 readers keep working. */
-const SNAPSHOT_SCHEMA_VERSION = 2
+ * and the top-level skills/models/slots domains. v3 (3.4.0) adds per-session
+ * governance (plan, permission, team, workflow, attachments) and the top-level
+ * permissions/team/workflows/terminals/telemetry/credentials domains.
+ * Additive: older readers keep working. */
+const SNAPSHOT_SCHEMA_VERSION = 3
 const TODO_MAX = 40
 const GOAL_TEXT_MAX = 240
 const SUBAGENT_TREE_MAX = 20
 const SKILLS_MAX = 60
 const MODELS_MAX = 60
+const GOVERNANCE_TASK_MAX = 6
+const WORKFLOW_MAX = 4
+const ATTACHMENTS_MAX = 8
 
 function todoList(value) {
   if (value === null || value === undefined) return null
@@ -126,6 +132,83 @@ function deliverablesView(raw) {
     return n + c.deleted
   }, 0)
   return out
+}
+
+/** Per-session governance facts from the projection snapshot (wire views) + the event window. */
+function governanceFor(values, events, hasProjections) {
+  const v = rec(values) || {}
+  const missing = { available: false, reason: hasProjections ? 'projection-missing' : 'service-unavailable' }
+  const planView = rec(v.plan)
+  const plan = planView ? { available: true, active: planView.active === true, entered: planView.entered === true } : { ...missing }
+  const perm = rec(v.permissions)
+  const sandbox = typeof v.sandboxMode === 'string' ? v.sandboxMode : null
+  const ap = rec(v.approvalState)
+  const approval = ap && typeof ap.policy === 'string' ? ap.policy : null
+  const permissions =
+    perm && typeof perm.currentValue === 'string'
+      ? { available: true, preset: str(perm.currentValue, 60), sandbox, approval }
+      : sandbox || approval
+        ? { available: true, preset: 'custom', sandbox, approval }
+        : { ...missing }
+  const teamView = rec(v.agentTeam)
+  const tasks = arr(teamView?.tasks).filter((t) => rec(t))
+  const team = teamView
+    ? {
+        available: true,
+        enabled: teamView.enabled === true,
+        total: tasks.length,
+        pending: tasks.filter((t) => t.status === 'pending').length,
+        inProgress: tasks.filter((t) => t.status === 'in_progress').length,
+        completed: tasks.filter((t) => t.status === 'completed').length,
+        tasks: tasks.slice(0, GOVERNANCE_TASK_MAX).map((t) => ({
+          id: str(t.id, 80),
+          subject: str(t.subject, 140),
+          status: str(t.status, 20),
+          owner: str(t.ownerName || t.ownerId, 60),
+          blockedBy: arr(t.blockedBy)
+            .map((b) => str(b, 60))
+            .filter(Boolean)
+            .slice(0, 6),
+          writeScopes: arr(t.writeScopes)
+            .map((b) => str(b, 120))
+            .filter(Boolean)
+            .slice(0, 4)
+        }))
+      }
+    : { ...missing, enabled: false, total: 0, pending: 0, inProgress: 0, completed: 0, tasks: [] }
+  // Workflow and attachment facts have no projection: read the same bounded event window.
+  const runs = new Map()
+  const attachments = []
+  for (const raw of events) {
+    const e = rec(raw)
+    if (!e || isReplacementEvent(e)) continue
+    const d = rec(e.data) || {}
+    if (e.type === 'tool-workflow/run-start') {
+      const id = str(d.runId, 80)
+      if (id) runs.set(id, { id, name: str(d.name, 120), status: 'running', members: 0, phase: '' })
+    } else if (e.type === 'tool-workflow/agent-start') {
+      const run = runs.get(str(d.runId, 80))
+      if (run) run.members += 1
+    } else if (e.type === 'tool-workflow/agent-end') {
+      const run = runs.get(str(d.runId, 80))
+      if (run && d.phase) run.phase = str(d.phase, 80)
+    } else if (e.type === 'tool-workflow/run-end') {
+      const run = runs.get(str(d.runId, 80))
+      if (run) run.status = d.stopReason === 'completed' ? 'completed' : d.stopReason === 'cancelled' ? 'cancelled' : 'error'
+    } else if (e.type === 'user/message' || e.type === 'tool/result' || e.type === 'assistant/message') {
+      const msg = e.type === 'tool/result' ? rec(d.message) : rec(d)
+      for (const part of arr(msg?.content)) {
+        const att = rec(part?.attachment)
+        if (!att) continue
+        attachments.push({ name: str(att.name, 120), mediaType: str(att.mediaType, 60), bytes: Math.max(0, num(att.bytes)) })
+      }
+    }
+  }
+  const wfItems = [...runs.values()].slice(-WORKFLOW_MAX).reverse()
+  const workflows = { available: true, total: runs.size, active: wfItems.filter((w) => w.status === 'running').length, items: wfItems }
+  const attItems = attachments.slice(-ATTACHMENTS_MAX).reverse()
+  const att = { available: true, total: attachments.length, items: attItems }
+  return { plan, permissions, team, workflows, attachments: att }
 }
 
 function str(value, max = MAX_TEXT) {
@@ -2064,6 +2147,12 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
     } catch {
       deliverables = { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
     }
+    let governance = null
+    try {
+      governance = governanceFor(docs?.values, events, !!(liveSession && projections && typeof projections.getProjections === 'function'))
+    } catch {
+      governance = governanceFor(null, [], false)
+    }
     const boundaries = {
       compactions,
       failedSteps: num(processData.processSummary.toolErrors),
@@ -2110,6 +2199,7 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
       goal: goal,
       boundaries: boundaries,
       deliverables: deliverables,
+      governance: governance,
       jobs: ownedJobs.map((j) => ({
         id: str(j.id, 120),
         kind: str(j.kind, 40),
@@ -2363,6 +2453,164 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
     automation = { ...automation, reason: 'error' }
   }
 
+  // v3.4: governance domains (P2), read-only. Missing service => available:false.
+  let permissions = { available: false, reason: 'service-unavailable', defaultPreset: '', presets: [], defaultOptions: [] }
+  try {
+    const pp = ctx.get('permissionPresets')
+    if (pp && typeof pp.catalog === 'function') {
+      const cat = rec(pp.catalog()) || {}
+      permissions = {
+        available: true,
+        reason: null,
+        defaultPreset: str(cat.defaultPreset, 60),
+        presets: arr(cat.options)
+          .map(rec)
+          .filter(Boolean)
+          .map((o) => ({ value: str(o.value, 60), name: str(o.name, 80), description: str(o.description, 160) })),
+        defaultOptions: arr(cat.defaultOptions)
+          .map((o) => str(rec(o)?.value, 60))
+          .filter(Boolean)
+      }
+    }
+  } catch {
+    permissions = { ...permissions, reason: 'error' }
+  }
+
+  // Aggregate per-session projections for the system page. A session without the
+  // projection is skipped; zero across all sessions means "no facts", not zero work.
+  let team = { available: false, reason: 'projection-missing', enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
+  try {
+    const have = []
+    for (const g of sessionsOut) {
+      const t = rec(g.governance && g.governance.team)
+      if (t && t.available === true) have.push({ s: g, t })
+    }
+    if (have.length) {
+      const items = []
+      const acc = { available: true, reason: null, enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
+      for (const { s, t } of have) {
+        acc.enabledSessions += t.enabled === true ? 1 : 0
+        acc.total += num(t.total)
+        acc.pending += num(t.pending)
+        acc.inProgress += num(t.inProgress)
+        acc.completed += num(t.completed)
+        for (const task of arr(t.tasks)) items.push({ ...task, sessionId: str(s.id, 160) })
+      }
+      acc.items = items.slice(0, 12)
+      team = acc
+    }
+  } catch {
+    team = { ...team, reason: 'error' }
+  }
+
+  // Workflows have no list service: aggregate the `tool-workflow/*` event chain
+  // already folded into each session's bounded window.
+  let workflows = { available: true, total: 0, active: 0, items: [] }
+  try {
+    const items = []
+    for (const g of sessionsOut) {
+      const w = rec(g.governance && g.governance.workflows)
+      if (!w || w.available !== true) continue
+      for (const run of arr(w.items)) items.push({ ...rec(run), sessionId: str(g.id, 160) })
+    }
+    workflows = { available: true, total: items.length, active: items.filter((r) => r.status === 'running').length, items: items.slice(0, 8) }
+  } catch {
+    workflows = { available: false, total: 0, active: 0, items: [] }
+  }
+
+  // Terminals: the live PTY registry (service name `terminals`). The terminal
+  // bundle is optional; absent => available:false. list(owner) is per-agent.
+  let terminals = { available: false, reason: 'service-unavailable', backends: [], total: 0, live: 0, items: [] }
+  try {
+    const tm = ctx.get('terminals')
+    if (tm && typeof tm.list === 'function') {
+      const backends =
+        typeof tm.listBackends === 'function'
+          ? arr(tm.listBackends())
+              .map((b) => str(typeof b === 'string' ? b : b?.type, 40))
+              .filter(Boolean)
+          : []
+      const all = []
+      for (const agent of liveAgents) {
+        try {
+          for (const view of arr(tm.list(agent))) {
+            const v = rec(view)
+            if (v) all.push({ ...v, ownerSessionId: str(agent?.id || agent?.session?.id, 160) })
+          }
+        } catch {}
+      }
+      terminals = {
+        available: true,
+        reason: null,
+        backends,
+        total: all.length,
+        live: all.filter((v) => v.status !== 'exited' && v.status !== 'closed').length,
+        items: all.slice(0, 10).map((v) => ({
+          sessionId: str(v.sessionId, 80),
+          name: str(v.name, 80),
+          type: str(v.type, 30),
+          status: str(v.status, 20),
+          pid: v.pid != null ? num(v.pid) : null,
+          ownerSessionId: str(v.ownerSessionId, 160)
+        }))
+      }
+    }
+  } catch {
+    terminals = { ...terminals, reason: 'error' }
+  }
+
+  // Telemetry: expose only the sharing mode, never endpoints or records.
+  let telemetry = { available: false, reason: 'service-unavailable', sharing: null }
+  try {
+    const st = ctx.get('sessionTelemetry')
+    if (st && typeof st === 'object' && typeof st.sharing === 'string') {
+      telemetry = { available: true, reason: null, sharing: str(st.sharing, 30) }
+    } else if (st && typeof st === 'object') {
+      telemetry = { available: false, reason: 'mode-unknown', sharing: null }
+    }
+  } catch {
+    telemetry = { ...telemetry, reason: 'error' }
+  }
+
+  // Credentials: key names + configured status only. Values are never read.
+  let credentials = { available: false, reason: 'service-unavailable', total: 0, byScope: [], items: [] }
+  try {
+    const cr = ctx.get('credentials')
+    if (cr && typeof cr.listRecords === 'function') {
+      const rows = arr(await cr.listRecords())
+        .map(rec)
+        .filter(Boolean)
+      const scopeCount = new Map()
+      const items = []
+      for (const row of rows.slice(0, 40)) {
+        const key = str(row.key, 120)
+        if (!key) continue
+        const scope = key.includes('/') ? key.slice(0, key.indexOf('/')) : key
+        scopeCount.set(scope, (scopeCount.get(scope) || 0) + 1)
+        let configured = null
+        try {
+          if (typeof cr.describeRecord === 'function') {
+            const d = rec(await cr.describeRecord(key))
+            configured = d ? d.configured === true : null
+          }
+        } catch {}
+        items.push({ key, kind: str(row.kind, 30), configured })
+      }
+      credentials = {
+        available: true,
+        reason: null,
+        total: rows.length,
+        byScope: [...scopeCount.entries()]
+          .map(([scope, count]) => ({ scope, count }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 12),
+        items: items.slice(0, 12)
+      }
+    }
+  } catch {
+    credentials = { ...credentials, reason: 'error' }
+  }
+
   // v2: skills and models are optional read-only domains. Missing service or a
   // failing call is reported as available:false — never as an empty list.
   let skills = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
@@ -2513,7 +2761,13 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
     plugins,
     mcp,
     skills,
-    models
+    models,
+    permissions,
+    team,
+    workflows,
+    terminals,
+    telemetry,
+    credentials
   }
 }
 

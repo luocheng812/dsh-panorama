@@ -14,7 +14,7 @@ pnpm install --frozen-lockfile   # 开发依赖：eslint / prettier / typescript
 pnpm run build        # src/*.js（14 片段）→ client.js
 pnpm run check        # build:check → format:check → typecheck → lint → test → verify:pack（等价于 CI）
 pnpm run typecheck    # tsc -p tsconfig.json（Host index.js + scripts/*.mjs，0 error）
-pnpm test             # node --test test/ → 87 用例
+pnpm test             # node --test test/ → 95 用例
 ```
 
 ## 约定

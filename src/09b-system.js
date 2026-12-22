@@ -34,6 +34,12 @@
     var pluginDiag = arrOf(plugins.diagnostics)
     var mcpItems = arrOf(mcp.items)
     var slotNodes = arrOf(slotsInfo.nodes)
+    var permDomain = isObj(data && data.permissions) ? data.permissions : { available: false }
+    var teamDomain = isObj(data && data.team) ? data.team : { available: false }
+    var wfDomain = isObj(data && data.workflows) ? data.workflows : { available: false }
+    var termDomain = isObj(data && data.terminals) ? data.terminals : { available: false }
+    var teleDomain = isObj(data && data.telemetry) ? data.telemetry : { available: false }
+    var credDomain = isObj(data && data.credentials) ? data.credentials : { available: false }
     function sysRows(items, render) {
       return h('ul', { className: 'dshpano-syslist' }, items.map(render))
     }
@@ -93,6 +99,52 @@
             h('span', { className: 'dshpano-card-sub' }, (n.kind || '') + ' / ' + (n.scope || '') + ' · ' + arrOf(n.occupants).length))
         })
         : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.empty')))
+    var permOptions = arrOf(permDomain.presets)
+    var teamItems = arrOf(teamDomain.items)
+    var wfItems = arrOf(wfDomain.items)
+    var termItems = arrOf(termDomain.items)
+    var credItems = arrOf(credDomain.items)
+    var permChildren = permOptions.length
+      ? h('div', null,
+          h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.permissions.note')),
+          sysRows(permOptions.slice(0, 8), function (o, i) {
+            return h('li', { key: 'po' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main' }, o.name || o.value || ''),
+              h('span', { className: 'dshpano-card-sub' }, o.description || ''))
+          }))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var teamChildren = teamItems.length
+      ? sysRows(teamItems.slice(0, 8), function (it, i) {
+          return h('li', { key: 'ti' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.subject || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.owner ? ' · ' + it.owner : '') + (arrOf(it.blockedBy).length ? ' · blocked' : '')))
+        })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var wfChildren = wfItems.length
+      ? sysRows(wfItems.slice(0, 6), function (it, i) {
+          return h('li', { key: 'wi' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + ' · ' + num(it.members) + ' members'))
+        })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var termChildren = termItems.length
+      ? sysRows(termItems.slice(0, 8), function (it, i) {
+          return h('li', { key: 'te' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.name || it.sessionId || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.type || '') + ' · ' + (it.status || '') + (it.pid != null ? ' · pid ' + it.pid : '')))
+        })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var teleChildren = h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.telemetry.note'))
+    var credChildren = credItems.length
+      ? h('div', null,
+          h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note')),
+          sysRows(credItems.slice(0, 12), function (it, i) {
+            return h('li', { key: 'ci' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, it.key || ''),
+              h('span', { className: 'dshpano-card-sub' }, it.configured === true ? tr(t, 'system.credentials.configured') : it.configured === false ? tr(t, 'system.credentials.unconfigured') : tr(t, 'system.credentials.unknown')))
+          }))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note'))
+
     return h('div', { className: 'dshpano-system' },
       h('div', { className: 'dshpano-l2bar' },
         h('button', { type: 'button', className: 'dshpano-btn dshpano-l2back', onClick: onBack },
@@ -116,7 +168,25 @@
           meta: models.available ? tr(t, 'system.models.meta', { providers: arrOf(models.providers).length, n: num(models.total) }) : null }, modelsChildren),
         h(SystemDomainCard, { t: t, domain: 'slots', title: tr(t, 'system.slots.title'), glyph: 'branch',
           available: slotsInfo.available, reason: slotsInfo.reason,
-          meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren)))
+          meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren),
+        h(SystemDomainCard, { t: t, domain: 'permissions', title: tr(t, 'system.permissions.title'), glyph: 'shield',
+          available: permDomain.available, reason: permDomain.reason,
+          meta: permDomain.available ? tr(t, 'system.permissions.meta', { n: permOptions.length, def: permDomain.defaultPreset || '—' }) : null }, permChildren),
+        h(SystemDomainCard, { t: t, domain: 'team', title: tr(t, 'system.team.title'), glyph: 'user',
+          available: teamDomain.available, reason: teamDomain.reason,
+          meta: teamDomain.available ? tr(t, 'system.team.meta', { sessions: num(teamDomain.enabledSessions), n: num(teamDomain.total), pending: num(teamDomain.pending), prog: num(teamDomain.inProgress), done: num(teamDomain.completed) }) : null }, teamChildren),
+        h(SystemDomainCard, { t: t, domain: 'workflows', title: tr(t, 'system.workflows.title'), glyph: 'branch',
+          available: wfDomain.available, reason: wfDomain.reason,
+          meta: wfDomain.available ? tr(t, 'system.workflows.meta', { n: num(wfDomain.total), active: num(wfDomain.active) }) : null }, wfChildren),
+        h(SystemDomainCard, { t: t, domain: 'terminals', title: tr(t, 'system.terminals.title'), glyph: 'play',
+          available: termDomain.available, reason: termDomain.reason,
+          meta: termDomain.available ? tr(t, 'system.terminals.meta', { backends: arrOf(termDomain.backends).length, n: num(termDomain.total), live: num(termDomain.live) }) : null }, termChildren),
+        h(SystemDomainCard, { t: t, domain: 'telemetry', title: tr(t, 'system.telemetry.title'), glyph: 'activity',
+          available: teleDomain.available, reason: teleDomain.reason,
+          meta: teleDomain.available ? tr(t, 'system.telemetry.meta', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : null }, teleChildren),
+        h(SystemDomainCard, { t: t, domain: 'credentials', title: tr(t, 'system.credentials.title'), glyph: 'shield',
+          available: credDomain.available, reason: credDomain.reason,
+          meta: credDomain.available ? tr(t, 'system.credentials.meta', { n: num(credDomain.total), scopes: arrOf(credDomain.byScope).length }) : null }, credChildren)))
   }
 
   // ── Phase 3 · conversation.session.panel.section slim summary ───────────

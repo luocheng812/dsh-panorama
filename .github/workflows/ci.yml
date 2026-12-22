@@ -26,4 +26,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
+      - run: pnpm run coverage
+        if: matrix.node == '22.x'
       - run: pnpm pack --dry-run

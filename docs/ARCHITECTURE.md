@@ -1,4 +1,4 @@
-# 架构（全景 / Panorama · v3.2.1）
+# 架构（全景 / Panorama · v3.4.0）
 
 > 以 3.2.1 为准。全景是 DSH 的只读跨会话值班台：Host 半部分读 DSH live 状态生成快照，Client 半部分在侧栏渲染 L1 全景与可下钻的 L2 会话工作区。
 
@@ -52,7 +52,7 @@ cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行
 locale/zh.json, en.json  meta.title / meta.description
 icon.svg                 36×36 应用图标（屏中脉 v4）
 docs/                    ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens
-test/                    87 个 node:test 用例（host-*.test.mjs + client-static.test.mjs）
+test/                    95 个 node:test 用例（host-*.test.mjs + client-static.test.mjs）
 scripts/                 build-client · check-syntax · verify-package · release-manifest
 .github/workflows/ci.yml Node 20/22 × ubuntu/windows
 ```
@@ -67,7 +67,7 @@ scripts/                 build-client · check-syntax · verify-package · relea
 
 ## 7. 测试与规范
 
-- `pnpm test`：87 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、客户端静态断言）。
+- `pnpm test`：95 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、客户端静态断言）。
 - `pnpm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
 - `pnpm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
 - CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）跑 `pnpm run check + pnpm pack --dry-run`（check 内含 build:check → format:check → typecheck → lint → test → verify:pack）。

@@ -2,7 +2,7 @@
 
 左侧栏的「全景」入口打开一个只读的实时值班台，回答三个问题：**此刻谁在跑、谁在等你、卡在哪一步？** 以及 **每个会话是怎么一步步走到现在的？** 它只覆盖当前 DSH 进程的 live 会话，不是整个 DSH 状态。
 
-> v3.3.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
+> v3.4.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
 
 ## 视图
 
@@ -36,6 +36,8 @@
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 
 - **v3.3.0 新增**：L2 右栏「产出」检查器（已交付文件 `deliverables/presented` + 本轮改动 `workspace/changes` 摘要；无数据不渲染）；DSH 官方 Settings 壳里的「全景」设置页（`settings.section` + `settings.section.icon`）：自动刷新间隔（与页头共享 localStorage 偏好）+ 指标口径 + 覆盖范围 + 只读说明。
+
+- **v3.4.0 新增（P2 治理域，schemaVersion 3）**：每会话 `governance`（plan / permissions / team / workflows / attachments）；顶层 `permissions` / `team` / `workflows` / `terminals` / `telemetry` / `credentials`（只列 key 名 + configured，绝不读值）；System 页 6 张新卡 + L2「治理与协作」卡；`pnpm run coverage`（index.js line ≥90%，现 92.61%）。
 
 ## 数据范围与限制
 

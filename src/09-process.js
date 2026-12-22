@@ -378,6 +378,57 @@
         h('ul', { className: 'dshpano-syslist' }, changeEls)) : null)
   }
 
+  function InspectorGovernanceCard(props) {
+    var g = props.session && props.session.governance
+    if (!g || typeof g !== 'object') return null
+    var t = props.t
+    var plan = isObj(g.plan) ? g.plan : null
+    var perm = isObj(g.permissions) ? g.permissions : null
+    var team = isObj(g.team) ? g.team : null
+    var wfs = isObj(g.workflows) ? g.workflows : null
+    var atts = isObj(g.attachments) ? g.attachments : null
+    var rows = []
+    if (plan && plan.available) {
+      rows.push(h('div', { key: 'plan', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.plan')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, plan.active ? 'l2.governance.on' : 'l2.governance.off'))))
+    }
+    if (perm && perm.available) {
+      rows.push(h('div', { key: 'perm', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.permission')),
+        h('span', { className: 'dshpano-card-sub' }, (perm.preset || 'custom') + (perm.sandbox ? ' · ' + tr(t, 'l2.governance.sandbox') + ' ' + perm.sandbox : '') + (perm.approval ? ' · ' + tr(t, 'l2.governance.approval') + ' ' + perm.approval : ''))))
+    }
+    if (team && team.available) {
+      var tasks = arrOf(team.tasks)
+      rows.push(h('div', { key: 'team', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.team')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'l2.governance.tasks', { pending: num(team.pending), prog: num(team.inProgress), done: num(team.completed) }))))
+      for (var ti = 0; ti < tasks.length && ti < 4; ti++) {
+        var task = tasks[ti] || {}
+        rows.push(h('div', { key: 'task' + ti, className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, task.subject || task.id || ''),
+          h('span', { className: 'dshpano-card-sub' }, (task.status || '') + (task.owner ? ' · ' + task.owner : '') + (arrOf(task.blockedBy).length ? ' · ' + tr(t, 'l2.governance.taskBlocked') : ''))))
+      }
+    }
+    if (wfs && wfs.available && num(wfs.total) > 0) {
+      rows.push(h('div', { key: 'wf', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.workflows')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.workflow', { n: num(wfs.total), active: num(wfs.active) }))))
+    }
+    if (atts && atts.available && num(atts.total) > 0) {
+      rows.push(h('div', { key: 'att', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.attachments')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.attach', { n: num(atts.total) }))))
+    }
+    if (!rows.length) return null
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'l2.governance.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'l2.governance.title')))),
+      h('div', { className: 'dshpano-syslist' }, rows))
+  }
+
   function InspectorStatsCard(props) {
     var sm = props.summary
     var t = props.t
@@ -645,5 +696,6 @@
         h(InspectorSubagentsCard, { kids: kids, t: t, now: now, onSelect: onSelect }),
         ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null,
         h(InspectorDeliverablesCard, { session: session, t: t }),
+        h(InspectorGovernanceCard, { session: session, t: t }),
         h(InspectorBoundariesCard, { session: session, t: t })))
   }

@@ -298,7 +298,7 @@ test('theme colours are token-only: no hex fallbacks, no sub-12px font sizes', (
 
 test('host snapshot carries schemaVersion and a local-day today roll-up', () => {
   const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
-  assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 2/)
+  assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 3/)
   assert.match(host, /schemaVersion: SNAPSHOT_SCHEMA_VERSION,/)
   assert.match(host, /function emptyToday\(\)/)
   assert.match(host, /function todayFromEvents\(events, todayStart\)/)
@@ -445,4 +445,71 @@ test('deliverables and settings i18n keys exist on both locales', () => {
     const occurrences = (i18n.match(new RegExp("'" + key.replace(/\./g, '\\.') + "'", 'g')) || []).length
     assert.equal(occurrences, 2, key + ' appears once per locale')
   }
+})
+
+// ── v3.4: P2 governance domains (system cards + L2 card) ─────────────────
+test('system page renders six governance domain cards', () => {
+  const sys = read('09b-system.js')
+  for (const domain of ['permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
+    assert.ok(sys.includes("domain: '" + domain + "'"), 'system card for ' + domain)
+  }
+  assert.match(sys, /function SystemPage\(props\)/)
+  assert.match(sys, /system\.permissions\.title/)
+  assert.match(sys, /system\.team\.meta/)
+  assert.match(sys, /system\.workflows\.title/)
+  assert.match(sys, /system\.terminals\.title/)
+  assert.match(sys, /system\.telemetry\.title/)
+  assert.match(sys, /system\.credentials\.note/)
+  // credentials card shows names + status only, never a value field
+  assert.match(sys, /it\.configured === true \? tr\(t, 'system\.credentials\.configured'\)/)
+  assert.doesNotMatch(sys, /credDomain\.values|credDomain\.secret|credDomain\.token/)
+})
+
+test('L2 governance inspector card reads session.governance and masks missing', () => {
+  const proc = read('09-process.js')
+  assert.match(proc, /function InspectorGovernanceCard\(props\)/)
+  assert.match(proc, /var g = props\.session && props\.session\.governance/)
+  assert.match(proc, /h\(InspectorGovernanceCard, \{ session: session, t: t \}\)/)
+  assert.match(proc, /l2\.governance\.plan/)
+  assert.match(proc, /l2\.governance\.permission/)
+  assert.match(proc, /l2\.governance\.team/)
+  assert.match(proc, /l2\.governance\.workflows/)
+  assert.match(proc, /l2\.governance\.attachments/)
+  // the card never fetches or writes
+  const card = proc.slice(proc.indexOf('function InspectorGovernanceCard'), proc.indexOf('function InspectorStatsCard'))
+  assert.doesNotMatch(card, /fetch\(|localStorage/)
+})
+
+test('governance i18n keys exist in both locales', () => {
+  const zh = i18n.slice(i18n.indexOf('var zh = {'), i18n.indexOf('var en = {'))
+  const en = i18n.slice(i18n.indexOf('var en = {'))
+  for (const k of [
+    'system.permissions.title',
+    'system.team.title',
+    'system.workflows.title',
+    'system.terminals.title',
+    'system.telemetry.title',
+    'system.credentials.title',
+    'system.credentials.configured',
+    'l2.governance.title',
+    'l2.governance.plan',
+    'l2.governance.permission',
+    'l2.governance.team'
+  ]) {
+    assert.ok(zh.includes("'" + k + "'"), 'zh ' + k)
+    assert.ok(en.includes("'" + k + "'"), 'en ' + k)
+  }
+})
+
+test('host snapshot declares schemaVersion 3 governance domains', () => {
+  const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
+  assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 3/)
+  for (const k of ['permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
+    assert.ok(host.includes('    ' + k + '\n') || host.includes('    ' + k + ','), 'returned domain ' + k)
+  }
+  assert.match(host, /function governanceFor\(values, events, hasProjections\)/)
+  assert.match(host, /governance: governance,/)
+  assert.match(host, /for \(const agent of liveAgents\)/)
+  assert.match(host, /listRecords\(\)/)
+  assert.match(host, /describeRecord\(key\)/)
 })

@@ -2,7 +2,7 @@
 
 > 给同时开很多会话与子智能体的人：一屏看清**谁在跑、谁在等你、什么快满了、时间与 Token 花在哪**。
 
-`dsh-panorama` · **v3.3.0** · DSH `^0.3.0-rc.4` · MIT
+`dsh-panorama` · **v3.4.0** · DSH `^0.3.0-rc.4` · MIT
 
 全景是 DeepSeek Harness（DSH）的一个只读插件：它把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一页「舰队指挥台」，并能下钻到单个会话最近几轮的步骤时间线。它**只读**——不会审批、停止、继续或修改任何会话。
 
@@ -37,10 +37,10 @@
 
 ```sh
 # 先解包到任意目录（文件夹里是 package/）
-tar -xzf dsh-panorama-3.3.0.tgz -C C:\\dsh-plugins
+tar -xzf dsh-panorama-3.4.0.tgz -C C:\\dsh-plugins
 # 打开 DSH → 侧栏「插件」→「添加插件」→「安装第三方插件」→ 填入解压后的目录路径
 # 或在 DSH 完全退出后，用 CLI 直接安装 tarball：
-dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-3.3.0.tgz
+dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-3.4.0.tgz
 ```
 
 安装后侧栏出现「全景」入口（zh）/「Panorama」（en）。图标是统一的「屏中脉 v4」：实心圆角屏 + 白色脉搏线 + 右上 live 点（侧栏用同骨的实心 currentColor 版）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
@@ -49,7 +49,7 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-3.3.0.tgz
 
 | 项目     | 值                                                                                |
 | -------- | --------------------------------------------------------------------------------- |
-| 当前版本 | `3.3.0`（[CHANGELOG](CHANGELOG.md)）                                              |
+| 当前版本 | `3.4.0`（[CHANGELOG](CHANGELOG.md)）                                              |
 | DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下 |
 | 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测             |
 | 依赖     | 运行时 0 第三方依赖；构建 / 测试仅用 Node.js 内置模块（≥ 20）                     |
@@ -79,7 +79,7 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 
 - `index.js` —— Host 半部分（ES module）：只读路由 + 事件日志 → 快照推导。
 - `src/*.js` —— Client 半部分源码（纯 `React.createElement` + 内联 CSS + 手写 SVG）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
-- `test/` —— `node:test` 测试，随包发布：**87 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
+- `test/` —— `node:test` 测试，随包发布：**95 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）。
 - `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。
 
@@ -102,7 +102,7 @@ dsh-panorama/
 ├── locale/{zh,en}.json meta.title / meta.description
 ├── icon.svg            36×36 应用图标
 ├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens/
-├── test/               node:test 测试（87 用例）
+├── test/               node:test 测试（95 用例）
 ├── scripts/            build / check / verify / release-manifest
 └── .github/workflows/  ci.yml
 ```

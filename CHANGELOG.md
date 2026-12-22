@@ -9,6 +9,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - 暂无。
 
+## [3.4.0] — 2026-12-22
+
+P2 治理域收口（剩余审计项）+ 覆盖率门禁。**schemaVersion 3**（追加式，旧读取者不受影响）。
+
+### Added — P2 governance domains（只读）
+
+- Per-session `governance`（来自 projection wire views + 同一 1600 事件窗口）：
+  - `plan` ← `plan` projection（active/entered）；
+  - `permissions` ← `permissions` projection（当前 preset）+ `sandboxMode` + `approvalState`（sandbox / approval）；
+  - `team` ← `agentTeam` projection（enabled + 任务板计数 pending/inProgress/completed + ≤6 任务：subject/status/owner/blockedBy/writeScopes）；
+  - `workflows` ← `tool-workflow/run-start|agent-start|agent-end|run-end` 事件（run 名称/成员数/状态 ≤4）；
+  - `attachments` ← user/assistant/tool 消息里的 `part.attachment`（name/mediaType/bytes ≤8，**不含任何内容**）。
+  - 缺失 projection → `available:false`（`projection-missing` / `service-unavailable`），不伪装成空。
+- 顶层 domains：`permissions`（permissionPresets.catalog 只读：defaultPreset + 预设列表）、`team`（跨会话汇总）、`workflows`（事件派生汇总）、`terminals`（terminals.listBackends + 每 live agent 的 terminals.list(agent)；pid/status/type）、`telemetry`（**只读 sharing**：feedback-only / disabled）、`credentials`（**只列 key 名 + kind + configured**，绝不调 resolve、绝不显示值）。
+- System 页新增 6 张卡：权限预设 / 团队任务板 / 工作流 / 终端 / 遥测 / 凭据状态（均带 available:false 的如实标注）。
+- L2 右栏新增 **「治理与协作」** 卡（位于「产出」与「边界与压缩」之间）：计划模式、权限预设 + 沙箱 + 审批、团队任务（含 blocked 标注）、工作流、附件数；无数据不渲染。
+- i18n zh/en 各 +46 键（454 → 516，集合相等）。
+- 测试 **87 → 95**（host-v2 +4：per-session 投影/事件、缺失投影、顶层 domains、服务缺失；client-static +4：6 领域卡、L2 卡、i18n 双 locale、schema v3）。
+
+### Added — 覆盖率门禁
+
+- `pnpm run coverage`：`node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-lines=90`；当前 index.js **line 92.61% / branch 79.28% / funcs 86.13%**（95 tests）。
+- CI 在 Node 22 矩阵加 `pnpm run coverage`（Node 20 无该阈值参数，仍跑 `pnpm run check`）。
+
+### Changed
+
+- `SNAPSHOT_SCHEMA_VERSION = 3`（v2 字段全部保留）。
+- README/DETAIL/ARCHITECTURE 更新至 3.4.0；README 用例 87 → 95 待补（见下）。
+
 ## [3.3.0] — 2026-12-22
 
 Phase 3.5 / 4.6：补齐 P1 缺口（deliverables + settings.section），修文档漂移，扩 typecheck 覆盖。

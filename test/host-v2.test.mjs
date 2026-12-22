@@ -26,7 +26,7 @@ test('schema v2 snapshot carries todo, goal and worktree projections verbatim (s
     })
   })
   const snap = await collectOverview(ctx, NOW)
-  assert.equal(snap.schemaVersion, 2)
+  assert.equal(snap.schemaVersion, 3)
   const s = snap.sessions[0]
   assert.deepEqual(s.todos, [
     { content: 'Read the code', status: 'completed' },
@@ -258,4 +258,158 @@ test('deliverables: absent workspaceChanges service still lists presented files,
   assert.equal(d3.available, true)
   assert.equal(d3.totalFiles, 0)
   assert.equal(d3.changes.length, 0)
+})
+
+// ── v3.4: governance domains (P2) ────────────────────────────────────────
+test('per-session governance reads plan/permission/team projections and workflow/attachment events', async () => {
+  const events = [
+    { type: 'tool-workflow/run-start', seq: 1, time: NOW - 9000, data: { runId: 'wf1', name: 'audit' } },
+    { type: 'tool-workflow/agent-start', seq: 2, time: NOW - 8000, data: { runId: 'wf1', seq: 1, label: 'a1' } },
+    { type: 'tool-workflow/agent-start', seq: 3, time: NOW - 7000, data: { runId: 'wf1', seq: 2, label: 'a2' } },
+    { type: 'tool-workflow/run-end', seq: 4, time: NOW - 6000, data: { runId: 'wf1', stopReason: 'completed' } },
+    {
+      type: 'tool/result',
+      seq: 5,
+      time: NOW - 5000,
+      data: { message: { content: [{ type: 'image', attachment: { name: 'panel.png', mediaType: 'image/png', bytes: 1234 } }] } }
+    },
+    { type: 'user/message', seq: 6, time: NOW - 4000, data: { content: [{ type: 'text', text: 'hi' }] } }
+  ]
+  const sm = makeSession({ id: 'GOV', events, seq: 7 })
+  const { ctx } = makeCtx([sm], {
+    valuesFor: () => ({
+      title: 'G',
+      plan: { active: true, pending: false },
+      permissions: { currentValue: 'workspace-write' },
+      sandboxMode: 'workspace-write',
+      approvalState: { policy: 'ask', turnOpen: false },
+      agentTeam: {
+        enabled: true,
+        tasks: [
+          { id: 't1', subject: 'A', status: 'pending', blockedBy: [], writeScopes: ['src/a'], ownerName: 'alice' },
+          { id: 't2', subject: 'B', status: 'in_progress', blockedBy: ['t1'], writeScopes: [], ownerName: 'bob' },
+          { id: 't3', subject: 'C', status: 'completed', blockedBy: [], writeScopes: [] },
+          { id: 't4', subject: 'D', status: 'deleted', blockedBy: [], writeScopes: [] }
+        ]
+      }
+    })
+  })
+  const snap = await collectOverview(ctx, NOW)
+  const s0 = snap.sessions[0]
+  const g = s0.governance
+  assert.equal(g.plan.available, true)
+  assert.equal(g.plan.active, true)
+  assert.equal(g.permissions.available, true)
+  assert.equal(g.permissions.preset, 'workspace-write')
+  assert.equal(g.permissions.sandbox, 'workspace-write')
+  assert.equal(g.permissions.approval, 'ask')
+  assert.equal(g.team.available, true)
+  assert.equal(g.team.enabled, true)
+  assert.equal(g.team.total, 4, 'all projection tasks counted, including deleted-filtered view')
+  assert.equal(g.team.pending, 1)
+  assert.equal(g.team.inProgress, 1)
+  assert.equal(g.team.completed, 1)
+  assert.equal(g.team.tasks[0].owner, 'alice')
+  assert.deepEqual(g.team.tasks[1].blockedBy, ['t1'])
+  assert.equal(g.workflows.available, true)
+  assert.equal(g.workflows.total, 1)
+  assert.equal(g.workflows.items[0].name, 'audit')
+  assert.equal(g.workflows.items[0].members, 2)
+  assert.equal(g.workflows.items[0].status, 'completed')
+  assert.equal(g.attachments.available, true)
+  assert.equal(g.attachments.total, 1)
+  assert.equal(g.attachments.items[0].name, 'panel.png')
+  assert.equal(g.attachments.items[0].bytes, 1234)
+})
+
+test('governance reports missing projections as unavailable instead of empty', async () => {
+  const sm = makeSession({ id: 'NOGOV', events: [], seq: 0 })
+  const { ctx } = makeCtx([sm], { valuesFor: () => ({ title: 'x' }) })
+  const snap = await collectOverview(ctx, NOW)
+  const g = snap.sessions[0].governance
+  assert.equal(g.plan.available, false)
+  assert.equal(g.plan.reason, 'projection-missing')
+  assert.equal(g.permissions.available, false)
+  assert.equal(g.team.available, false)
+  assert.equal(g.team.total, 0)
+  assert.equal(g.workflows.available, true, 'event-derived domains are always readable')
+  assert.equal(g.workflows.total, 0)
+  assert.equal(g.attachments.available, true)
+  assert.equal(g.attachments.total, 0)
+})
+
+test('top-level governance domains: permission presets, telemetry, credentials names, terminals', async () => {
+  const sm = makeSession({ id: 'TOP', events: [], seq: 0 })
+  const { ctx } = makeCtx([sm])
+  const orig = ctx.get.bind(ctx)
+  const agent = { id: 'TOP', session: sm }
+  const calls = []
+  ctx.get = /** @type {any} */ (
+    (name) => {
+      if (name === 'permissionPresets')
+        return {
+          catalog: () => ({
+            options: [
+              { value: 'workspace-write', name: 'workspace-write', description: 'd1' },
+              { value: 'danger-full-access', name: 'danger-full-access', description: 'd2' }
+            ],
+            defaultOptions: [{ value: 'workspace-write' }],
+            defaultPreset: 'workspace-write'
+          })
+        }
+      if (name === 'terminals')
+        return {
+          listBackends: () => ['local', 'ssh'],
+          list: (owner) => (owner && owner.id === 'TOP' ? [{ sessionId: 'term-1', name: 'main', type: 'bash', status: 'running', pid: 42 }] : [])
+        }
+      if (name === 'sessionTelemetry') return { sharing: 'feedback-only' }
+      if (name === 'credentials')
+        return {
+          listRecords: async () => [
+            { key: 'llm-pi-ai/deepseek', kind: 'apiKey' },
+            { key: 'oauth/account', kind: 'oauth' }
+          ],
+          describeRecord: async (key) => (key === 'llm-pi-ai/deepseek' ? { configured: true } : { configured: false }),
+          resolve: async () => {
+            calls.push('resolve')
+            return { value: 'SHOULD_NEVER_BE_CALLED' }
+          }
+        }
+      if (name === 'agents') return { list: () => [agent], turnBoundaryOf: undefined }
+      return orig(name)
+    }
+  )
+  const snap = await collectOverview(ctx, NOW)
+  assert.equal(snap.permissions.available, true)
+  assert.equal(snap.permissions.defaultPreset, 'workspace-write')
+  assert.equal(snap.permissions.presets.length, 2)
+  assert.equal(snap.team.available, false, 'no agentTeam projection on this session')
+  assert.equal(snap.workflows.available, true)
+  assert.equal(snap.workflows.total, 0)
+  assert.equal(snap.terminals.available, true)
+  assert.equal(snap.terminals.total, 1)
+  assert.equal(snap.terminals.live, 1)
+  assert.equal(snap.terminals.items[0].pid, 42)
+  assert.deepEqual(snap.terminals.backends, ['local', 'ssh'])
+  assert.equal(snap.telemetry.available, true)
+  assert.equal(snap.telemetry.sharing, 'feedback-only')
+  assert.equal(snap.credentials.available, true)
+  assert.equal(snap.credentials.total, 2)
+  assert.equal(snap.credentials.items[0].key, 'llm-pi-ai/deepseek')
+  assert.equal(snap.credentials.items[0].configured, true)
+  assert.equal(snap.credentials.items[1].configured, false)
+  assert.deepEqual(snap.credentials.byScope.map((x) => x.scope).sort(), ['llm-pi-ai', 'oauth'])
+  assert.equal(calls.length, 0, 'credential values must never be resolved')
+  assert.ok(!JSON.stringify(snap).includes('SHOULD_NEVER_BE_CALLED'))
+})
+
+test('top-level governance domains report available:false when services are absent', async () => {
+  const sm = makeSession({ id: 'ABSENT', events: [], seq: 0 })
+  const { ctx } = makeCtx([sm])
+  const snap = await collectOverview(ctx, NOW)
+  for (const k of ['permissions', 'terminals', 'telemetry', 'credentials']) {
+    assert.equal(snap[k].available, false, k + ' unavailable without service')
+    assert.equal(snap[k].reason, 'service-unavailable')
+  }
+  assert.equal(snap.team.available, false)
 })

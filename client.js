@@ -445,6 +445,55 @@
     'system.slots.note': '本插件注册的座位：sidebar.panellist · main · conversation.session.panel.section · settings.section · settings.section.icon',
     'system.slots.empty': '无法读取槽位注册表',
     'system.counts': '域',
+
+    // v3.4 P2 governance domains
+    'system.permissions.title': '权限预设',
+    'system.permissions.meta': '{n} 个预设 · 默认 {def}',
+    'system.permissions.note': '只读目录；切预设请用官方 /permission 或设置。',
+    'system.team.title': '团队任务板',
+    'system.team.meta': '{sessions} 个会话启用 · {n} 项 · 待办 {pending} / 进行中 {prog} / 完成 {done}',
+    'system.team.note': '来自 agentTeam 投影；无投影时如实标注。',
+    'system.workflows.title': '工作流',
+    'system.workflows.meta': '{n} 次运行 · {active} 进行中',
+    'system.workflows.note': '来自 tool-workflow/* 事件窗口（无独立列表服务）。',
+    'system.terminals.title': '终端',
+    'system.terminals.meta': '后端 {backends} · 会话 {n} · 活跃 {live}',
+    'system.terminals.note': '来自 terminals 服务（实验性终端包）；未启用则为空。',
+    'system.telemetry.title': '遥测',
+    'system.telemetry.meta': '共享模式：{mode}',
+    'system.telemetry.note': '只读取共享模式，不显示端点与记录。',
+    'system.telemetry.mode.feedback-only': '仅反馈',
+    'system.telemetry.mode.disabled': '已关闭',
+    'system.credentials.title': '凭据状态',
+    'system.credentials.meta': '{n} 条记录 · {scopes} 个作用域',
+    'system.credentials.note': '只列键名：已配置 / 未配置；绝不读取或显示值。',
+    'system.credentials.configured': '已配置',
+    'system.credentials.unconfigured': '未配置',
+    'system.credentials.unknown': '未知',
+    'system.credentials.scope': '作用域',
+    'system.credentials.empty': '没有凭据记录（或服务未挂载）。',
+    'system.governance.title': '治理',
+    'system.governance.plan.on': '计划模式 · 开',
+    'system.governance.plan.off': '计划模式 · 关',
+    'system.governance.perm': '权限 {preset} · {sandbox} / {approval}',
+    'system.governance.team': '团队 {pending} 待办 / {prog} 进行中 / {done} 完成',
+    'system.governance.workflow': '{n} 个运行 {active} 进行中',
+    'system.governance.attach': '{n} 个附件',
+    'l2.governance.title': '治理与协作',
+    'l2.governance.plan': '计划模式',
+    'l2.governance.on': '开',
+    'l2.governance.off': '关',
+    'l2.governance.permission': '权限预设',
+    'l2.governance.sandbox': '沙箱',
+    'l2.governance.approval': '审批',
+    'l2.governance.team': '团队任务',
+    'l2.governance.tasks': '{pending} 待办 · {prog} 进行中 · {done} 完成',
+    'l2.governance.workflows': '工作流',
+    'l2.governance.attachments': '附件',
+    'l2.governance.taskOwner': '负责人',
+    'l2.governance.taskBlocked': '被阻塞',
+    'l2.governance.missing': '未挂载 / 无投影',
+
     'goal.title': '目标',
     'goal.phase.active': '进行中',
     'goal.phase.paused': '已暂停',
@@ -920,6 +969,55 @@
     'system.slots.note': 'Seats registered by this plugin: sidebar.panellist · main · conversation.session.panel.section · settings.section · settings.section.icon',
     'system.slots.empty': 'Slot registry unavailable',
     'system.counts': 'domains',
+
+    // v3.4 P2 governance domains
+    'system.permissions.title': 'Permission presets',
+    'system.permissions.meta': '{n} presets · default {def}',
+    'system.permissions.note': 'Read-only catalog; switch presets via the official /permission command or Settings.',
+    'system.team.title': 'Team task board',
+    'system.team.meta': '{sessions} sessions enabled · {n} tasks · pending {pending} / in progress {prog} / done {done}',
+    'system.team.note': 'From the agentTeam projection; labelled when no projection exists.',
+    'system.workflows.title': 'Workflows',
+    'system.workflows.meta': '{n} runs · {active} active',
+    'system.workflows.note': 'From the tool-workflow/* event window (no independent list service).',
+    'system.terminals.title': 'Terminals',
+    'system.terminals.meta': '{backends} backends · {n} sessions · {live} live',
+    'system.terminals.note': 'From the terminals service (experimental terminal bundle); empty when not enabled.',
+    'system.telemetry.title': 'Telemetry',
+    'system.telemetry.meta': 'Sharing mode: {mode}',
+    'system.telemetry.note': 'Reads only the sharing mode; no endpoints or records.',
+    'system.telemetry.mode.feedback-only': 'feedback only',
+    'system.telemetry.mode.disabled': 'disabled',
+    'system.credentials.title': 'Credential status',
+    'system.credentials.meta': '{n} records · {scopes} scopes',
+    'system.credentials.note': 'Key names and configured status only; values are never read or shown.',
+    'system.credentials.configured': 'configured',
+    'system.credentials.unconfigured': 'not configured',
+    'system.credentials.unknown': 'unknown',
+    'system.credentials.scope': 'scope',
+    'system.credentials.empty': 'No credential records (or the service is not mounted).',
+    'system.governance.title': 'Governance',
+    'system.governance.plan.on': 'Plan mode · on',
+    'system.governance.plan.off': 'Plan mode · off',
+    'system.governance.perm': 'Permission {preset} · {sandbox} / {approval}',
+    'system.governance.team': 'Team {pending} pending / {prog} in progress / {done} done',
+    'system.governance.workflow': '{n} runs · {active} active',
+    'system.governance.attach': '{n} attachments',
+    'l2.governance.title': 'Governance & collaboration',
+    'l2.governance.plan': 'Plan mode',
+    'l2.governance.on': 'on',
+    'l2.governance.off': 'off',
+    'l2.governance.permission': 'Permission preset',
+    'l2.governance.sandbox': 'Sandbox',
+    'l2.governance.approval': 'Approval',
+    'l2.governance.team': 'Team tasks',
+    'l2.governance.tasks': '{pending} pending · {prog} in progress · {done} done',
+    'l2.governance.workflows': 'Workflows',
+    'l2.governance.attachments': 'Attachments',
+    'l2.governance.taskOwner': 'Owner',
+    'l2.governance.taskBlocked': 'Blocked by',
+    'l2.governance.missing': 'Not mounted / no projection',
+
     'goal.title': 'Goal',
     'goal.phase.active': 'active',
     'goal.phase.paused': 'paused',
@@ -4144,6 +4242,57 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         h('ul', { className: 'dshpano-syslist' }, changeEls)) : null)
   }
 
+  function InspectorGovernanceCard(props) {
+    var g = props.session && props.session.governance
+    if (!g || typeof g !== 'object') return null
+    var t = props.t
+    var plan = isObj(g.plan) ? g.plan : null
+    var perm = isObj(g.permissions) ? g.permissions : null
+    var team = isObj(g.team) ? g.team : null
+    var wfs = isObj(g.workflows) ? g.workflows : null
+    var atts = isObj(g.attachments) ? g.attachments : null
+    var rows = []
+    if (plan && plan.available) {
+      rows.push(h('div', { key: 'plan', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.plan')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, plan.active ? 'l2.governance.on' : 'l2.governance.off'))))
+    }
+    if (perm && perm.available) {
+      rows.push(h('div', { key: 'perm', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.permission')),
+        h('span', { className: 'dshpano-card-sub' }, (perm.preset || 'custom') + (perm.sandbox ? ' · ' + tr(t, 'l2.governance.sandbox') + ' ' + perm.sandbox : '') + (perm.approval ? ' · ' + tr(t, 'l2.governance.approval') + ' ' + perm.approval : ''))))
+    }
+    if (team && team.available) {
+      var tasks = arrOf(team.tasks)
+      rows.push(h('div', { key: 'team', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.team')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'l2.governance.tasks', { pending: num(team.pending), prog: num(team.inProgress), done: num(team.completed) }))))
+      for (var ti = 0; ti < tasks.length && ti < 4; ti++) {
+        var task = tasks[ti] || {}
+        rows.push(h('div', { key: 'task' + ti, className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, task.subject || task.id || ''),
+          h('span', { className: 'dshpano-card-sub' }, (task.status || '') + (task.owner ? ' · ' + task.owner : '') + (arrOf(task.blockedBy).length ? ' · ' + tr(t, 'l2.governance.taskBlocked') : ''))))
+      }
+    }
+    if (wfs && wfs.available && num(wfs.total) > 0) {
+      rows.push(h('div', { key: 'wf', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.workflows')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.workflow', { n: num(wfs.total), active: num(wfs.active) }))))
+    }
+    if (atts && atts.available && num(atts.total) > 0) {
+      rows.push(h('div', { key: 'att', className: 'dshpano-sysrow' },
+        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.attachments')),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.attach', { n: num(atts.total) }))))
+    }
+    if (!rows.length) return null
+    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'l2.governance.title') },
+      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h('div', { className: 'dshpano-card-head-main' },
+          h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 15 })),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'l2.governance.title')))),
+      h('div', { className: 'dshpano-syslist' }, rows))
+  }
+
   function InspectorStatsCard(props) {
     var sm = props.summary
     var t = props.t
@@ -4411,6 +4560,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         h(InspectorSubagentsCard, { kids: kids, t: t, now: now, onSelect: onSelect }),
         ownedJobs.length ? h(JobsCard, { jobs: ownedJobs, t: t, now: now, sessionById: byId, onOpen: onOpen }) : null,
         h(InspectorDeliverablesCard, { session: session, t: t }),
+        h(InspectorGovernanceCard, { session: session, t: t }),
         h(InspectorBoundariesCard, { session: session, t: t })))
   }
 
@@ -4450,6 +4600,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var pluginDiag = arrOf(plugins.diagnostics)
     var mcpItems = arrOf(mcp.items)
     var slotNodes = arrOf(slotsInfo.nodes)
+    var permDomain = isObj(data && data.permissions) ? data.permissions : { available: false }
+    var teamDomain = isObj(data && data.team) ? data.team : { available: false }
+    var wfDomain = isObj(data && data.workflows) ? data.workflows : { available: false }
+    var termDomain = isObj(data && data.terminals) ? data.terminals : { available: false }
+    var teleDomain = isObj(data && data.telemetry) ? data.telemetry : { available: false }
+    var credDomain = isObj(data && data.credentials) ? data.credentials : { available: false }
     function sysRows(items, render) {
       return h('ul', { className: 'dshpano-syslist' }, items.map(render))
     }
@@ -4509,6 +4665,52 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
             h('span', { className: 'dshpano-card-sub' }, (n.kind || '') + ' / ' + (n.scope || '') + ' · ' + arrOf(n.occupants).length))
         })
         : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.empty')))
+    var permOptions = arrOf(permDomain.presets)
+    var teamItems = arrOf(teamDomain.items)
+    var wfItems = arrOf(wfDomain.items)
+    var termItems = arrOf(termDomain.items)
+    var credItems = arrOf(credDomain.items)
+    var permChildren = permOptions.length
+      ? h('div', null,
+          h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.permissions.note')),
+          sysRows(permOptions.slice(0, 8), function (o, i) {
+            return h('li', { key: 'po' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main' }, o.name || o.value || ''),
+              h('span', { className: 'dshpano-card-sub' }, o.description || ''))
+          }))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var teamChildren = teamItems.length
+      ? sysRows(teamItems.slice(0, 8), function (it, i) {
+          return h('li', { key: 'ti' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.subject || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.owner ? ' · ' + it.owner : '') + (arrOf(it.blockedBy).length ? ' · blocked' : '')))
+        })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var wfChildren = wfItems.length
+      ? sysRows(wfItems.slice(0, 6), function (it, i) {
+          return h('li', { key: 'wi' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + ' · ' + num(it.members) + ' members'))
+        })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var termChildren = termItems.length
+      ? sysRows(termItems.slice(0, 8), function (it, i) {
+          return h('li', { key: 'te' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.name || it.sessionId || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.type || '') + ' · ' + (it.status || '') + (it.pid != null ? ' · pid ' + it.pid : '')))
+        })
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
+    var teleChildren = h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.telemetry.note'))
+    var credChildren = credItems.length
+      ? h('div', null,
+          h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note')),
+          sysRows(credItems.slice(0, 12), function (it, i) {
+            return h('li', { key: 'ci' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, it.key || ''),
+              h('span', { className: 'dshpano-card-sub' }, it.configured === true ? tr(t, 'system.credentials.configured') : it.configured === false ? tr(t, 'system.credentials.unconfigured') : tr(t, 'system.credentials.unknown')))
+          }))
+      : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note'))
+
     return h('div', { className: 'dshpano-system' },
       h('div', { className: 'dshpano-l2bar' },
         h('button', { type: 'button', className: 'dshpano-btn dshpano-l2back', onClick: onBack },
@@ -4532,7 +4734,25 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           meta: models.available ? tr(t, 'system.models.meta', { providers: arrOf(models.providers).length, n: num(models.total) }) : null }, modelsChildren),
         h(SystemDomainCard, { t: t, domain: 'slots', title: tr(t, 'system.slots.title'), glyph: 'branch',
           available: slotsInfo.available, reason: slotsInfo.reason,
-          meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren)))
+          meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren),
+        h(SystemDomainCard, { t: t, domain: 'permissions', title: tr(t, 'system.permissions.title'), glyph: 'shield',
+          available: permDomain.available, reason: permDomain.reason,
+          meta: permDomain.available ? tr(t, 'system.permissions.meta', { n: permOptions.length, def: permDomain.defaultPreset || '—' }) : null }, permChildren),
+        h(SystemDomainCard, { t: t, domain: 'team', title: tr(t, 'system.team.title'), glyph: 'user',
+          available: teamDomain.available, reason: teamDomain.reason,
+          meta: teamDomain.available ? tr(t, 'system.team.meta', { sessions: num(teamDomain.enabledSessions), n: num(teamDomain.total), pending: num(teamDomain.pending), prog: num(teamDomain.inProgress), done: num(teamDomain.completed) }) : null }, teamChildren),
+        h(SystemDomainCard, { t: t, domain: 'workflows', title: tr(t, 'system.workflows.title'), glyph: 'branch',
+          available: wfDomain.available, reason: wfDomain.reason,
+          meta: wfDomain.available ? tr(t, 'system.workflows.meta', { n: num(wfDomain.total), active: num(wfDomain.active) }) : null }, wfChildren),
+        h(SystemDomainCard, { t: t, domain: 'terminals', title: tr(t, 'system.terminals.title'), glyph: 'play',
+          available: termDomain.available, reason: termDomain.reason,
+          meta: termDomain.available ? tr(t, 'system.terminals.meta', { backends: arrOf(termDomain.backends).length, n: num(termDomain.total), live: num(termDomain.live) }) : null }, termChildren),
+        h(SystemDomainCard, { t: t, domain: 'telemetry', title: tr(t, 'system.telemetry.title'), glyph: 'activity',
+          available: teleDomain.available, reason: teleDomain.reason,
+          meta: teleDomain.available ? tr(t, 'system.telemetry.meta', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : null }, teleChildren),
+        h(SystemDomainCard, { t: t, domain: 'credentials', title: tr(t, 'system.credentials.title'), glyph: 'shield',
+          available: credDomain.available, reason: credDomain.reason,
+          meta: credDomain.available ? tr(t, 'system.credentials.meta', { n: num(credDomain.total), scopes: arrOf(credDomain.byScope).length }) : null }, credChildren)))
   }
 
   // ── Phase 3 · conversation.session.panel.section slim summary ───────────
