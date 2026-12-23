@@ -34,8 +34,10 @@ pnpm test             # node --test test/ → 104 用例
 
 ## 发布（维护者）
 
-1. 改 `package.json` 的 `version` + `CHANGELOG.md` 加段。
+**当前是 0.1.0 原型，不发布、不每轮 bump。** 日常改动只记 `CHANGELOG.md` 的 `[Unreleased]`；只有用户确认要正式发版时才走下面流程（详见 [docs/PUBLISHING.md](docs/PUBLISHING.md)）：
+
+1. 用户确认后改 `package.json` 的 `version` + 把 `CHANGELOG.md` 的 `[Unreleased]` 改成新版本段。
 2. `pnpm run check`。
 3. `pnpm run build && pnpm run pack:dist && pnpm run manifest` → 记 sha256。
 4. `git commit -am "release: vX.Y.Z" && git tag vX.Y.Z && git push --follow-tags`。
-5. npm 发布（待公开包名就绪）：`npm publish --access public`。详见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
+5. 正式发布时再移除 `package.json` 的 `private: true`，用 `pnpm publish --access public`（需 npm 登录态）。

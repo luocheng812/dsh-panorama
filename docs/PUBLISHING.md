@@ -22,7 +22,7 @@
 
 ## 还差（需要发布账号的 npm 登录态）
 
-1. `npm login`，然后 `npm publish --access public`（`prepublishOnly` 会跑 check + lint + format:check + test + verify）。
+1. `pnpm login`（或 `npm login`），先移除 `package.json` 的 `private: true`，再 `pnpm publish --access public`（`prepublishOnly` 会跑 check + lint + format:check + test + verify）。
 2. 发布后建 `market/index.json`（format 1；`plugins[].name` = npm 包名 `dsh-panorama`；`versions[].publishTimestamp` Unix 秒 + `source:{type:'npm'}` + `engines.dsh` 与包一致；icon 用 `icons/panorama.svg` 或 data URL）。
 3. 把索引托管到静态主机（GitHub Pages / 对象存储），用户：插件 → 发现 → 添加索引源。
 4. 可选的详情图（640×300 自包含 SVG ≤1 MiB）——若平台要详情图，再恢复 `meta.detail` 指向单图文档。
