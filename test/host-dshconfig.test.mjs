@@ -133,10 +133,11 @@ test('describeDshConfig reports non-configurable entries with schema-redacted co
   assert.equal(e.configurable, false)
   assert.equal(e.id, 'llm-x')
   assert.equal(e.phase, 'active')
-  assert.equal(e.config.endpoint, 'https://x')
-  assert.equal('token' in e.config, false)
-  assert.equal('apiKey' in e.config, false)
-  assert.equal('password' in e.config.nested, false)
+  const cfg = /** @type {any} */ (e.config)
+  assert.equal(cfg.endpoint, 'https://x')
+  assert.equal('token' in cfg, false)
+  assert.equal('apiKey' in cfg, false)
+  assert.equal('password' in cfg.nested, false)
   assert.equal(JSON.stringify(view).includes('T0PSECRET'), false)
   assert.ok(e.hiddenFields.includes('apiKey'))
   assert.ok(e.hiddenFields.includes('nested.password'))
@@ -330,7 +331,7 @@ test('describeDshConfig handles nested schemas: dict, array, union, intersect, t
   const view = describeDshConfig(ctx)
   assert.equal(view.available, true)
   assert.equal(view.total, 1)
-  const cfg = view.entries[0].config
+  const cfg = /** @type {any} */ (view.entries[0].config)
   assert.deepEqual(cfg.list, ['a', { nested: 1 }])
   assert.deepEqual(cfg.dict, { k: 1 })
   assert.deepEqual(cfg.anyv, { a: 1 })
@@ -388,9 +389,10 @@ test('describeDshConfig converts volatile references and circular values without
   const view = describeDshConfig(ctx)
   const e = view.entries[0]
   assert.equal(e.phase, 'failed')
-  assert.deepEqual(e.config.ref, { a: 1 })
-  assert.deepEqual(e.config.circular, { self: '[circular]' })
-  assert.equal('big' in e.config, false)
+  const refCfg = /** @type {any} */ (e.config)
+  assert.deepEqual(refCfg.ref, { a: 1 })
+  assert.deepEqual(refCfg.circular, { self: '[circular]' })
+  assert.equal('big' in refCfg, false)
   assert.equal(view.documentPath, null)
 })
 
@@ -409,8 +411,9 @@ test('describeDshConfig bounds huge configs and caps entries', () => {
   }
   const view = describeDshConfig(ctx)
   assert.equal(view.total, 2)
-  assert.equal(view.entries[0].config.omitted, true)
-  assert.equal(typeof view.entries[0].config.chars, 'number')
+  const bounded = /** @type {any} */ (view.entries[0].config)
+  assert.equal(bounded.omitted, true)
+  assert.equal(typeof bounded.chars, 'number')
   assert.equal(view.entries[1].phase, 'unloading')
 })
 
@@ -572,7 +575,7 @@ test('describeDshConfig applies schema-aware redaction with a live schemastery C
   }
   const ctx = { get: (n) => (n === 'configEditor' ? { configuration: () => [{ entry }] } : undefined) }
   const view = describeDshConfig(ctx)
-  const config = view.entries[0].config
+  const config = /** @type {any} */ (view.entries[0].config)
   assert.equal(config.endpoint, 'https://x')
   assert.deepEqual(config.auth, { region: 'cn' })
   assert.deepEqual(config.items, [{ name: 'a' }, { name: 'b' }])

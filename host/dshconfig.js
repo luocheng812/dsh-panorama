@@ -36,10 +36,10 @@ function couldHoldText(value) {
 }
 function safeGet(ctx, name) {
   try {
-    return typeof ctx?.get === 'function' ? ctx.get(name) : undefined
-  } catch {
-    return undefined
-  }
+    const c = rec(ctx)
+    if (c && typeof c.get === 'function') return c.get(name)
+  } catch {}
+  return undefined
 }
 function isRef(value) {
   const r = rec(value)
@@ -170,16 +170,18 @@ function redactBySchema(schema, value) {
 }
 function readSchema(entry) {
   try {
-    const Config = entry?.fiber?.runtime?.Config
+    const e = rec(entry)
+    const Config = e?.fiber?.runtime?.Config
     if (Config && typeof Config.toJSON === 'function') return Config.toJSON()
   } catch {}
   return undefined
 }
 function readEffective(entry) {
+  const e = rec(entry)
   try {
-    if (entry?.fiber && entry.fiber.effectiveConfig !== undefined) return plain(entry.fiber.effectiveConfig)
+    if (e?.fiber && e.fiber.effectiveConfig !== undefined) return plain(e.fiber.effectiveConfig)
   } catch {}
-  return plain(entry?.options?.config)
+  return plain(e?.options?.config)
 }
 function boundConfig(redacted) {
   try {
@@ -190,11 +192,11 @@ function boundConfig(redacted) {
 }
 function readEntries(ctx) {
   try {
-    const editor = safeGet(ctx, 'configEditor')
+    const editor = rec(safeGet(ctx, 'configEditor'))
     if (editor && typeof editor.configuration === 'function') return arr(editor.configuration())
   } catch {}
   try {
-    const loader = safeGet(ctx, 'loader')
+    const loader = rec(safeGet(ctx, 'loader'))
     if (loader && typeof loader.entries === 'function') return arr(loader.entries()).map((entry) => ({ entry }))
   } catch {}
   return []
@@ -230,7 +232,8 @@ function buildFields(descriptor, hidden) {
       path: [key],
       description: str(meta.description, 300),
       required: meta.required === true,
-      overridden: Object.prototype.hasOwnProperty.call(user, key)
+      overridden: Object.prototype.hasOwnProperty.call(user, key),
+      type: 'complex'
     }
     if (secret) {
       field.type = 'secret'
@@ -239,11 +242,11 @@ function buildFields(descriptor, hidden) {
       fields.push(field)
       continue
     }
-    let type = String(node.type || 'any')
+    const type = String(node.type || 'unknown')
     if (type === 'union') {
       const branches = arr(node.list)
         .map((id) => rec(refs[Number(id)]))
-        .filter(Boolean)
+        .filter((branch) => Boolean(branch))
       if (branches.length > 0 && branches.every((branch) => branch.type === 'const')) {
         field.type = 'select'
         field.options = branches.map((branch) => ({ value: branch.value }))
@@ -260,8 +263,6 @@ function buildFields(descriptor, hidden) {
     } else if (type === 'const') {
       field.type = 'select'
       field.options = [{ value: node.value }]
-    } else {
-      field.type = 'complex'
     }
     // Complex objects may embed secret-looking keys though the schema did not
     // mark them; scrub every value before it enters the browser payload.
@@ -274,9 +275,9 @@ function buildFields(descriptor, hidden) {
 }
 /** Redacted, bounded view of the current profile's plugin configuration. */
 export function describeDshConfig(ctx) {
-  const settings = safeGet(ctx, 'settings')
-  const editor = safeGet(ctx, 'configEditor')
-  const profileContext = safeGet(ctx, 'profileContext')
+  const settings = rec(safeGet(ctx, 'settings'))
+  const editor = rec(safeGet(ctx, 'configEditor'))
+  const profileContext = rec(safeGet(ctx, 'profileContext'))
   let profile = null
   let documentPath = null
   try {
@@ -313,7 +314,7 @@ export function describeDshConfig(ctx) {
     const rows = readEntries(ctx)
     if (rows.length) entriesOk = true
     for (const row of rows.slice(0, MAX_ENTRIES)) {
-      const entry = rec(row.entry)
+      const entry = rec(rec(row)?.entry)
       if (!entry) continue
       const options = rec(entry.options) || {}
       const id = str(options.id, MAX_NS)
@@ -323,7 +324,7 @@ export function describeDshConfig(ctx) {
         id,
         name: str(options.name, 160),
         phase: PHASES[Number(entry.fiber?.state)] || '',
-        configurable: Boolean(form) && form.fields.some((field) => field.type !== 'complex' && field.type !== 'secret')
+        configurable: Boolean(form && form.fields.some((field) => field.type !== 'complex' && field.type !== 'secret'))
       }
       if (!form) {
         let redacted
@@ -353,7 +354,7 @@ export function describeDshConfig(ctx) {
     profile,
     documentPath,
     total: entries.length,
-    editableCount: forms.filter((form) => form.editable).length,
+    editableCount: forms.filter((form) => form.editable === true).length,
     forms,
     entries
   }
@@ -416,11 +417,17 @@ export function parseDshConfigRequest(input) {
 }
 /** Cross-check ops against the fields actually exposed for that namespace. */
 export function validateDshConfigOps(described, request) {
-  const form = arr(described?.forms).find((item) => item && item.ns === request.ns)
+  const view = rec(described)
+  const form = arr(view?.forms)
+    .map(rec)
+    .find((item) => item && item.ns === request.ns)
   if (!form) return 'unknown configuration namespace'
   if (form.editable !== true) return 'configuration namespace is not editable'
   const byPath = new Map()
-  for (const field of arr(form.fields)) byPath.set(arr(field.path).join('.'), field)
+  for (const rawField of arr(form.fields)) {
+    const field = rec(rawField)
+    if (field) byPath.set(arr(field.path).join('.'), field)
+  }
   for (const op of request.ops) {
     const key = op.path.join('.')
     const field = byPath.get(key)
@@ -437,7 +444,7 @@ export function validateDshConfigOps(described, request) {
       } else if (field.type === 'string') {
         if (typeof value !== 'string') return 'expected a string for ' + key
       } else if (field.type === 'select') {
-        const allowed = arr(field.options).map((option) => option?.value)
+        const allowed = arr(field.options).map((option) => rec(option)?.value)
         if (!allowed.some((candidate) => candidate === value)) return 'value is not one of the allowed options for ' + key
       } else {
         return 'unsupported field type for ' + key
@@ -445,6 +452,17 @@ export function validateDshConfigOps(described, request) {
     }
   }
   return null
+}
+/** Read the fields of an error thrown by DSH settings without trusting its shape. */
+function errorInfo(error) {
+  const e = rec(error)
+  const message = typeof e?.message === 'string' ? e.message : error instanceof Error ? error.message : String(error)
+  return {
+    message,
+    code: typeof e?.code === 'string' ? e.code : '',
+    expected: e?.expected,
+    actual: e?.actual
+  }
 }
 function jsonResponse(body, status = 200) {
   return Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
@@ -457,14 +475,17 @@ export async function handleDshConfig(ctx, request) {
   try {
     if (request.method === 'GET') return jsonResponse(describeDshConfig(ctx))
     if (request.method !== 'POST') return failure(405, 'method-not-allowed', 'only GET and POST are supported')
-    if (request.headers?.get?.('sec-fetch-site') === 'cross-site') return failure(403, 'forbidden', 'cross-site configuration writes are not allowed')
-    const mediaType = String(request.headers?.get?.('content-type') || '')
+    const headers = request.headers
+    if (headers && typeof headers.get === 'function' && headers.get('sec-fetch-site') === 'cross-site')
+      return failure(403, 'forbidden', 'cross-site configuration writes are not allowed')
+    const mediaType = String((headers && typeof headers.get === 'function' && headers.get('content-type')) || '')
       .split(';', 1)[0]
       .trim()
       .toLowerCase()
     if (mediaType !== 'application/json') return failure(415, 'unsupported-media-type', 'content-type must be application/json')
-    const settings = safeGet(ctx, 'settings')
+    const settings = rec(safeGet(ctx, 'settings'))
     if (!settings || typeof settings.mutate !== 'function') return failure(503, 'unavailable', 'DSH settings service is unavailable in this profile')
+    if (typeof request.json !== 'function') return failure(400, 'invalid', 'request body must be valid JSON')
     let body
     try {
       body = await request.json()
@@ -485,14 +506,15 @@ export async function handleDshConfig(ctx, request) {
       await settings.mutate(parsed.ns, parsed.ops, parsed.expectedRevision)
       return jsonResponse({ ok: true, ns: parsed.ns })
     } catch (error) {
-      const message = str(error?.message || String(error), 300)
-      if (error?.code === 'SETTINGS_CONFLICT') {
-        return failure(409, 'conflict', message, { expected: error.expected, actual: error.actual })
+      const info = errorInfo(error)
+      const message = str(info.message, 300)
+      if (info.code === 'SETTINGS_CONFLICT') {
+        return failure(409, 'conflict', message, { expected: info.expected, actual: info.actual })
       }
       if (error instanceof TypeError || /volatile|No configurable plugin entry|no volatile fields|out of range|not volatile/i.test(message)) return failure(400, 'invalid', message)
       return failure(500, 'save-failed', message || 'configuration save failed')
     }
   } catch (error) {
-    return failure(500, 'error', str(error?.message || String(error), 300))
+    return failure(500, 'error', str(errorInfo(error).message, 300))
   }
 }

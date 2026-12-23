@@ -16,6 +16,11 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 - **文档**：README 新增「DSH 配置」章节与边界说明；ARCHITECTURE / DETAIL / INSTALL / SECURITY / CONTRIBUTING / PUBLISHING 同步（路由 / 模块数 11→12、片段数 14→15、用例数 104→145、slot 注册点 5 个、schemaVersion 3、移除过时的 `ownerAuthenticated` 描述与「不改任何配置 / 无 fetch」措辞）。
 - **清理**：删除临时探针 `.tmp-probe/`、空目录 `NVIDIA Corporation/umdlogs`、失效的旧身份产物 `dist/_pre-3.0.0/`；未重新打包、未 bump 版本。
 
+### Changed — host/dshconfig.ts 去 any：结构化服务 / 视图类型（2026-12-24）
+
+- `host/dshconfig.ts` 的 `any` 从 **28 → 0**：新增 `DshSettingsService` / `DshConfigEditorService` / `DshLoaderService` / `DshProfileContext` / `DshContextLike` / `DshRequestLike` 边界接口与导出的 `DshConfigFieldView` / `DshConfigFormView` / `DshConfigEntryView` / `DshConfigView`；`safeGet` 返回 `unknown`，`describeDshConfig(ctx: unknown)`、`validateDshConfigOps(described: unknown, …)`、`handleDshConfig(ctx: unknown, request: DshRequestLike)`，`buildFields` 产出 `DshConfigFieldView[]`，`readSchema` / `readEffective` / `readEntries` 入参 `unknown`，两个 `catch (error: any)` 改为 `errorInfo(error: unknown)` 结构读取（不再信任 error 形状）。行为不变，`test/host-dshconfig.test.mjs` 中对 `entry.config`（`unknown`）的断言加了少量 `any` cast。
+- **host `\bany\b` 164 → 137**（dshconfig 28 → 0；余下 `session` 33 / `types` 31 / `domains` 22 / `process` 20 / `overview` 16 / `process-finalize` 10 等采集边界，已登记）；148 用例全绿，coverage **93.87% line / 81.23% branch / 89.36% funcs**（`dshconfig.js` 96.15% line / 86.31% branch）。
+
 ### Fixed — DSH 配置的密钥兜底与脱敏测试补强（2026-12-24）
 
 - **发现并修复**：`buildFields` 原先只对 `role('secret')` 字段脱敏，`settings.describe({ redactSecrets: true })` 只按 schema 声明剥离密钥——作者若把 `apiKey` / `clientToken` 这类**键名像密钥**的普通 `string` / 可选联合字段声明为 volatile，其值会随表单载荷进入浏览器（实测可复现）。现在字段级与嵌套值都跑 `isSecretKeyName`：精确名（`apiKey` / `token` / `password` / `authorization` …）始终当密钥；`clientToken` / `authSecret` 这类后缀只在值不是 number / boolean 时当密钥（`promptToken` 这类数字计数器不受影响）。命中的字段变为 `type:'secret'`、只给 `secretSet`（由值是否存在或 DSH 的 secrets sidecar 决定）、`validateDshConfigOps` 拒绝写入，`hiddenFields` 列出被剔除的路径；`form.value` 的所有字符串（含 base / default 的嵌套对象）都经 `scrubSecrets`。
