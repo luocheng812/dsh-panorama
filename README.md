@@ -64,19 +64,19 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.1.0.tgz
 
 ## 兼容性与版本
 
-| 项目     | 值                                                                                |
-| -------- | --------------------------------------------------------------------------------- |
-| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                        |
-| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下 |
-| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测             |
-| 依赖     | 运行时 0 第三方依赖；构建 / 测试仅用 Node.js 内置模块（≥ 20）                     |
-| 语言     | 简体中文、English                                                                 |
+| 项目     | 值                                                                                   |
+| -------- | ------------------------------------------------------------------------------------ |
+| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                           |
+| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下    |
+| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测                |
+| 依赖     | 运行时 0 第三方依赖；开发依赖仅 eslint / prettier / typescript / @types/node（≥ 20） |
+| 语言     | 简体中文、English                                                                    |
 
 ## 开发
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build      # node scripts/build-client.mjs —— 由 src/*.js（14 个片段）生成 client.js
+pnpm run build      # tsc 严格 emit：index.ts → index.js；src/*.ts（14 片段）→ client.js
 pnpm run check      # build:check → format:check → typecheck → lint → test → verify:pack
 pnpm test           # node --test test/ —— Host 边界 / 真实日志回归 + 客户端静态断言
 pnpm run verify:pack # 元数据 / 导出 / locale / icon / 文档完整性检查
@@ -84,8 +84,9 @@ pnpm run pack:dist  # pnpm pack --pack-destination dist
 pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包内）
 ```
 
-- `index.js` —— Host 半部分（ES module）：只读路由 + 事件日志 → 快照推导。
-- `src/*.js` —— Client 半部分源码（纯 `React.createElement` + 内联 CSS + 手写 SVG）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
+- `index.ts` —— Host 半部分源码（严格 TypeScript，ES module）：只读路由 + 事件日志 → 快照推导；`pnpm run build` 生成同目录 `index.js`。
+- `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，14 个片段共享一个浏览器全局作用域）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
+- 产物 `index.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
 - `test/` —— `node:test` 测试，随包发布：**104 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言含 10 条 v4 断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`screens/`（v4 双主题实拍）。
 - `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。
@@ -93,7 +94,9 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 ```sh
 pnpm run lint        # ESLint 9（flat config）—— 0 error / 0 warning 门槛
 pnpm run format:check # Prettier 3 格式检查
-pnpm run typecheck   # tsc -p tsconfig.json（Host index.js + scripts/*.mjs；allowJs + checkJs，0 error）
+pnpm run typecheck   # tsc -p tsconfig.json（strict）覆盖 index.ts + src/*.ts；tsconfig.tests.json 覆盖 scripts/test 的 .mjs（checkJs）
+pnpm run build:host  # 仅重建 index.js（index.ts → tsc → prettier）
+pnpm run build:client # 仅重建 client.js（src/*.ts → tsc → IIFE 包装 → prettier）
 ```
 
 代码规范：ESLint（`eslint.config.mjs`）+ Prettier（`.prettierrc.json`）+ `.editorconfig`；CI（pnpm + frozen-lockfile）在 Node 20/22 × Ubuntu/Windows 上跑全套。仓库：[github.com/luocheng812/dsh-panorama](https://github.com/luocheng812/dsh-panorama)。
@@ -102,9 +105,11 @@ pnpm run typecheck   # tsc -p tsconfig.json（Host index.js + scripts/*.mjs；al
 
 ```
 dsh-panorama/
-├── index.js            Host 半部分（ESM）：只读 route + 快照推导
-├── client.js           生成物：src/*.js 的确定性拼接（勿手改）
-├── src/*.js            Client 源码 14 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面）
+├── index.ts            Host 源码（严格 TS，ESM）
+├── index.js            生成物：index.ts 经 tsc 编译 + prettier（勿手改）
+├── client.js           生成物：src/*.ts 14 片段经 tsc → IIFE 包装 → prettier（勿手改）
+├── src/*.ts            Client 源码 14 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面）+ globals.d.ts
+├── tsconfig*.json      严格类型检查（host+client）与 tests（.mjs checkJs）配置
 ├── cordis.patch.yml    bundle patch（dsh-panorama:overview）
 ├── locale/{zh,en}.json meta.title / meta.description
 ├── icon.svg            36×36 应用图标

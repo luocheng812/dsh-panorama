@@ -2,7 +2,7 @@
   // ── Small visual primitives ──────────────────────────────────────────────
 
 
-  function KpiRow(props) {
+  function KpiRow(props: any) {
     var d = props.derived
     var t = props.t
     var onFilter = props.onFilter
@@ -56,7 +56,7 @@
       errCell)
   }
 
-  function nowCellBody(label, glyph, value, unit, hint, withArrow) {
+  function nowCellBody(label: any, glyph: any, value: any, unit: any, hint: any, withArrow?: any) {
     return [
       h('div', { key: 'cap', className: 'dshpano-now-cap' },
         h('span', { className: 'dshpano-now-dot', 'aria-hidden': 'true' }),
@@ -70,7 +70,7 @@
 
   // ── Activity pulse chart ────────────────────────────────────────────────
 
-  function ActivityPulse(props) {
+  function ActivityPulse(props: any) {
     var act = props.activity
     var t = props.t
     var buckets = act.buckets || []
@@ -110,14 +110,14 @@
         key: 'hit' + k, className: 'dshpano-phit', x: (k * step).toFixed(2), y: 0, width: step.toFixed(2), height: VB_H,
       }, hoverHandlers(k))))
     }
-    function hoverHandlers(idx) {
+    function hoverHandlers(idx: any) {
       return {
         onMouseEnter: function () { setHoverIdx(idx) },
         onMouseMove: function () { setHoverIdx(idx) },
-        onMouseLeave: function () { setHoverIdx(function (cur) { return cur === idx ? -1 : cur }) },
+        onMouseLeave: function () { setHoverIdx(function (cur: any) { return cur === idx ? -1 : cur }) },
       }
     }
-    function onPulseKeyDown(event) {
+    function onPulseKeyDown(event: any) {
       if (!n) return
       var cur = hoverIdx >= 0 ? hoverIdx : n - 1
       var next = null
@@ -182,7 +182,7 @@
               hovered.errors > 0 ? h('span', { className: 'dshpano-swatch is-err' }) : null,
               hovered.errors > 0 ? h('span', null, tr(t, 'activity.tooltipErrors', { n: hovered.errors })) : null),
             hovered.tokens > 0 ? h('div', { className: 'dshpano-pulse-tip-meta' }, tr(t, 'activity.tooltipTokens', { n: fullNumber(hovered.tokens) })) : null,
-            hovered.calls && hovered.calls.length ? h('div', { className: 'dshpano-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
+            hovered.calls && hovered.calls.length ? h('div', { className: 'dshpano-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl: any) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
           ) : null),
         h('div', { className: 'dshpano-pulse-xaxis', 'aria-hidden': 'true' },
           xTicks.map(function (tk, xti) {
@@ -194,7 +194,7 @@
           }))))
   }
 
-  function niceCeil(v) {
+  function niceCeil(v: any) {
     if (!(v > 0)) return 1
     if (v <= 4) return 4
     if (v <= 8) return 8

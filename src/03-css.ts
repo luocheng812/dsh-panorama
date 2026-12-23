@@ -1,4 +1,4 @@
-  var CSS = `
+  var CSS_TEXT = `
 .dshpano-root {
   --pano-bg: var(--dsw-alias-bg-base);
   --pano-surface: var(--dsw-alias-bg-layer-1);

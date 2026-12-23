@@ -10,23 +10,31 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const srcDir = path.join(root, 'src')
 const parts = fs
   .readdirSync(srcDir)
-  .filter((f) => f.endsWith('.js'))
+  .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
   .sort()
 const read = (f) => fs.readFileSync(path.join(srcDir, f), 'utf8')
 const src = parts.map(read).join('\n\n')
 const client = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
-const css = read('03-css.js')
-const i18n = read('01-i18n.js')
-const charts = read('05-charts.js')
-const data = read('04c-data.js')
-const page = read('10-page.js')
-const processJs = read('09-process.js')
-const sessionJs = read('07-session.js')
+const css = read('03-css.ts')
+const i18n = read('01-i18n.ts')
+const charts = read('05-charts.ts')
+const data = read('04c-data.ts')
+const page = read('10-page.ts')
+const processJs = read('09-process.ts')
+const sessionJs = read('07-session.ts')
 
 // ── build reproducibility ────────────────────────────────────────────────
-test('client.js is the deterministic concatenation of src/*.js', () => {
-  const built = parts.map((f) => read(f).replace(/[\r\n]+$/, '')).join('\n\n') + '\n\n'
-  assert.equal(client, built)
+// client.js is generated from src/*.ts by scripts/build-client.mjs (tsc emit →
+// IIFE wrap → Prettier). Reproducibility is enforced by `pnpm run build:check`,
+// which rebuilds and compares; here we assert the generated artifact shape.
+test('client.js is a generated bundle: one IIFE around the 14 TS source parts', () => {
+  assert.ok(client.startsWith('\uFEFF/**\n * 全景 — browser half'), 'client.js starts with the header comment')
+  assert.equal((client.match(/window\.__ModuleLoader__\.load\(\{/g) || []).length, 1, 'one ModuleLoader registration')
+  assert.ok(client.endsWith('})()\n'), 'client.js closes the IIFE')
+  assert.ok(client.includes("'use strict'"), 'strict mode inside the IIFE')
+  assert.ok(client.includes("var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'"), 'built artifact keeps the host route constant')
+  assert.ok(!/\bimport\s/.test(client), 'browser script has no ESM imports')
+  assert.equal(parts.length, 14, '14 TS source fragments')
 })
 
 test('client.js passes node --check (loaded as a script, not a module)', () => {
@@ -36,7 +44,7 @@ test('client.js passes node --check (loaded as a script, not a module)', () => {
 
 // ── P1: ActivityPulse hover closure ──────────────────────────────────────
 test('ActivityPulse hover handlers capture the bucket index per column (no var-k closure)', () => {
-  assert.match(charts, /function hoverHandlers\(idx\)/, 'hover factory exists')
+  assert.match(charts, /function hoverHandlers\([^)]*\)/, 'hover factory exists')
   assert.match(charts, /onMouseEnter: function \(\) \{ setHoverIdx\(idx\) \}/)
   assert.doesNotMatch(charts, /onMouseEnter: function \(\) \{ setHoverIdx\(k\) \}/, 'old closure bug is gone')
   // the hit rect gets its handlers from hoverHandlers(k), not an inline k reference
@@ -63,15 +71,15 @@ test('KPI steps/tools/errors/tokens come from the activity buckets, not stats.st
 })
 
 test('normalizeActivity keeps per-bucket usage (30-minute window) and deriveView surfaces a day roll-up', () => {
-  assert.match(data, /function addBucketUsage\(slot, u\)/)
+  assert.match(data, /function addBucketUsage\([^)]*\)/)
   assert.match(data, /addBucketUsage\(slots\[idx2\], bb\.usage\)/)
   assert.match(data, /kpiUsage30\.input \+= num\(u30\.input\)/)
   // Phase 2: the "Today" card reads the local-day roll-up (stats.today) with
   // tokensToday as a legacy fallback that leaves counts unknown (null) rather than zero.
   assert.match(data, /var stToday = stats\.today/)
   assert.match(data, /today = \{ sessions: null, turns: null, steps: null, toolCalls: null, toolErrors: null,/)
-  assert.match(read('08-sidebars.js'), /function TodayCard\(props\)/)
-  assert.match(read('08-sidebars.js'), /var today = props\.today/)
+  assert.match(read('08-sidebars.ts'), /function TodayCard\([^)]*\)/)
+  assert.match(read('08-sidebars.ts'), /var today = props\.today/)
 })
 
 test('L1 now strip has exactly four cells: needs you / running / done today / errors', () => {
@@ -89,7 +97,7 @@ test('L1 now strip has exactly four cells: needs you / running / done today / er
 
 // ── P1: tab Arrow focus ──────────────────────────────────────────────────
 test('v4: four tabs replace the two-view IA; the sessions tab owns the workspace', () => {
-  assert.match(read('00-header.js'), /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
+  assert.match(read('00-header.ts'), /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
   assert.match(page, /role: 'tablist'/)
   assert.match(page, /role: 'tab'/)
   assert.match(page, /aria-selected/)
@@ -126,8 +134,8 @@ test('process view puts main content before the session list below 900px', () =>
 
 // ── P1: process view default window ──────────────────────────────────────
 test('long turns default to the latest 8 steps with a working show-earlier control', () => {
-  assert.match(read('00-header.js'), /var DEFAULT_VISIBLE_STEPS = 8/)
-  assert.match(read('00-header.js'), /var EARLIER_STEP_PAGE = 8/)
+  assert.match(read('00-header.ts'), /var DEFAULT_VISIBLE_STEPS = 8/)
+  assert.match(read('00-header.ts'), /var EARLIER_STEP_PAGE = 8/)
   assert.match(processJs, /var visibleSteps = props\.visibleSteps \|\| DEFAULT_VISIBLE_STEPS/)
   assert.match(processJs, /if \(steps\.length > visibleSteps\)/)
   assert.match(processJs, /className: 'dshpano-btn dshpano-step-earlier'/)
@@ -157,10 +165,10 @@ test('empty snapshot process view no longer claims the session was removed', () 
 
 // ── v2.3: ribbon retired from overview; process keeps the focused anchor ─
 test('overview session card no longer renders the retired Ribbon', () => {
-  assert.doesNotMatch(sessionJs, /function Ribbon\(props\)/)
+  assert.doesNotMatch(sessionJs, /function Ribbon\([^)]*\)/)
   assert.doesNotMatch(sessionJs, /h\(Ribbon,/)
   assert.match(sessionJs, /className: 'dshpano-linkbtn dshpano-viewproc'/)
-  assert.match(processJs, /function focusVisibleFor\(key\)/)
+  assert.match(processJs, /function focusVisibleFor\([^)]*\)/)
 })
 
 test('v4 session tab right column has exactly four inspector cards (no stats/tokens/timeline)', () => {
@@ -183,7 +191,7 @@ test('pending nowbar cell turns into a waiting filter button only when pending >
   assert.match(charts, /is-clickable/)
   assert.match(charts, /onFilter\('waiting'\)/)
   assert.match(charts, /kpi\.pendingGo/)
-  assert.match(processJs, /function focusVisibleFor\(key\)/)
+  assert.match(processJs, /function focusVisibleFor\([^)]*\)/)
 })
 
 // ── i18n hygiene ────────────────────────────────────────────────────────
@@ -238,14 +246,14 @@ test('context warning appears at >=85% and clicking it filters to tight sessions
   assert.match(charts, /cctx\.pct >= 85/)
   assert.match(charts, /onFilter\('tight'\)/)
   assert.match(charts, /kpi\.contextTight/)
-  assert.match(read('08-sidebars.js'), /function isTightSession\(x\)/)
+  assert.match(read('08-sidebars.ts'), /function isTightSession\([^)]*\)/)
 })
 
 test('v4 replaces the coverage card with four system groups that state unavailable honestly', () => {
-  const side = read('08-sidebars.js')
+  const side = read('08-sidebars.ts')
   assert.ok(!side.includes('function CoverageCard'), 'coverage card retired')
-  assert.match(side, /function OutsideCard\(props\)/)
-  const sys = read('09b-system.js')
+  assert.match(side, /function OutsideCard\([^)]*\)/)
+  const sys = read('09b-system.ts')
   assert.match(sys, /v4\.system\.unavailable/)
   assert.match(sys, /slotsInfo\.available/)
   assert.equal((sys.match(/group\('(?:ext|automation|governance|runtime)'/g) || []).length, 4, 'four groups')
@@ -277,8 +285,8 @@ test('v4 此刻 tab renders six first-screen blocks and no footer folds', () => 
 })
 
 test('NeedsYou is conditional, capped at three rows, and opens the blocked session', () => {
-  const side = read('08-sidebars.js')
-  assert.match(side, /function needsYouItems\(derived, t, now\)/)
+  const side = read('08-sidebars.ts')
+  assert.match(side, /function needsYouItems\([^)]*\)/)
   assert.match(side, /if \(!rows\.length\) return null/, 'no empty placeholder')
   assert.match(side, /var shown = rows\.slice\(0, 3\)/)
   assert.match(side, /onClick: function \(\) \{ onOpen\(row\.sessionId\) \}/)
@@ -287,19 +295,19 @@ test('NeedsYou is conditional, capped at three rows, and opens the blocked sessi
 })
 
 test('Today card is labelled as a local-day roll-up and never fakes unknown counts', () => {
-  const side = read('08-sidebars.js')
+  const side = read('08-sidebars.ts')
   assert.match(side, /tr\(t, 'today\.sub'\)/)
   assert.match(side, /hasCounts \?/)
   assert.match(side, /today\.unavailable/)
-  assert.match(read('04c-data.js'), /todaySessions/)
+  assert.match(read('04c-data.ts'), /todaySessions/)
 })
 
 test('session list is flat (no workspace grouping) and uses the fixed status order', () => {
-  const side = read('08-sidebars.js')
-  const feed = side.slice(side.indexOf('function Feed(props)'))
+  const side = read('08-sidebars.ts')
+  const feed = side.slice(side.indexOf('function Feed(props: any) {'))
   assert.doesNotMatch(feed, /dshpano-ws-head/)
   assert.doesNotMatch(feed, /dshpano-ws-title/)
-  assert.match(feed, /filtered\.slice\(\)\.sort\(sessionSort\)/)
+  assert.match(feed, /filtered\.slice\(\)\.sort\(sessionSort\)|ordered = filtered\.slice\(\)\.sort\(sessionSort\)/)
   assert.match(feed, /feed\.sortHint/)
   assert.match(feed, /feed\.titleSessions/)
 })
@@ -317,8 +325,8 @@ test('host snapshot carries schemaVersion and a local-day today roll-up', () => 
   const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
   assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 3/)
   assert.match(host, /schemaVersion: SNAPSHOT_SCHEMA_VERSION,/)
-  assert.match(host, /function emptyToday\(\)/)
-  assert.match(host, /function todayFromEvents\(events, todayStart\)/)
+  assert.match(host, /function emptyToday\([^)]*\)/)
+  assert.match(host, /function todayFromEvents\([^)]*\)/)
   assert.match(host, /today: statsAcc\.today,/)
 })
 
@@ -326,8 +334,8 @@ test('host snapshot carries schemaVersion and a local-day today roll-up', () => 
 test('v4 system tab groups the twelve domains into four collapsible groups', () => {
   assert.match(page, /tab === 'system'/)
   assert.match(page, /h\(SystemPage, \{/)
-  const sys = read('09b-system.js')
-  assert.match(sys, /function SystemPage\(props\)/)
+  const sys = read('09b-system.ts')
+  assert.match(sys, /function SystemPage\([^)]*\)/)
   for (const domain of ['plugins', 'mcp', 'automation', 'skills', 'models', 'slots', 'permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
     assert.ok(sys.includes("domain: '" + domain + "'"), 'domain ' + domain)
   }
@@ -346,7 +354,7 @@ test('v4 system tab groups the twelve domains into four collapsible groups', () 
 })
 
 test('system page reports unavailable domains instead of faking zero', () => {
-  const sys = read('09b-system.js')
+  const sys = read('09b-system.ts')
   assert.match(sys, /var available = props\.available !== false/)
   assert.match(sys, /available \? props\.children : h\('p'/)
   assert.match(sys, /slotsInfo\.available/)
@@ -355,12 +363,12 @@ test('system page reports unavailable domains instead of faking zero', () => {
 })
 
 test('v4 session tab right column has governance, todo, goal, boundary cards in a fixed order', () => {
-  const proc = read('09-process.js')
-  assert.match(proc, /function InspectorGovernanceCard\(props\)/)
-  assert.match(proc, /function InspectorTodoCard\(props\)/)
-  assert.match(proc, /function InspectorGoalCard\(props\)/)
-  assert.match(proc, /function InspectorBoundariesCard\(props\)/)
-  const pv = proc.slice(proc.indexOf('function ProcessView(props) {'))
+  const proc = read('09-process.ts')
+  assert.match(proc, /function InspectorGovernanceCard\([^)]*\)/)
+  assert.match(proc, /function InspectorTodoCard\([^)]*\)/)
+  assert.match(proc, /function InspectorGoalCard\([^)]*\)/)
+  assert.match(proc, /function InspectorBoundariesCard\([^)]*\)/)
+  const pv = proc.slice(proc.indexOf('function ProcessView(props: any) {'))
   const order = ['h(InspectorGovernanceCard', 'h(InspectorTodoCard', 'h(InspectorGoalCard', 'h(InspectorBoundariesCard'].map((n) => pv.indexOf(n))
   assert.ok(
     order.every((x) => x >= 0),
@@ -391,8 +399,8 @@ test('session panel section is a read-only summary registered in the official sl
   assert.match(page, /conversation\.session\.panel\.section/)
   assert.match(page, /id: PANEL_ID,/)
   assert.match(page, /order: 30,/)
-  const sys = read('09b-system.js')
-  assert.match(sys, /function SessionSlimPanel\(props\)/)
+  const sys = read('09b-system.ts')
+  assert.match(sys, /function SessionSlimPanel\([^)]*\)/)
   assert.match(sys, /props\.sessionId/)
   assert.match(sys, /slim\.context/)
   assert.match(sys, /slim\.open/)
@@ -406,8 +414,8 @@ test('session panel section is a read-only summary registered in the official sl
 test('slim deep link uses an in-memory view request, not desktop read-only localStorage', () => {
   // In the desktop shell plugin JS localStorage.setItem is silently refused, so
   // the deep link must travel through the module-level request plus window event.
-  assert.match(page, /function requestPanoramaSession\(sessionId\)/)
-  assert.match(page, /function takeViewRequest\(\)/)
+  assert.match(page, /function requestPanoramaSession\([^)]*\)/)
+  assert.match(page, /function takeViewRequest\([^)]*\)/)
   assert.match(page, /viewRequest = \{ view: 'process', sessionId: sessionId \}/)
   assert.match(page, /dispatchEvent\(new Event\('dsh-panorama:view-request'\)\)/)
   assert.match(page, /window\.addEventListener\('dsh-panorama:view-request', onViewRequest\)/)
@@ -415,7 +423,7 @@ test('slim deep link uses an in-memory view request, not desktop read-only local
   assert.match(page, /if \(viewRequest && viewRequest\.view === 'process'\) return 'process'/)
   // The slim button calls the runtime directly; the section registration must
   // not rely on an inject face the slot does not pass through to components.
-  const slimSrc = read('09b-system.js')
+  const slimSrc = read('09b-system.ts')
   assert.match(slimSrc, /runtimeRef && typeof runtimeRef\.openPanoramaSession === 'function'/)
   const section = page.slice(
     page.indexOf('conversation.session.panel.section'),
@@ -432,14 +440,14 @@ test('v4 retires the footer folds but keeps the goal roll-up contract', () => {
   assert.match(data, /goals: goalItems, goalSummary: goalSummary/)
   assert.ok(!page.includes('foldSchedule = h(React.Fragment'))
   assert.ok(!page.includes('fold.goals'))
-  assert.match(read('08-sidebars.js'), /function OutsideCard\(props\)/)
-  assert.match(read('09b-system.js'), /v4\.system\.gov\.plan/)
-  assert.match(read('09b-system.js'), /derived\.goalSummary/)
+  assert.match(read('08-sidebars.ts'), /function OutsideCard\([^)]*\)/)
+  assert.match(read('09b-system.ts'), /v4\.system\.gov\.plan/)
+  assert.match(read('09b-system.ts'), /derived\.goalSummary/)
 })
 
 test('v3.2.0 knows about the new host domains in the derive fallback', () => {
   assert.match(data, /goalItems/)
-  assert.match(read('01-i18n.js'), /'system\.slots\.note'/)
+  assert.match(read('01-i18n.ts'), /'system\.slots\.note'/)
 })
 
 // ── v3.3: deliverables + settings.section ───────────────────────────────
@@ -463,8 +471,8 @@ test('settings.section + settings.section.icon are registered read-only', () => 
   assert.match(page, /ctx\.slots\.inject\('settings\.section\.icon', function \(\) \{/)
   assert.match(page, /name: 'settings\.section',\n\s+id: PANEL_ID,\n\s+order: 60/)
   assert.match(page, /name: 'settings\.section\.icon',\n\s+id: PANEL_ID/)
-  const sys = read('09b-system.js')
-  assert.match(sys, /function PanoramaSettingsSection\(props\)/)
+  const sys = read('09b-system.ts')
+  assert.match(sys, /function PanoramaSettingsSection\([^)]*\)/)
   assert.match(sys, /readSavedRefresh\(\)/)
   assert.match(sys, /saveRefresh\(value\)/)
   assert.match(sys, /'settings\.title'/)
@@ -493,11 +501,11 @@ test('deliverables and settings i18n keys exist on both locales', () => {
 
 // ── v3.4: P2 governance domains (system cards + L2 card) ─────────────────
 test('system page renders six governance domain cards', () => {
-  const sys = read('09b-system.js')
+  const sys = read('09b-system.ts')
   for (const domain of ['permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
     assert.ok(sys.includes("domain: '" + domain + "'"), 'system card for ' + domain)
   }
-  assert.match(sys, /function SystemPage\(props\)/)
+  assert.match(sys, /function SystemPage\([^)]*\)/)
   assert.match(sys, /system\.permissions\.title/)
   assert.match(sys, /system\.team\.meta/)
   assert.match(sys, /system\.workflows\.title/)
@@ -510,8 +518,8 @@ test('system page renders six governance domain cards', () => {
 })
 
 test('L2 governance inspector card reads session.governance and masks missing', () => {
-  const proc = read('09-process.js')
-  assert.match(proc, /function InspectorGovernanceCard\(props\)/)
+  const proc = read('09-process.ts')
+  assert.match(proc, /function InspectorGovernanceCard\([^)]*\)/)
   assert.match(proc, /var g = props\.session && props\.session\.governance/)
   assert.match(proc, /h\(InspectorGovernanceCard, \{ session: session, t: t \}\)/)
   assert.match(proc, /l2\.governance\.plan/)
@@ -551,7 +559,7 @@ test('host snapshot declares schemaVersion 3 governance domains', () => {
   for (const k of ['permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
     assert.ok(host.includes('    ' + k + '\n') || host.includes('    ' + k + ','), 'returned domain ' + k)
   }
-  assert.match(host, /function governanceFor\(values, events, hasProjections\)/)
+  assert.match(host, /function governanceFor\([^)]*\)/)
   assert.match(host, /governance: governance,/)
   assert.match(host, /for \(const agent of liveAgents\)/)
   assert.match(host, /listRecords\(\)/)
@@ -563,17 +571,17 @@ test('host snapshot declares schemaVersion 3 governance domains', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard', () => {
-  const header = read('00-header.js')
+  const header = read('00-header.ts')
   assert.match(header, /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
-  assert.match(page, /function parseHash\(\)/)
-  assert.match(page, /function hashFor\(tab, sessionId\)/)
-  assert.match(page, /function writeHash\(tab, sessionId\)/)
+  assert.match(page, /function parseHash\([^)]*\)/)
+  assert.match(page, /function hashFor\([^)]*\)/)
+  assert.match(page, /function writeHash\([^)]*\)/)
   assert.match(page, /window\.history\.replaceState\(null, '', next\)/)
   assert.match(page, /window\.addEventListener\('hashchange', onHashChange\)/)
-  assert.match(page, /function readSavedTab\(\) \{ return readPref\(V4_TAB_KEY, V4_TABS, null\) \}/)
-  assert.match(page, /function readSavedDefaultTab\(\) \{ return readPref\(V4_DEFAULT_TAB_KEY, \['now', 'sessions', 'system'\], 'now'\) \}/)
+  assert.match(page, /function readSavedTab\([^)]*\) \{ return readPref\(V4_TAB_KEY, V4_TABS, null\) \}/)
+  assert.match(page, /function readSavedDefaultTab\([^)]*\) \{ return readPref\(V4_DEFAULT_TAB_KEY, \['now', 'sessions', 'system'\], 'now'\) \}/)
   assert.match(page, /var initial = h0 \? h0\.tab : \(view === 'process' \? 'sessions' : \(saved \|\| readSavedDefaultTab\(\)\)\)/)
-  assert.match(read('00-header.js'), /var V4_TAB_KEY = 'dsh\.panorama\.tab'/)
+  assert.match(read('00-header.ts'), /var V4_TAB_KEY = 'dsh\.panorama\.tab'/)
   assert.match(page, /aria-selected': tab === id \? 'true' : 'false'/)
   assert.match(page, /tabIndex: tab === id \? 0 : -1/)
   assert.match(page, /document\.getElementById\('dshpano-tab-' \+ V4_TABS\[next\]\)/)
@@ -586,9 +594,9 @@ test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard
 })
 
 test('v4 theme: light/dark token sets, auto via prefers-color-scheme, persisted preference', () => {
-  assert.match(read('00-header.js'), /var V4_THEME_KEY = 'dsh\.panorama\.theme'/)
-  assert.match(page, /function readSavedTheme\(\) \{ return readPref\(V4_THEME_KEY, \['auto', 'light', 'dark'\], 'auto'\) \}/)
-  assert.match(page, /function saveTheme\(value\)/)
+  assert.match(read('00-header.ts'), /var V4_THEME_KEY = 'dsh\.panorama\.theme'/)
+  assert.match(page, /function readSavedTheme\([^)]*\) \{ return readPref\(V4_THEME_KEY, \['auto', 'light', 'dark'\], 'auto'\) \}/)
+  assert.match(page, /function saveTheme\([^)]*\)/)
   assert.match(page, /window\.matchMedia\('\(prefers-color-scheme: dark\)'\)/)
   assert.match(page, /'data-theme': resolvedTheme, 'data-density': density, 'data-tab': tab/)
   assert.match(page, /var resolvedTheme = theme === 'auto' \? \(sysDark \? 'dark' : 'light'\) : theme/)
@@ -610,16 +618,16 @@ test('v4 theme: light/dark token sets, auto via prefers-color-scheme, persisted 
 })
 
 test('v4 settings tab: four preference rows, browser-local only, all option sets match storage', () => {
-  assert.match(page, /function SettingsTab\(props\)/)
-  assert.match(page, /function ThemeSwitch\(props\)/)
-  const st = page.slice(page.indexOf('function SettingsTab(props)'))
+  assert.match(page, /function SettingsTab\([^)]*\)/)
+  assert.match(page, /function ThemeSwitch\([^)]*\)/)
+  const st = page.slice(page.indexOf('function SettingsTab(props: any) {'))
   assert.equal((st.match(/row\('v4\.settings\./g) || []).length, 4, 'exactly four rows')
   for (const k of ['v4.settings.theme', 'v4.settings.refresh', 'v4.settings.defaultTab', 'v4.settings.density']) assert.ok(st.includes("'" + k + "'"), k)
   assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
-  assert.match(page, /function readSavedDensity\(\) \{ return readPref\(V4_DENSITY_KEY, \['comfortable', 'compact'\], 'comfortable'\) \}/)
-  assert.match(read('00-header.js'), /var V4_DENSITY_KEY = 'dsh\.panorama\.density'/)
-  assert.match(read('00-header.js'), /var V4_DEFAULT_TAB_KEY = 'dsh\.panorama\.defaultTab'/)
-  assert.match(read('00-header.js'), /var REFRESH_OPTIONS = \[0, 10000, 30000, 60000\]/)
+  assert.match(page, /function readSavedDensity\([^)]*\) \{ return readPref\(V4_DENSITY_KEY, \['comfortable', 'compact'\], 'comfortable'\) \}/)
+  assert.match(read('00-header.ts'), /var V4_DENSITY_KEY = 'dsh\.panorama\.density'/)
+  assert.match(read('00-header.ts'), /var V4_DEFAULT_TAB_KEY = 'dsh\.panorama\.defaultTab'/)
+  assert.match(read('00-header.ts'), /var REFRESH_OPTIONS = \[0, 10000, 30000, 60000\]/)
   assert.match(page, /\[10000, 'v4\.settings\.sec10'\], \[30000, 'v4\.settings\.sec30'\], \[60000, 'v4\.settings\.sec60'\]/)
 })
 
@@ -636,20 +644,20 @@ test('v4 density: data-density attribute, compact overrides, reduced-motion kill
 })
 
 test('v4 会话 tab: left rail (search + filter), 2-turn window and earlier control', () => {
-  assert.match(read('00-header.js'), /var V4_TURN_PAGE = 2/)
-  assert.match(processJs, /function SessionRail\(props\)/)
+  assert.match(read('00-header.ts'), /var V4_TURN_PAGE = 2/)
+  assert.match(processJs, /function SessionRail\([^)]*\)/)
   assert.match(processJs, /type: 'search'/)
   assert.match(processJs, /tr\(t, 'v4\.sessions\.search'\)/)
   assert.match(processJs, /aria-label': tr\(t, 'v4\.sessions\.searchAria'\)/)
   assert.match(processJs, /'aria-current': s\.id === selectedId \? 'true' : 'false'/)
   assert.match(processJs, /var turnWindowState = React\.useState\(V4_TURN_PAGE\)/)
   assert.match(processJs, /var shownStart = Math\.max\(0, allTurns\.length - turnWindow\)/)
-  assert.match(processJs, /setTurnWindow\(function \(n\) \{ return n \+ V4_TURN_PAGE \}\)/)
+  assert.match(processJs, /setTurnWindow\(function \(n(: any)?\) \{ return n \+ V4_TURN_PAGE \}\)/)
   assert.match(processJs, /tr\(t, 'v4\.sessions\.earlier', \{ n: hiddenTurns \}\)/)
   assert.match(processJs, /h\(SessionRail, \{ sessions: railSessions/)
   assert.match(processJs, /dshpano-process dshpano-v4-process/)
   assert.match(processJs, /dshpano-proc-center dshpano-v4-center/)
-  assert.match(processJs, /function V4InspectorSlot\(props\)/)
+  assert.match(processJs, /function V4InspectorSlot\([^)]*\)/)
   assert.match(processJs, /h\(V4InspectorSlot, \{ card: govCard/)
   assert.match(processJs, /tr\(t, 'v4\.sessions\.emptyCard'\)/)
 })
@@ -681,10 +689,10 @@ test('v4 removes retired v3 blocks: no token donut, fleet tree, timeline or five
   assert.ok(!page.includes('h(Timeline'))
   assert.ok(!page.includes('h(CoverageCard'))
   // the 12 domains still live in the system tab, now grouped
-  assert.match(read('09b-system.js'), /dshpano-v4-groups/)
-  assert.match(read('09b-system.js'), /function group\(key, name, sum, cards, open\)/)
-  assert.match(read('09b-system.js'), /group\('ext', tr\(t, 'v4\.system\.group\.ext'\), extSum, \[pluginCard, mcpCard, skillsCard, modelsCard\], true\)/)
-  assert.match(read('09b-system.js'), /group\('runtime', tr\(t, 'v4\.system\.group\.runtime'\), runtimeSum, \[termCard, teleCard, slotsCard\], false\)/)
+  assert.match(read('09b-system.ts'), /dshpano-v4-groups/)
+  assert.match(read('09b-system.ts'), /function group\([^)]*\)/)
+  assert.match(read('09b-system.ts'), /group\('ext', tr\(t, 'v4\.system\.group\.ext'\), extSum, \[pluginCard, mcpCard, skillsCard, modelsCard\], true\)/)
+  assert.match(read('09b-system.ts'), /group\('runtime', tr\(t, 'v4\.system\.group\.runtime'\), runtimeSum, \[termCard, teleCard, slotsCard\], false\)/)
 })
 
 test('v4 i18n: every v4 key exists in both locales and the dictionaries stay balanced', () => {

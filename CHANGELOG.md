@@ -6,7 +6,14 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
-- 暂无。
+### Changed — TypeScript 迁移（2026-12-23）
+
+- **Host 与 Client 全面 TypeScript（strict）**：`index.js` → `index.ts`（2,850+ 行，strict 0 error）；`src/*.js` 14 个片段 → `src/*.ts` + `src/globals.d.ts`（共享浏览器全局作用域，strict 0 error；事件/投影/React props 等外部数据边界显式标注 `any`，内部累加器、返回值与表项均已显式建模）。
+- **构建链**：`pnpm run build` = `tsc` 严格编译（Host → 根 `index.js`；Client 14 片段 → 临时目录）→ IIFE 包装（`00-header` 版权头 + `use strict`）→ Prettier 重排 → `client.js`；新增 `scripts/build-host.mjs`、重写 `scripts/build-client.mjs`（含 `--check` 可复现校验）。产物 `index.js` / `client.js` 仍为根文件、`exports` 不变，运行时 0 依赖。
+- **类型检查拆分为三份**：`tsconfig.json`（strict，`index.ts` + `src/**/*.ts`）、`tsconfig.tests.json`（scripts/test 的 `.mjs`，allowJs+checkJs）、构建脚本内临时生成 emit tsconfig（不入库）；`pnpm run typecheck` 串跑前两份。CI 的 `pnpm run check` 不变。
+- **测试同步**：`client-static` / `identity` 读 `src/*.ts`（跳过 `.d.ts`），函数签名正则允许 TS 注解；客户端静态断言 53 条、全量 **104 tests** 全绿；`pnpm run coverage` 仍 92.42% line / 90% 门槛通过。
+- **文档**：README / ARCHITECTURE / CONTRIBUTING 的 `src/*.js` → `src/*.ts`、typecheck 覆盖、构建说明同步；`pnpm run check` 全绿（build:check → format:check → typecheck → lint → test → verify:pack）。
+- 破坏性变化：无（对外导出/路由/schemaVersion/0.1.0 版本均不变；`package.json` 的 `files` 增补 `index.ts`、`tsconfig*.json` 与 `src/globals.d.ts`）。
 
 ## [0.1.0] — 2026-12-23
 

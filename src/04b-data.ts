@@ -1,6 +1,6 @@
 
   /** Normalised process summary. Falls back to computing from process steps. */
-  function summaryOf(session, now) {
+  function summaryOf(session: any, now: any) {
     var ps = isObj(session && session.processSummary) ? session.processSummary : null
     var p = processOf(session)
     var out = { turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, modelMs: 0, toolMs: 0, waitingMs: 0, otherMs: 0, totalMs: 0, currentTurnMs: 0, known: false, hasErrors: false }
@@ -57,7 +57,7 @@
     return out
   }
 
-  function elapsedOf(session, now, p) {
+  function elapsedOf(session: any, now: any, p: any) {
     if (session && session.activeSince) {
       var since = num(session.activeSince)
       if (since > 0) return Math.max(0, now - since)

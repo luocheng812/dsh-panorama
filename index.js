@@ -6,10 +6,8 @@
  * demand; it never appends to a session, mutates a job, or changes profile or
  * plugin configuration. All effect-scoped registrations unwind on unload.
  */
-
 export const name = 'dsh-panorama'
 export const inject = ['connection']
-
 const ROUTE = '/api/dsh-panorama/snapshot'
 const MAX_TEXT = 220
 const READ_WINDOW = 1600
@@ -21,7 +19,6 @@ const PREVIEW_MAX = 160
 const ACTIVITY_WINDOW_MS = 30 * 60 * 1000
 const ACTIVITY_BUCKET_MS = 60 * 1000
 const ACTIVITY_BUCKETS = Math.round(ACTIVITY_WINDOW_MS / ACTIVITY_BUCKET_MS)
-
 /** Snapshot schema. v2 (3.2.0) adds per-session todos/goal/subagents/boundaries
  * and the top-level skills/models/slots domains. v3 (3.4.0) adds per-session
  * governance (plan, permission, team, workflow, attachments) and the top-level
@@ -36,7 +33,6 @@ const MODELS_MAX = 60
 const GOVERNANCE_TASK_MAX = 6
 const WORKFLOW_MAX = 4
 const ATTACHMENTS_MAX = 8
-
 function todoList(value) {
   if (value === null || value === undefined) return null
   if (!Array.isArray(value)) return null
@@ -50,7 +46,6 @@ function todoList(value) {
     }))
     .filter((it) => it.content)
 }
-
 /** Sanitize the client-visible `goal` projection (GoalProjection | null). */
 function goalView(value) {
   const g = rec(value)
@@ -70,7 +65,6 @@ function goalView(value) {
     updatedAt: num(g.updatedAt)
   }
 }
-
 /** Sanitize the client-visible `worktree` projection (WorktreeCreation[]). */
 function worktreeList(value) {
   if (!Array.isArray(value)) return []
@@ -83,7 +77,6 @@ function worktreeList(value) {
   }
   return out
 }
-
 /**
  * Sanitize the read-only "deliverables" facts collected from the last READ_WINDOW
  * events: files announced by `deliverables/presented` and per-turn workspace
@@ -133,7 +126,6 @@ function deliverablesView(raw) {
   }, 0)
   return out
 }
-
 /** Per-session governance facts from the projection snapshot (wire views) + the event window. */
 function governanceFor(values, events, hasProjections) {
   const v = rec(values) || {}
@@ -210,17 +202,14 @@ function governanceFor(values, events, hasProjections) {
   const att = { available: true, total: attachments.length, items: attItems }
   return { plan, permissions, team, workflows, attachments: att }
 }
-
 function str(value, max = MAX_TEXT) {
   if (typeof value !== 'string') return ''
   const trimmed = value.replace(/\s+/g, ' ').trim()
   return trimmed.length > max ? trimmed.slice(0, max - 1) + '…' : trimmed
 }
-
 function rec(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : null
 }
-
 /**
  * True for a compaction/surface rewrite copy: `surfaceOp.op === 'replace'`,
  * or any event that references earlier source events (sourceEventSeqs).
@@ -231,15 +220,12 @@ function isReplacementEvent(event) {
   const src = arr(event?.sourceEventSeqs)
   return src.length > 0
 }
-
 function arr(value) {
   return Array.isArray(value) ? value : []
 }
-
 function num(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
 }
-
 function textOfContent(content) {
   if (typeof content === 'string') return str(content)
   if (!Array.isArray(content)) return ''
@@ -250,7 +236,6 @@ function textOfContent(content) {
   }
   return str(parts.join(' '))
 }
-
 function shortArgs(raw) {
   if (typeof raw !== 'string') return ''
   const s = raw.trim()
@@ -268,11 +253,9 @@ function shortArgs(raw) {
   } catch {}
   return str(s, 140)
 }
-
 function numOrNull(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
-
 /** Same argument summariser, but for events whose arguments are already objects. */
 function shortArgsAny(raw) {
   if (raw === null || raw === undefined) return ''
@@ -283,11 +266,9 @@ function shortArgsAny(raw) {
     return ''
   }
 }
-
 function zeroUsage() {
   return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
 }
-
 function copyUsage(u) {
   const r = rec(u) || {}
   return {
@@ -298,7 +279,6 @@ function copyUsage(u) {
     total: num(r.total)
   }
 }
-
 function addUsage(target, usage) {
   if (!target || !usage) return target
   target.input += num(usage.input)
@@ -308,7 +288,6 @@ function addUsage(target, usage) {
   target.total += num(usage.total)
   return target
 }
-
 /** Token usage carried by one `assistant/message` event. */
 function usageFromAssistant(data) {
   const u = rec(data?.usage) || {}
@@ -316,13 +295,13 @@ function usageFromAssistant(data) {
     input: num(u.inputTokens),
     output: num(u.outputTokens),
     cacheRead: num(u.cacheReadTokens),
-    cacheWrite: num(u.cacheWriteTokens)
+    cacheWrite: num(u.cacheWriteTokens),
+    total: 0
   }
   out.total = out.input + out.output + out.cacheRead + out.cacheWrite
   if (out.total === 0) out.total = num(u.totalTokens)
   return out
 }
-
 function rawTextOfContent(content) {
   if (typeof content === 'string') return content
   if (!Array.isArray(content)) return ''
@@ -333,7 +312,6 @@ function rawTextOfContent(content) {
   }
   return parts.join('\n')
 }
-
 /**
  * A user-facing prompt preview for a turn. Only actual user / agent messages
  * count; runtime context, skill catalogs, time reminders and other injected
@@ -350,7 +328,6 @@ function userPreviewFromEvent(event) {
   const cleaned = text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ').trim()
   return cleaned ? str(cleaned, PREVIEW_MAX) : ''
 }
-
 function normalizeReason(raw) {
   const r = rec(raw)
   if (!r) return null
@@ -361,7 +338,6 @@ function normalizeReason(raw) {
   if (typeof r.message === 'string') out.message = str(r.message, 160)
   return out
 }
-
 /**
  * Derive TTFT / stream bounds from `assistant/message.data.stream`.
  * `reasoning-chunks` etc. carry `time0` plus per-token `dt`; plain
@@ -390,11 +366,9 @@ function streamTiming(data, startedAt) {
   const ttftMs = startedAt !== null && startedAt !== undefined ? Math.max(0, firstAt - startedAt) : null
   return { ttftMs, streamStartAt: firstAt, streamEndAt: lastAt || null }
 }
-
 /* ------------------------------------------------------------------ *
  * Process / activity analytics (derived read-only from the event tail)
  * ------------------------------------------------------------------ */
-
 function mergeIntervals(list) {
   const xs = []
   for (const raw of arr(list)) {
@@ -416,7 +390,6 @@ function mergeIntervals(list) {
   }
   return out
 }
-
 function clipIntervals(list, from, to) {
   if (typeof from !== 'number' || typeof to !== 'number' || to <= from) return []
   const out = []
@@ -427,7 +400,6 @@ function clipIntervals(list, from, to) {
   }
   return out
 }
-
 function subtractIntervals(base, cuts) {
   let cur = mergeIntervals(base)
   for (const cut of mergeIntervals(cuts)) {
@@ -444,13 +416,11 @@ function subtractIntervals(base, cuts) {
   }
   return cur
 }
-
 function sumIntervals(list) {
   let out = 0
   for (const iv of list) out += Math.max(0, iv[1] - iv[0])
   return out
 }
-
 function emptyActivity(now) {
   const bucketEnd = Math.ceil(now / ACTIVITY_BUCKET_MS) * ACTIVITY_BUCKET_MS
   const startAt = bucketEnd - ACTIVITY_WINDOW_MS
@@ -474,7 +444,6 @@ function emptyActivity(now) {
   }
   return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets }
 }
-
 /** Model name from projection values, as a best-effort fallback. */
 function modelFromValues(values) {
   const v = rec(values)
@@ -499,11 +468,9 @@ function modelFromValues(values) {
   }
   return null
 }
-
 function emptyToday() {
   return { turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, usage: zeroUsage() }
 }
-
 function addTodayCounts(target, src) {
   if (!target || !src) return target
   target.turns += num(src.turns)
@@ -513,7 +480,6 @@ function addTodayCounts(target, src) {
   addUsage(target.usage, rec(src.usage))
   return target
 }
-
 function emptyProcessData(now) {
   return {
     process: {
@@ -545,7 +511,6 @@ function emptyProcessData(now) {
     today: emptyToday()
   }
 }
-
 /**
  * Fold the committed event tail into a per-session process view.
  * Everything here is a pure derivation: no session or registry mutation.
@@ -580,7 +545,6 @@ function collectProcessData(events, options) {
   }
   let firstSeq = null
   let lastSeq = null
-
   function updateModel(provider, name, extras) {
     if (typeof name !== 'string' || !name.trim()) return
     const prov = typeof provider === 'string' && provider.trim() ? provider.trim() : null
@@ -595,7 +559,6 @@ function collectProcessData(events, options) {
       contextWindow: typeof ex.contextWindow === 'number' && Number.isFinite(ex.contextWindow) ? ex.contextWindow : changed ? null : model.contextWindow
     }
   }
-
   function turnOf(data, at) {
     const hasNo = typeof data?.turn === 'number' && Number.isFinite(data.turn)
     let t = hasNo ? turnByNo.get(data.turn) : currentTurn
@@ -628,7 +591,6 @@ function collectProcessData(events, options) {
     if (at > t._lastAt) t._lastAt = at
     return t
   }
-
   function stepOf(t, stepNo, at) {
     const hasNo = typeof stepNo === 'number' && Number.isFinite(stepNo)
     let s = null
@@ -667,7 +629,6 @@ function collectProcessData(events, options) {
     if (at > s._lastAt) s._lastAt = at
     return s
   }
-
   for (const raw of events) {
     const e = rec(raw)
     if (!e) continue
@@ -954,7 +915,6 @@ function collectProcessData(events, options) {
       // One malformed event must not lose the rest of the process view.
     }
   }
-
   // An open turn can exist in the turn-boundary projection while its opening
   // events fall before the bounded read window. Represent it as a partial turn.
   if (boundary && boundary.openTurnStartSeq !== null && boundary.openTurnStartSeq !== undefined) {
@@ -970,7 +930,6 @@ function collectProcessData(events, options) {
       t._currentStep = s
     }
   }
-
   const approvalIntervals = []
   for (const w of approvalWaits) {
     const a = numOrNull(w.start)
@@ -978,7 +937,6 @@ function collectProcessData(events, options) {
     const b = w.end === null ? now : w.end
     if (typeof b === 'number' && b > a) approvalIntervals.push([a, b])
   }
-
   function serializeTool(tool, t, step) {
     const startedAt = numOrNull(tool.startedAt)
     const rawEndedAt = numOrNull(tool.endedAt)
@@ -1016,7 +974,6 @@ function collectProcessData(events, options) {
       partial: tool._partial === true
     }
   }
-
   const serializedTurns = []
   for (let ti = 0; ti < turns.length; ti++) {
     const t = turns[ti]
@@ -1142,11 +1099,9 @@ function collectProcessData(events, options) {
       }
     })
   }
-
   function canMeasureTurn(start, end) {
     return typeof start === 'number' && typeof end === 'number' && Number.isFinite(start) && Number.isFinite(end)
   }
-
   let allTurns = serializedTurns
   // Retain only the most recent PROCESS_MAX_TURNS turns and PROCESS_MAX_STEPS steps.
   const keptReversed = []
@@ -1264,7 +1219,6 @@ function collectProcessData(events, options) {
     maxTurns: PROCESS_MAX_TURNS,
     maxSteps: PROCESS_MAX_STEPS
   }
-
   const processSummary = {
     turns: keptTurns.length,
     steps: keptSteps,
@@ -1297,7 +1251,6 @@ function collectProcessData(events, options) {
   if (lastKept && lastKept.state === 'running' && lastKept.startedAt !== null) {
     processSummary.currentTurnMs = Math.max(0, now - lastKept.startedAt)
   }
-
   // 30-minute, 1-minute-bucketed activity (newest bucket last).
   const activity = emptyActivity(now)
   const buckets = activity.buckets
@@ -1386,13 +1339,11 @@ function collectProcessData(events, options) {
     b.calls = calls.slice(0, 6).map((c) => ({ name: c.name, count: c.count, ms: Math.round(c.ms) }))
   }
   Object.assign(activity, activityTotals(buckets))
-
   if (!model) model = modelFromValues(values)
   if (model && model.contextWindow === null) {
     const cw = numOrNull(values.contextWindow) ?? numOrNull(rec(values.contextPressure)?.contextWindow)
     if (cw !== null) model.contextWindow = cw
   }
-
   return {
     process,
     processSummary,
@@ -1403,7 +1354,6 @@ function collectProcessData(events, options) {
     today
   }
 }
-
 /** One message preview from a `user/message` or `assistant/message` payload. */
 function previewFromEvent(event) {
   const data = rec(event?.data)
@@ -1412,13 +1362,11 @@ function previewFromEvent(event) {
   if (event.type === 'assistant/message') return textOfContent(rec(data.message)?.content)
   return ''
 }
-
 /** Specific title for a pending user question. */
 function questionTitle(questions) {
   const first = rec(questions[0]) || {}
   return str(first.header || first.question, 180)
 }
-
 /**
  * Read a bounded tail of a live Session's committed log. `readEvents` is the
  * current asynchronous API; the synchronous snapshot is kept as a fallback
@@ -1429,7 +1377,6 @@ function sessionSeqInRange(event, from, to) {
   if (typeof seq !== 'number' || !Number.isFinite(seq)) return true
   return seq >= from && seq < to
 }
-
 /** Read a half-open [from, to) seq range; older mocks that ignore `to` are filtered. */
 async function readSessionRange(session, from, to) {
   if (!session || !(to > from)) return []
@@ -1443,7 +1390,6 @@ async function readSessionRange(session, from, to) {
   } catch {}
   return []
 }
-
 async function readSessionEvents(session) {
   if (!session) return []
   const total = typeof session.seq === 'number' ? session.seq : 0
@@ -1452,13 +1398,11 @@ async function readSessionEvents(session) {
   // Half-open [from, total): exactly READ_WINDOW events, not READ_WINDOW + 1.
   return readSessionRange(session, from, total)
 }
-
 function localDayStart(now) {
   const d = new Date(now)
   d.setHours(0, 0, 0, 0)
   return d.getTime()
 }
-
 function todayFromEvents(events, todayStart) {
   const out = emptyToday()
   for (const raw of arr(events)) {
@@ -1473,7 +1417,6 @@ function todayFromEvents(events, todayStart) {
   }
   return out
 }
-
 /** Read one event by seq (used to locate the local-day boundary). */
 async function readEventAtSeq(session, seq) {
   try {
@@ -1490,7 +1433,6 @@ async function readEventAtSeq(session, seq) {
     return null
   }
 }
-
 /**
  * Token usage from today's events that fall before the bounded read window.
  * The read window is for process detail only; "today" is a day-scoped total
@@ -1523,7 +1465,6 @@ async function readTodayBeforeWindow(session, windowFromSeq, todayStart) {
   }
   return todayFromEvents(await readSessionRange(session, from, windowFromSeq), todayStart)
 }
-
 /**
  * Collect the notable recent events for the activity timeline.
  * `process` is optional; when present, timeline rows are enriched with
@@ -1621,7 +1562,6 @@ function collectTimeline(session, events, title, process) {
   }
   return out
 }
-
 /** Fold current-turn facts for stages and pending interactions from committed events. */
 function analyzeSession(session, docs, events, boundary, agent) {
   const values = rec(docs) || {}
@@ -1796,7 +1736,8 @@ function analyzeSession(session, docs, events, boundary, agent) {
     input: num(usage.uncachedInputTokens),
     output: num(usage.outputTokens),
     cacheRead: num(usage.cacheReadTokens),
-    cacheWrite: num(usage.cacheWriteTokens)
+    cacheWrite: num(usage.cacheWriteTokens),
+    total: 0
   }
   tokens.total = tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite
   return {
@@ -1818,7 +1759,6 @@ function analyzeSession(session, docs, events, boundary, agent) {
     lastEventAt: lastEventAt || null
   }
 }
-
 function stageFor(agent, analysis, liveJobs) {
   const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
   if (pendingTotal > 0) {
@@ -1839,7 +1779,6 @@ function stageFor(agent, analysis, liveJobs) {
   if (analysis.queued.length > 0) return { code: 'queued' }
   return { code: 'idle' }
 }
-
 /** Sum the 30-minute buckets into the totals the KPI cards read. */
 function activityTotals(buckets) {
   let totalSteps = 0
@@ -1854,7 +1793,6 @@ function activityTotals(buckets) {
   }
   return { totalSteps, totalTools, totalErrors, totalTokens }
 }
-
 /** Build one serializable snapshot from DSH's own live registries. */
 export async function collectOverview(ctx, now = Date.now(), injected) {
   // Core services are read once per apply() and handed in (a small cache the
@@ -1868,14 +1806,12 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   const jobsRegistry = services.jobs || ctx.get('jobs')
   const workspaces = services.workspaceRegistry || ctx.get('workspaceRegistry')
   const agentsBoundary = typeof agents?.turnBoundaryOf === 'function'
-
   const liveAgents = typeof agents?.list === 'function' ? arr(agents.list()) : []
   const liveById = new Map()
   for (const agent of liveAgents) {
     const sid = str(agent?.id || agent?.session?.id, 160)
     if (sid) liveById.set(sid, agent)
   }
-
   let records = []
   if (typeof sessionQuery?.listSessions === 'function') {
     try {
@@ -1890,7 +1826,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
     const header = rec(r?.header)
     if (header && typeof header.id === 'string') headerById.set(header.id, { ...header, live: r.live === true })
   }
-
   // Live sessions whose record was not listed are still part of the overview.
   const liveSessions = typeof sessions?.list === 'function' ? arr(sessions.list()) : []
   for (const s of liveSessions) {
@@ -1918,7 +1853,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
       live: true
     })
   }
-
   let workspaceViews = []
   if (typeof workspaces?.list === 'function') {
     try {
@@ -1934,7 +1868,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
     const id = str(raw.id ?? raw.workspaceId, 160)
     if (id) workspaceById.set(id, raw)
   }
-
   let archivedSet = new Set()
   try {
     // The registry exposes the archive set as a getter (not a method).
@@ -1944,7 +1877,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch {
     archivedSet = new Set()
   }
-
   let jobViews = []
   if (typeof jobsRegistry?.list === 'function') {
     try {
@@ -1965,7 +1897,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
     }
     jobViews = [...byJobId.values()]
   }
-
   const pathToWorkspace = new Map()
   for (const [wid, w] of workspaceById) {
     const path = String(w.path ?? '')
@@ -1973,7 +1904,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
       .toLowerCase()
     if (path) pathToWorkspace.set(path, wid)
   }
-
   const sessionsOut = []
   const timeline = []
   const statsAcc = {
@@ -2409,7 +2339,18 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   // ── v2.2 append-only coverage domains: automation / plugins / mcp ────────
   // Each domain is read-only and isolated: a missing service or a throwing
   // call yields available:false (which is NOT the same as an empty list).
-  let automation = { available: false, reason: 'service-unavailable', total: 0, active: 0, paused: 0, ended: 0, nextRunAt: null, nextRunTitle: null, executionActive: 0, items: [] }
+  let automation = {
+    available: false,
+    reason: 'service-unavailable',
+    total: 0,
+    active: 0,
+    paused: 0,
+    ended: 0,
+    nextRunAt: null,
+    nextRunTitle: null,
+    executionActive: 0,
+    items: []
+  }
   try {
     const schedule = ctx.get('schedule')
     if (schedule && typeof schedule.catalog === 'function') {
@@ -2452,7 +2393,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch (error) {
     automation = { ...automation, reason: 'error' }
   }
-
   // v3.4: governance domains (P2), read-only. Missing service => available:false.
   let permissions = { available: false, reason: 'service-unavailable', defaultPreset: '', presets: [], defaultOptions: [] }
   try {
@@ -2475,7 +2415,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch {
     permissions = { ...permissions, reason: 'error' }
   }
-
   // Aggregate per-session projections for the system page. A session without the
   // projection is skipped; zero across all sessions means "no facts", not zero work.
   let team = { available: false, reason: 'projection-missing', enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
@@ -2502,7 +2441,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch {
     team = { ...team, reason: 'error' }
   }
-
   // Workflows have no list service: aggregate the `tool-workflow/*` event chain
   // already folded into each session's bounded window.
   let workflows = { available: true, total: 0, active: 0, items: [] }
@@ -2517,7 +2455,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch {
     workflows = { available: false, total: 0, active: 0, items: [] }
   }
-
   // Terminals: the live PTY registry (service name `terminals`). The terminal
   // bundle is optional; absent => available:false. list(owner) is per-agent.
   let terminals = { available: false, reason: 'service-unavailable', backends: [], total: 0, live: 0, items: [] }
@@ -2558,7 +2495,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch {
     terminals = { ...terminals, reason: 'error' }
   }
-
   // Telemetry: expose only the sharing mode, never endpoints or records.
   let telemetry = { available: false, reason: 'service-unavailable', sharing: null }
   try {
@@ -2571,7 +2507,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch {
     telemetry = { ...telemetry, reason: 'error' }
   }
-
   // Credentials: key names + configured status only. Values are never read.
   let credentials = { available: false, reason: 'service-unavailable', total: 0, byScope: [], items: [] }
   try {
@@ -2610,7 +2545,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch {
     credentials = { ...credentials, reason: 'error' }
   }
-
   // v2: skills and models are optional read-only domains. Missing service or a
   // failing call is reported as available:false — never as an empty list.
   let skills = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
@@ -2641,7 +2575,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch (error) {
     skills = { ...skills, reason: 'error' }
   }
-
   let models = { available: false, reason: 'service-unavailable', total: 0, providers: [], items: [] }
   try {
     const llm = ctx.get('llm')
@@ -2671,7 +2604,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch (error) {
     models = { ...models, reason: 'error' }
   }
-
   let plugins = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
   try {
     const inv = ctx.get('pluginInventory')
@@ -2692,7 +2624,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch (error) {
     plugins = { ...plugins, reason: 'error' }
   }
-
   let mcp = {
     available: false,
     reason: 'service-unavailable',
@@ -2733,7 +2664,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
   } catch (error) {
     mcp = { ...mcp, reason: 'error' }
   }
-
   return {
     schemaVersion: SNAPSHOT_SCHEMA_VERSION,
     generatedAt: now,
@@ -2770,7 +2700,6 @@ export async function collectOverview(ctx, now = Date.now(), injected) {
     credentials
   }
 }
-
 function summarizeProgress(events) {
   const out = []
   for (let i = events.length - 1; i >= 0 && out.length < 6; i--) {
@@ -2803,7 +2732,6 @@ function summarizeProgress(events) {
   }
   return out.reverse()
 }
-
 /** Install the read-only route as an effect of the calling plugin. */
 export function apply(ctx) {
   const connection = ctx.get('connection')
@@ -2838,5 +2766,4 @@ export function apply(ctx) {
     'dsh-panorama: read-only snapshot route'
   )
 }
-
 export default { name, inject, apply, collectOverview }

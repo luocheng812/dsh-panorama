@@ -1,7 +1,7 @@
 
   // ── Stage / pending / session card ──────────────────────────────────────
 
-  function stageView(session, t) {
+  function stageView(session: any, t: any) {
     var stage = session.stage || {}
     var code = stage.code || 'idle'
     var approvals = (session.pending && session.pending.approvals) || []
@@ -22,7 +22,7 @@
   /** Find the active step/tool start time for live "已进行" hints. */
   /** v4 compact session card: one scan line, one "what is it doing" line,
    *  one meta line (context · jobs · todos · subagents · model). */
-  function SessionCard(props) {
+  function SessionCard(props: any) {
     var session = props.session
     var t = props.t
     var now = props.now
@@ -54,7 +54,7 @@
       meta.push(h('span', { key: 'job', className: 'dshpano-v4-sess-mi', title: tr(t, 'session.jobsCount', { n: jobs.length }) }, tr(t, 'session.jobsCount', { n: jobs.length })))
     }
     if (todos.length > 0) meta.push(h('span', { key: 'todo', className: 'dshpano-v4-sess-mi' }, tr(t, 'v4.sessions.todosN', { n: todos.length })))
-    if (kids.length > 0) meta.push(h('button', { key: 'kids', type: 'button', className: 'dshpano-v4-sess-mi dshpano-v4-minibtn', onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); onProcess(session.id) } }, tr(t, 'v4.sessions.subagentsN', { n: kids.length }) + (activeKidCount ? ' · ' + activeKidCount : '')))
+    if (kids.length > 0) meta.push(h('button', { key: 'kids', type: 'button', className: 'dshpano-v4-sess-mi dshpano-v4-minibtn', onClick: function (e: any) { if (e && e.stopPropagation) e.stopPropagation(); onProcess(session.id) } }, tr(t, 'v4.sessions.subagentsN', { n: kids.length }) + (activeKidCount ? ' · ' + activeKidCount : '')))
     if (summary.toolErrors > 0) meta.push(h('span', { key: 'err', className: 'dshpano-v4-sess-mi is-err' }, tr(t, 'session.toolErrors', { n: summary.toolErrors })))
 
     return h('article', {
@@ -66,7 +66,7 @@
         h('span', { className: 'dshpano-status-dot', 'data-status': status, 'aria-hidden': 'true' }),
         h('button', {
           type: 'button', className: 'dshpano-title-btn dshpano-v4-sess-titlebtn',
-          onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); onOpen(session.id) },
+          onClick: function (e: any) { if (e && e.stopPropagation) e.stopPropagation(); onOpen(session.id) },
           'aria-label': tr(t, 'session.open', { title: title }), title: tr(t, 'session.openHint'),
         }, h('span', { className: 'dshpano-session-title' }, title)),
         elapsed > 0 ? h('span', { className: 'dshpano-v4-sess-elapsed' }, fmtDuration(elapsed, t)) : null),
@@ -74,7 +74,7 @@
         h('span', { className: 'dshpano-v4-sess-stage' },
           isIdle ? tr(t, 'v4.sessions.idleLine') : stage.label,
           stage.detail && !isIdle ? h('span', { className: 'dshpano-v4-sess-detail', title: stage.detail }, stage.detail) : null),
-        h('button', { type: 'button', className: 'dshpano-linkbtn dshpano-viewproc', onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); onProcess(session.id) } }, tr(t, 'session.viewProcess'), h(Glyph, { name: 'chevronRight', size: 12 }))),
+        h('button', { type: 'button', className: 'dshpano-linkbtn dshpano-viewproc', onClick: function (e: any) { if (e && e.stopPropagation) e.stopPropagation(); onProcess(session.id) } }, tr(t, 'session.viewProcess'), h(Glyph, { name: 'chevronRight', size: 12 }))),
       h('div', { className: 'dshpano-v4-sess-meta' },
         meta,
         model.id

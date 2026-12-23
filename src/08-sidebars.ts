@@ -1,7 +1,7 @@
   // ── Phase 2 · NeedsYou (L1 ②) ───────────────────────────────────────────
 
   /** Flatten blocking pending items across top-level sessions into rows. */
-  function needsYouItems(derived, t, now) {
+  function needsYouItems(derived: any, t: any, now: any) {
     var rows = []
     var top = derived.top || derived.sessions || []
     for (var i = 0; i < top.length; i++) {
@@ -36,7 +36,7 @@
     return rows
   }
 
-  function NeedsYou(props) {
+  function NeedsYou(props: any) {
     var rows = props.rows || []
     var t = props.t
     var onOpen = props.onOpen
@@ -48,7 +48,7 @@
         h('h2', { className: 'dshpano-needs-title' }, tr(t, 'needs.title')),
         h('span', { className: 'dshpano-needs-sub' }, tr(t, 'needs.sub', { n: rows.length })),
         rows.length > 3 ? h('button', { type: 'button', className: 'dshpano-linkbtn dshpano-needs-all', onClick: onAll }, tr(t, 'needs.more', { n: rows.length })) : null),
-      h('ul', { className: 'dshpano-needs-list' }, shown.map(function (row) {
+      h('ul', { className: 'dshpano-needs-list' }, shown.map(function (row: any) {
         return h('li', { key: row.key },
           h('button', { type: 'button', className: 'dshpano-needs-row', onClick: function () { onOpen(row.sessionId) }, title: tr(t, 'pending.act') },
             h('span', { className: 'dshpano-needs-kind ' + (row.kind === 'approval' ? 'is-approval' : 'is-question'), 'aria-hidden': 'true' }, h(Glyph, { name: row.kind === 'approval' ? 'shield' : 'question', size: 14 })),
@@ -61,7 +61,7 @@
 
   // ── Phase 2 · Today (L1 ⑤) ──────────────────────────────────────────────
 
-  function TodayCard(props) {
+  function TodayCard(props: any) {
     var today = props.today
     var t = props.t
     if (!today) return null
@@ -85,7 +85,7 @@
 
   // ── Phase 2 · Beyond the main line (L1 ⑥) ──────────────────────────────
 
-  function OutsideCard(props) {
+  function OutsideCard(props: any) {
     var d = props.derived
     var t = props.t
     var data = props.data || {}
@@ -114,7 +114,7 @@
 
   // ── Overview feed ───────────────────────────────────────────────────────
 
-  function Feed(props) {
+  function Feed(props: any) {
     var d = props.derived
     var t = props.t
     var filter = props.filter
@@ -124,7 +124,7 @@
     var now = props.now
     var sessions = d.sessions
     var byId = props.sessionById
-    var childrenByParent = {}
+    var childrenByParent: Record<string, any[]> = {}
     for (var i = 0; i < sessions.length; i++) {
       var cs = sessions[i]
       if (cs.origin === 'subagent' && cs.parentSessionId) {
@@ -135,8 +135,8 @@
     // v4.0.0: one flat, fixed-order list (needs you → running → background → idle,
     // then newest first). No workspace grouping; the filter pills sit in the
     // section header instead of a separate toolbar.
-    var top = sessions.filter(function (s) { return s.origin !== 'subagent' })
-    var topIds = {}
+    var top = sessions.filter(function (s: any) { return s.origin !== 'subagent' })
+    var topIds: Record<string, boolean> = {}
     for (var t0 = 0; t0 < top.length; t0++) topIds[top[t0].id] = true
     var extra = []
     for (var si = 0; si < sessions.length; si++) {
@@ -148,14 +148,14 @@
       }
     }
     var candidates = top.concat(extra)
-    function isWaitingSession(x) { return x.status === 'waiting' || blockingPendingCount(x) > 0 }
-    function isTightSession(x) { var cx = contextOf(x); return !!(cx && cx.pct >= 85) }
+    function isWaitingSession(x: any) { return x.status === 'waiting' || blockingPendingCount(x) > 0 }
+    function isTightSession(x: any) { var cx = contextOf(x); return !!(cx && cx.pct >= 85) }
     var filtered = filter === 'all' ? candidates
       : filter === 'waiting' ? candidates.filter(isWaitingSession)
       : filter === 'tight' ? candidates.filter(isTightSession)
-      : filter === 'background' ? candidates.filter(function (x) { return x.status === 'background' })
-      : filter === 'running' ? candidates.filter(function (x) { return x.status === 'running' || x.status === 'waiting' })
-      : filter === 'idle' ? top.filter(function (x) { return x.status === 'idle' })
+      : filter === 'background' ? candidates.filter(function (x: any) { return x.status === 'background' })
+      : filter === 'running' ? candidates.filter(function (x: any) { return x.status === 'running' || x.status === 'waiting' })
+      : filter === 'idle' ? top.filter(function (x: any) { return x.status === 'idle' })
       : candidates
     var ordered = filtered.slice().sort(sessionSort)
     var els = []
@@ -165,8 +165,8 @@
         h('p', { className: 'dshpano-state-title' }, filter === 'all' ? tr(t, 'feed.emptyAll') : tr(t, 'feed.emptyFilter')),
         h('p', { className: 'dshpano-state-body' }, filter === 'all' ? tr(t, 'feed.empty.body') : null)))
     } else {
-      els.push(h('div', { key: 'list', className: 'dshpano-ws-body' }, ordered.map(function (s) {
-        var kids = (childrenByParent[s.id] || []).filter(function (k) { return k.status !== 'idle' })
+      els.push(h('div', { key: 'list', className: 'dshpano-ws-body' }, ordered.map(function (s: any) {
+        var kids = (childrenByParent[s.id] || []).filter(function (k: any) { return k.status !== 'idle' })
         return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
       })))
     }

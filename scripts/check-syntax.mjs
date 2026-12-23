@@ -1,5 +1,7 @@
 // Syntax + build reproducibility check for the package.
 // Usage: node scripts/check-syntax.mjs
+// Verifies the generated artifacts (index.js, client.js) are syntactically valid
+// and up to date with their TypeScript sources (index.ts, src/*.ts).
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -25,18 +27,23 @@ for (const rel of targets) {
     console.error('FAIL syntax', rel, (r.stderr || '').trim())
   } else console.log('ok   syntax', rel)
 }
-// client.js must equal the concatenation of src/*.js (two newlines, trailing newline).
-const srcDir = path.join(root, 'src')
+// Generated artifacts must be reproducible from the TS sources.
+for (const script of ['scripts/build-host.mjs', 'scripts/build-client.mjs']) {
+  const r = spawnSync(process.execPath, [path.join(root, script), '--check'], { cwd: root, encoding: 'utf8' })
+  if (r.status !== 0) {
+    failed++
+    console.error('FAIL ' + script + ' --check\n' + (r.stdout || '') + (r.stderr || ''))
+  } else console.log('ok   ' + (r.stdout || '').trim())
+}
+// TS source parts count stays explicit.
 const parts = fs
-  .readdirSync(srcDir)
-  .filter((f) => f.endsWith('.js'))
+  .readdirSync(path.join(root, 'src'))
+  .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
   .sort()
-const rebuilt = parts.map((f) => fs.readFileSync(path.join(srcDir, f), 'utf8').replace(/[\r\n]+$/, '')).join('\n\n') + '\n\n'
-const current = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
-if (rebuilt !== current) {
+if (parts.length !== 14) {
   failed++
-  console.error('FAIL client.js differs from src/*.js — run `pnpm run build`')
-} else console.log('ok   client.js matches', parts.length, 'src parts')
+  console.error('FAIL expected 14 src/*.ts parts, found ' + parts.length)
+} else console.log('ok   src has', parts.length, 'TS parts + globals.d.ts')
 
 if (failed) {
   console.error(failed + ' check(s) failed')

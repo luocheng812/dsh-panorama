@@ -10,7 +10,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8')
 const pkg = JSON.parse(read('package.json'))
 const src = fs
   .readdirSync(path.join(root, 'src'))
-  .filter((f) => f.endsWith('.js'))
+  .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
   .sort()
   .map((f) => read('src/' + f))
   .join('\n\n')

@@ -1,7 +1,7 @@
 
   // ── Process view: step cards ─────────────────────────────────────────────
 
-  function ModelStepCard(props) {
+  function ModelStepCard(props: any) {
     var step = props.step
     var t = props.t
     var now = props.now
@@ -60,7 +60,7 @@
       open && hasDetail ? h('div', { className: 'dshpano-stepcard-detail' }, rows) : null)
   }
 
-  function ToolStepCard(props) {
+  function ToolStepCard(props: any) {
     var tool = props.tool
     var t = props.t
     var now = props.now
@@ -93,7 +93,7 @@
       open ? h('div', { className: 'dshpano-stepcard-detail' }, detailRows) : null)
   }
 
-  function StepGroup(props) {
+  function StepGroup(props: any) {
     var step = props.step
     var t = props.t
     var now = props.now
@@ -139,7 +139,7 @@
 
   // ── Process view: turn block ─────────────────────────────────────────────
 
-  function TurnBlock(props) {
+  function TurnBlock(props: any) {
     var turn = props.turn
     var t = props.t
     var now = props.now
@@ -192,7 +192,7 @@
             return h(StepGroup, {
               key: key, step: step, turn: turn, t: t, now: now,
               expanded: expandedSteps[expKey] || {},
-              onToggleStep: function (sub) { onToggleStep(turn.turn, step.step, sub) },
+              onToggleStep: function (sub: any) { onToggleStep(turn.turn, step.step, sub) },
               flashKey: flashKey,
             })
           }),
@@ -226,7 +226,7 @@
 
   // ── v3.2.0 Phase 3: todo / goal / boundary inspectors ────────────────────
 
-  function InspectorTodoCard(props) {
+  function InspectorTodoCard(props: any) {
     var todos = props.session && props.session.todos
     if (!Array.isArray(todos) || !todos.length) return null
     var t = props.t
@@ -246,7 +246,7 @@
       })))
   }
 
-  function InspectorGoalCard(props) {
+  function InspectorGoalCard(props: any) {
     var goal = props.session && props.session.goal
     if (!goal || typeof goal !== 'object') return null
     var t = props.t
@@ -262,7 +262,7 @@
         tr(t, 'goal.blocked') + ': ' + (goal.blockedReason.message || goal.blockedReason.code || '')) : null)
   }
 
-  function InspectorBoundariesCard(props) {
+  function InspectorBoundariesCard(props: any) {
     var b = props.session && props.session.boundaries
     if (!b || typeof b !== 'object') return null
     var t = props.t
@@ -286,7 +286,7 @@
       h('div', { className: 'dshpano-card-sub', style: { marginTop: '6px' } }, tr(t, 'boundaries.worktrees') + ': ' + (worktrees.length ? worktrees.map(function (w) { return w.branch || w.path }).join(', ') : tr(t, 'boundaries.worktreesNone'))))
   }
 
-  function InspectorGovernanceCard(props) {
+  function InspectorGovernanceCard(props: any) {
     var g = props.session && props.session.governance
     if (!g || typeof g !== 'object') return null
     var t = props.t
@@ -343,7 +343,7 @@
   // ── v4 · session rail (left column of the 会话 tab) ───────────────────
   // v4.0.0: the left rail is a compact, searchable session list. Clicking a
   // row selects that session in place (no page navigation, no new view).
-  function SessionRail(props) {
+  function SessionRail(props: any) {
     var sessions = props.sessions || []
     var t = props.t
     var selectedId = props.selectedId
@@ -356,7 +356,7 @@
     var setFilter = fState[1]
 
     var needle = String(query || '').trim().toLowerCase()
-    var rows = sessions.filter(function (s) {
+    var rows = sessions.filter(function (s: any) {
       if (needle && sessionTitle(s, t).toLowerCase().indexOf(needle) < 0) return false
       if (filter === 'running') return s.status === 'running' || s.status === 'waiting'
       if (filter === 'idle') return s.status === 'idle'
@@ -368,7 +368,7 @@
         h('input', {
           className: 'dshpano-v4-search', type: 'search', value: query,
           placeholder: tr(t, 'v4.sessions.search'), 'aria-label': tr(t, 'v4.sessions.searchAria'),
-          onChange: function (event) { setQuery(event.target.value) },
+          onChange: function (event: any) { setQuery(event.target.value) },
         }),
         h('div', { className: 'dshpano-v4-railpills' },
           [['all', 'feed.filter.all'], ['running', 'feed.filter.running'], ['idle', 'feed.filter.idle']].map(function (pair) {
@@ -380,7 +380,7 @@
           }))),
       h('div', { className: 'dshpano-v4-rail-list' },
         rows.length
-          ? rows.map(function (s) {
+          ? rows.map(function (s: any) {
             var ctx = contextOf(s)
             var st = s.status || 'idle'
             return h('button', {
@@ -401,7 +401,7 @@
   // v4.0.0: every inspector card is always on screen; when the host sends no
   // data for one, it shows a one-line placeholder instead of disappearing, so
   // the right column keeps a stable shape while selecting sessions.
-  function V4InspectorSlot(props) {
+  function V4InspectorSlot(props: any) {
     if (props.card) return props.card
     var t = props.t
     return h('section', { className: 'dshpano-card dshpano-v4-icard is-empty', 'aria-label': props.label },
@@ -413,7 +413,7 @@
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'v4.sessions.emptyCard')))
   }
 
-  function ProcessView(props) {
+  function ProcessView(props: any) {
     var data = props.data
     var derived = props.derived
     var t = props.t
@@ -515,7 +515,7 @@
     var lastKey = lastTurn ? String(lastTurn.turn) : ''
     var turnUsageTotal = lastTurn && lastTurn.usage ? num(lastTurn.usage.total) : 0
 
-    function isOpen(turn) {
+    function isOpen(turn: any) {
       var k = String(turn.turn)
       if (expanded[k] !== undefined) return !!expanded[k]
       if (flashTurn !== null && k === flashTurn) return true
@@ -524,7 +524,7 @@
 
     // How many trailing steps the focused turn must expose to include the
     // anchored step (0 when this turn is not the focus target).
-    function focusVisibleFor(key) {
+    function focusVisibleFor(key: any) {
       if (flashTurn === null || String(key) !== String(flashTurn)) return 0
       for (var i = 0; i < shownTurns.length; i++) {
         if (String(shownTurns[i].turn) !== String(key)) continue
@@ -580,7 +580,7 @@
         turnEls.push(h('div', { key: 'older', className: 'dshpano-v4-earlier' },
           h('button', {
             type: 'button', className: 'dshpano-v4-softbtn', 'aria-label': tr(t, 'v4.sessions.earlierAria', { n: hiddenTurns }),
-            onClick: function () { setTurnWindow(function (n) { return n + V4_TURN_PAGE }) },
+            onClick: function () { setTurnWindow(function (n: any) { return n + V4_TURN_PAGE }) },
           }, tr(t, 'v4.sessions.earlier', { n: hiddenTurns }))))
       }
       for (var ti = 0; ti < shownTurns.length; ti++) {
@@ -588,27 +588,27 @@
           var key = String(turn.turn)
           turnEls.push(h(TurnBlock, {
             key: key, turn: turn, t: t, now: now, open: isOpen(turn),
-            onToggleTurn: function () { setExpanded(function (prev) { var next = Object.assign({}, prev); next[key] = !isOpen(turn); return next }) },
+            onToggleTurn: function () { setExpanded(function (prev: any) { var next = Object.assign({}, prev); next[key] = !isOpen(turn); return next }) },
             expandedSteps: expandedSteps,
             visibleSteps: visibleCounts[key] || DEFAULT_VISIBLE_STEPS,
             minVisibleSteps: focusVisibleFor(key),
-            onShowEarlier: function (turnNo, page) {
-              setVisibleCounts(function (prev) {
+            onShowEarlier: function (turnNo: any, page: any) {
+              setVisibleCounts(function (prev: any) {
                 var next = Object.assign({}, prev)
                 next[key] = (prev[key] || DEFAULT_VISIBLE_STEPS) + page
                 return next
               })
             },
             onCollapseEarlier: function () {
-              setVisibleCounts(function (prev) {
+              setVisibleCounts(function (prev: any) {
                 var next = Object.assign({}, prev)
                 next[key] = DEFAULT_VISIBLE_STEPS
                 return next
               })
             },
-            onToggleStep: function (turnNo, stepNo, subKey) {
+            onToggleStep: function (turnNo: any, stepNo: any, subKey: any) {
               var full = String(turnNo) + ':' + String(stepNo)
-              setExpandedSteps(function (prev) {
+              setExpandedSteps(function (prev: any) {
                 var next = Object.assign({}, prev)
                 var cur = Object.assign({}, next[full] || {})
                 cur[subKey] = !cur[subKey]

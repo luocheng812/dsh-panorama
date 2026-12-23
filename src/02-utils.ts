@@ -1,13 +1,13 @@
 
   /** Resolve a localized string, falling back safely if the namespace is missing. */
-  function tr(t, key, params) {
+  function tr(t: any, key: any, params?: any) {
     var s
     try {
       s = t(key, params)
     } catch (err) {
       s = undefined
     }
-    if (typeof s !== 'string' || s === key) s = zh[key] || en[key] || key
+    if (typeof s !== 'string' || s === key) s = (zh as any)[key] || (en as any)[key] || key
     if (params) {
       for (var name in params) {
         if (Object.prototype.hasOwnProperty.call(params, name)) {
@@ -18,40 +18,40 @@
     return s
   }
 
-  function pad2(n) {
+  function pad2(n: any) {
     return n < 10 ? '0' + n : String(n)
   }
 
-  function num(v, d) {
+  function num(v: any, d?: any) {
     var x = typeof v === 'number' ? v : Number(v)
     return isFinite(x) ? x : (d === undefined ? 0 : d)
   }
 
-  function clamp(v, lo, hi) {
+  function clamp(v: any, lo: any, hi: any) {
     return Math.max(lo, Math.min(hi, v))
   }
 
   /** Safe integer percent (0..100). */
-  function pctInt(part, whole) {
+  function pctInt(part: any, whole: any) {
     if (!(whole > 0)) return 0
     return clamp(Math.round((part / whole) * 100), 0, 100)
   }
 
-  function fmtClock(ts) {
+  function fmtClock(ts: any) {
     if (!ts) return '—'
     var d = new Date(ts)
     if (isNaN(d.getTime())) return '—'
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds())
   }
 
-  function fmtClockShort(ts) {
+  function fmtClockShort(ts: any) {
     if (!ts) return '—'
     var d = new Date(ts)
     if (isNaN(d.getTime())) return '—'
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes())
   }
 
-  function fmtDuration(ms, t) {
+  function fmtDuration(ms: any, t: any) {
     var total = Math.max(0, Math.floor((ms || 0) / 1000))
     var h = Math.floor(total / 3600)
     var m = Math.floor((total % 3600) / 60)
@@ -62,7 +62,7 @@
   }
 
   /** Compact ms formatting for step / tool durations: 840ms, 3.4s, 1m 12s. */
-  function fmtMs(ms, t) {
+  function fmtMs(ms: any, t: any) {
     if (ms === null || ms === undefined || !isFinite(ms)) return '—'
     var v = Math.max(0, ms)
     if (v < 1000) return Math.max(1, Math.round(v)) + 'ms'
@@ -76,7 +76,7 @@
   }
 
   /** Stopwatch style mm:ss for in-progress work. */
-  function fmtWatch(ms) {
+  function fmtWatch(ms: any) {
     var total = Math.max(0, Math.floor((ms || 0) / 1000))
     var h = Math.floor(total / 3600)
     var m = Math.floor((total % 3600) / 60)
@@ -85,7 +85,7 @@
     return pad2(m) + ':' + pad2(s)
   }
 
-  function updatedText(now, updatedAt, t) {
+  function updatedText(now: any, updatedAt: any, t: any) {
     if (!updatedAt) return ''
     var diff = Math.max(0, now - updatedAt)
     if (diff < 5000) return tr(t, 'header.justNow')
@@ -94,7 +94,7 @@
     return tr(t, 'header.updatedAt', { time: fmtClock(updatedAt) })
   }
 
-  function compactNumber(n) {
+  function compactNumber(n: any) {
     var value = Number(n) || 0
     var neg = value < 0
     value = Math.abs(value)
@@ -106,7 +106,7 @@
     return (neg ? '-' : '') + out
   }
 
-  function fullNumber(n) {
+  function fullNumber(n: any) {
     try {
       return (Number(n) || 0).toLocaleString()
     } catch (err) {
@@ -116,7 +116,7 @@
 
 
 
-  function errorText(error, t) {
+  function errorText(error: any, t: any) {
     if (!error) return ''
     if (error.code === 'http') return tr(t, 'error.http', { status: error.status })
     if (error.code === 'invalid') return tr(t, 'error.invalid')
@@ -125,7 +125,7 @@
   }
 
   /** GET the snapshot from the Host. Errors carry a `code` for the UI. */
-  async function fetchSnapshot(signal) {
+  async function fetchSnapshot(signal: any) {
     var res
     try {
       res = await fetch(SNAPSHOT_URL, {
@@ -136,13 +136,13 @@
         signal: signal,
       })
     } catch (err) {
-      if (err && err.name === 'AbortError') throw err
-      var networkError = new Error('network')
+      if (err && (err as any).name === 'AbortError') throw err
+      var networkError: any = new Error('network')
       networkError.code = 'network'
       throw networkError
     }
     if (!res.ok) {
-      var httpError = new Error('HTTP ' + res.status)
+      var httpError: any = new Error('HTTP ' + res.status)
       httpError.code = 'http'
       httpError.status = res.status
       throw httpError
@@ -151,19 +151,19 @@
     try {
       json = await res.json()
     } catch (err) {
-      var parseError = new Error('invalid')
+      var parseError: any = new Error('invalid')
       parseError.code = 'invalid'
       throw parseError
     }
     if (!json || typeof json !== 'object' || !Array.isArray(json.sessions)) {
-      var invalidError = new Error('invalid')
+      var invalidError: any = new Error('invalid')
       invalidError.code = 'invalid'
       throw invalidError
     }
     return json
   }
 
-  var GLYPHS = {
+  var GLYPHS: Record<string, string[]> = {
     overview: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
     refresh: ['M20 11a8 8 0 0 0-14.9-3.5', 'M4 4v4h4', 'M4 13a8 8 0 0 0 14.9 3.5', 'M20 20v-4h-4'],
     chat: ['M4 5.5h16v10.5H9.5L4 20z'],
@@ -193,7 +193,7 @@
     dot: ['M12 12h.01'],
   }
 
-  var KIND_GLYPH = {
+  var KIND_GLYPH: Record<string, string> = {
     user: 'user',
     assistant: 'bot',
     'tool-call': 'wrench',
@@ -206,11 +206,11 @@
     event: 'dot',
   }
 
-  function kindGlyph(kind) {
+  function kindGlyph(kind: any) {
     return KIND_GLYPH[kind] || 'dot'
   }
 
-  function Glyph(props) {
+  function Glyph(props: any) {
     var name = props.name || 'dot'
     var size = props.size || 16
     var paths = GLYPHS[name] || GLYPHS.dot
@@ -233,7 +233,7 @@
     }, children)
   }
 
-  function EntryIcon(props) {
+  function EntryIcon(props: any) {
     var raw = typeof props.size === 'number' ? props.size : 18
     var size = Math.max(12, Math.min(30, raw))
     // Knock the pulse out of the filled screen with a mask so the sidebar's own

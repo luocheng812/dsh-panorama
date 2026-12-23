@@ -11,13 +11,11 @@
  * Plain browser JavaScript delivered through the DSH client ModuleLoader: no
  * build step and no runtime imports beyond react.
  */
-(function () {
-  'use strict'
 
   // Set by the ModuleLoader factory below (require('react') is available
   // there). Rendering only happens after apply(), so these are always ready.
-  var React = null
-  var h = null
+  var React: any = null
+  var h: any = null
 
   var PACKAGE = 'dsh-panorama'
   var PANEL_ID = 'dsh-panorama'

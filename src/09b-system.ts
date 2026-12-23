@@ -1,7 +1,7 @@
 
   // ── Phase 3 · System & extensions page (view: 'system') ──────────────────
 
-  function SystemDomainCard(props) {
+  function SystemDomainCard(props: any) {
     var t = props.t
     var title = props.title
     var meta = props.meta
@@ -15,7 +15,7 @@
       available ? props.children : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.unavailable') + (props.reason ? ' · ' + props.reason : '')))
   }
 
-  function SystemPage(props) {
+  function SystemPage(props: any) {
     var data = props.data
     var t = props.t
     var derived = props.derived
@@ -37,20 +37,20 @@
     var termDomain = isObj(data && data.terminals) ? data.terminals : { available: false }
     var teleDomain = isObj(data && data.telemetry) ? data.telemetry : { available: false }
     var credDomain = isObj(data && data.credentials) ? data.credentials : { available: false }
-    function sysRows(items, render) {
+    function sysRows(items: any, render: any) {
       return h('ul', { className: 'dshpano-syslist' }, items.map(render))
     }
     var pluginChildren = pluginDiag.length
       ? h('div', null,
         h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'system.plugins.failed')),
-        sysRows(pluginDiag, function (d, i) {
+        sysRows(pluginDiag, function (d: any, i: any) {
           return h('li', { key: 'pd' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, d.moduleName || d.entryId || ''),
             d.diagnostic ? h('span', { className: 'dshpano-card-sub' }, d.diagnostic) : null)
         }))
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var mcpChildren = mcpItems.length
-      ? sysRows(mcpItems.slice(0, 8), function (it, i) {
+      ? sysRows(mcpItems.slice(0, 8), function (it: any, i: any) {
         return h('li', { key: 'mi' + i, className: 'dshpano-sysrow' },
           h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
           h('span', { className: 'dshpano-card-sub' }, (it.state || '') + (it.toolCount != null ? ' · ' + it.toolCount : '')))
@@ -58,21 +58,21 @@
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var autoChildren = h(React.Fragment, null,
       autoItems.length
-        ? sysRows(autoItems.slice(0, 6), function (it, i) {
+        ? sysRows(autoItems.slice(0, 6), function (it: any, i: any) {
           return h('li', { key: 'ai' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, it.title || it.id || ''),
             h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.scheduledAt ? ' · ' + fmtClock(it.scheduledAt) : '')))
         })
         : (auto.available !== false ? h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')) : null))
     var skillsChildren = skillItems.length
-      ? sysRows(skillItems.slice(0, 12), function (it, i) {
+      ? sysRows(skillItems.slice(0, 12), function (it: any, i: any) {
         return h('li', { key: 'si' + i, className: 'dshpano-sysrow' },
           h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
           h('span', { className: 'dshpano-card-sub' }, it.provider || ''))
       })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var modelsChildren = modelItems.length
-      ? sysRows(modelItems.slice(0, 12), function (it, i) {
+      ? sysRows(modelItems.slice(0, 12), function (it: any, i: any) {
         return h('li', { key: 'moi' + i, className: 'dshpano-sysrow' },
           h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
           h('span', { className: 'dshpano-card-sub' }, it.provider || ''))
@@ -81,7 +81,7 @@
     var slotsChildren = h('div', null,
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.note')),
       slotNodes.length
-        ? sysRows(slotNodes.slice(0, 30), function (n, i) {
+        ? sysRows(slotNodes.slice(0, 30), function (n: any, i: any) {
           return h('li', { key: 'sl' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, n.name || ''),
             h('span', { className: 'dshpano-card-sub' }, (n.kind || '') + ' / ' + (n.scope || '') + ' · ' + arrOf(n.occupants).length))
@@ -95,28 +95,28 @@
     var permChildren = permOptions.length
       ? h('div', null,
           h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.permissions.note')),
-          sysRows(permOptions.slice(0, 8), function (o, i) {
+          sysRows(permOptions.slice(0, 8), function (o: any, i: any) {
             return h('li', { key: 'po' + i, className: 'dshpano-sysrow' },
               h('span', { className: 'dshpano-sysrow-main' }, o.name || o.value || ''),
               h('span', { className: 'dshpano-card-sub' }, o.description || ''))
           }))
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var teamChildren = teamItems.length
-      ? sysRows(teamItems.slice(0, 8), function (it, i) {
+      ? sysRows(teamItems.slice(0, 8), function (it: any, i: any) {
           return h('li', { key: 'ti' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, it.subject || ''),
             h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.owner ? ' · ' + it.owner : '') + (arrOf(it.blockedBy).length ? ' · blocked' : '')))
         })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var wfChildren = wfItems.length
-      ? sysRows(wfItems.slice(0, 6), function (it, i) {
+      ? sysRows(wfItems.slice(0, 6), function (it: any, i: any) {
           return h('li', { key: 'wi' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
             h('span', { className: 'dshpano-card-sub' }, (it.status || '') + ' · ' + num(it.members) + ' members'))
         })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var termChildren = termItems.length
-      ? sysRows(termItems.slice(0, 8), function (it, i) {
+      ? sysRows(termItems.slice(0, 8), function (it: any, i: any) {
           return h('li', { key: 'te' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, it.name || it.sessionId || ''),
             h('span', { className: 'dshpano-card-sub' }, (it.type || '') + ' · ' + (it.status || '') + (it.pid != null ? ' · pid ' + it.pid : '')))
@@ -126,7 +126,7 @@
     var credChildren = credItems.length
       ? h('div', null,
           h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note')),
-          sysRows(credItems.slice(0, 12), function (it, i) {
+          sysRows(credItems.slice(0, 12), function (it: any, i: any) {
             return h('li', { key: 'ci' + i, className: 'dshpano-sysrow' },
               h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, it.key || ''),
               h('span', { className: 'dshpano-card-sub' }, it.configured === true ? tr(t, 'system.credentials.configured') : it.configured === false ? tr(t, 'system.credentials.unconfigured') : tr(t, 'system.credentials.unknown')))
@@ -162,7 +162,7 @@
       slotsInfo.available ? tr(t, 'v4.system.runtime.slots', { n: slotNodes.length }) : tr(t, 'v4.system.unavailable'),
     ].join(' · ')
 
-    function group(key, name, sum, cards, open) {
+    function group(key: any, name: any, sum: any, cards: any, open: any) {
       return h('details', { className: 'dshpano-v4-group', key: key, 'data-group': key, open: open ? true : undefined },
         h('summary', { className: 'dshpano-v4-gsummary' },
           h('span', { className: 'dshpano-v4-gchev', 'aria-hidden': 'true' }, h(Glyph, { name: 'chevronDown', size: 13 })),
@@ -221,7 +221,7 @@
 
   // ── Phase 3 · conversation.session.panel.section slim summary ───────────
 
-  function SessionSlimPanel(props) {
+  function SessionSlimPanel(props: any) {
     var t = props.t
     var sessionId = props.sessionId
     var stateTuple = React.useState(function () { return { loading: true, data: null, error: null } })
@@ -283,17 +283,17 @@
   // Read/write only the same browser-local display preferences the header
   // already uses (localStorage dsh-panorama.refreshMs); read-only definitions
   // below; no session, plugin, or profile writes.
-  function PanoramaSettingsSection(props) {
-    var t = props.t || function (key) { return key }
+  function PanoramaSettingsSection(props: any) {
+    var t = props.t || function (key: any) { return key }
     var stateTuple = React.useState(function () { return readSavedRefresh() })
     var refreshMs = stateTuple[0]
     var setRefreshMs = stateTuple[1]
-    var onChange = function (event) {
+    var onChange = function (event: any) {
       var value = Number(event.target.value) || 0
       saveRefresh(value)
       setRefreshMs(value)
     }
-    var labelOf = function (ms) { return ms === 0 ? tr(t, 'settings.off') : tr(t, 'settings.sec', { n: Math.round(ms / 1000) }) }
+    var labelOf = function (ms: any) { return ms === 0 ? tr(t, 'settings.off') : tr(t, 'settings.sec', { n: Math.round(ms / 1000) }) }
     return h('section', { className: 'dshpano-settings', 'aria-label': tr(t, 'settings.title') },
       h('h1', { className: 'dshpano-settings-title' }, tr(t, 'settings.title')),
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.sub')),

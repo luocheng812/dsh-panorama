@@ -50,9 +50,12 @@ for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/*.json', '
 }
 ok(fs.existsSync(path.join(root, 'test')) && fs.readdirSync(path.join(root, 'test')).some((f) => f.endsWith('.mjs')), 'test/ contains tests (shipped in the tarball)')
 ok(
-  fs.existsSync(path.join(root, 'src')) && fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.js')).length === 14,
-  'src/ contains 14 client parts (client.js is reproducible)'
+  fs.existsSync(path.join(root, 'src')) && fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).length === 14,
+  'src/ contains 14 TS client parts (client.js is reproducible)'
 )
+ok(exists('index.ts'), 'file exists: index.ts (host TypeScript source)')
+ok(exists('tsconfig.json') && exists('tsconfig.tests.json'), 'tsconfig files exist (strict host+client + tests)')
+ok(exists('src/globals.d.ts'), 'file exists: src/globals.d.ts (browser global declarations)')
 
 for (const [exp, target] of [
   ['.', './index.js'],

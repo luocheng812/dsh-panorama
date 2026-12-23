@@ -1,10 +1,10 @@
 
-  function emptyBucket(t) {
-    return { t: t, steps: 0, tools: 0, errors: 0, tokens: 0, calls: [], usage: null }
+  function emptyBucket(t: any): any {
+    return { t: t, steps: 0, tools: 0, errors: 0, tokens: 0, calls: [] as any[], usage: null }
   }
 
   /** Accumulate a bucket's usage breakdown (raw host buckets carry it; derived ones do not). */
-  function addBucketUsage(slot, u) {
+  function addBucketUsage(slot: any, u: any) {
     if (!u || typeof u !== 'object') return
     if (!slot.usage) slot.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
     slot.usage.input += num(u.input); slot.usage.output += num(u.output)
@@ -12,7 +12,7 @@
     slot.usage.total += num(u.total) || (num(u.input) + num(u.output) + num(u.cacheRead) + num(u.cacheWrite))
   }
 
-  function normalizeActivity(data, sessions, generatedAt) {
+  function normalizeActivity(data: any, sessions: any, generatedAt: any) {
     var stats = isObj(data && data.stats) ? data.stats : null
     var raw = stats && isObj(stats.activity) ? stats.activity : null
     var bucketMs = raw && num(raw.bucketMs) > 0 ? num(raw.bucketMs) : 60000
@@ -20,7 +20,7 @@
     var derived = false
     if (raw && Array.isArray(raw.buckets) && raw.buckets.length) src = raw.buckets
     if (!src.length) {
-      var merged = {}
+      var merged: Record<string, any> = {}
       for (var i = 0; i < sessions.length; i++) {
         var a = sessions[i] && sessions[i].activity
         if (!a || !Array.isArray(a.buckets)) continue
@@ -51,7 +51,7 @@
       }
       if (maxT > 0) lastT = Math.floor(maxT / bucketMs) * bucketMs
     }
-    var slots = []
+    var slots: any[] = []
     for (var s = 0; s < 30; s++) slots.push(emptyBucket(lastT - (29 - s) * bucketMs))
     if (derived) {
       for (var k = 0; k < src.length; k++) {
@@ -108,7 +108,7 @@
     }
   }
 
-  function deriveView(data, now) {
+  function deriveView(data: any, now: any) {
     var sessions = arrOf(data && data.sessions)
     var workspaces = arrOf(data && data.workspaces)
     var jobs = arrOf(data && data.jobs)
@@ -154,8 +154,9 @@
     // total; then the hint falls back to that total (never to the all-time
     // session sum, which is a different scope).
     var kpiUsage30 = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    var u30: any = null
     for (var ku = 0; ku < activity.buckets.length; ku++) {
-      var u30 = activity.buckets[ku] && activity.buckets[ku].usage
+      u30 = activity.buckets[ku] && activity.buckets[ku].usage
       if (isObj(u30)) {
         kpiUsage30.input += num(u30.input); kpiUsage30.output += num(u30.output)
         kpiUsage30.cacheRead += num(u30.cacheRead); kpiUsage30.cacheWrite += num(u30.cacheWrite)
@@ -196,7 +197,7 @@
     var toolMs = stats.toolMs !== undefined ? num(stats.toolMs) : summTool
     var waitingMs = stats.waitingMs !== undefined ? num(stats.waitingMs) : summWait
     var otherMs = stats.otherMs !== undefined ? num(stats.otherMs) : summOther
-    var mix = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0 }
+    var mix: any = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0 }
     mix.sum = modelMs + toolMs + waitingMs + otherMs
     var activeSessions = stats.activeSessions !== undefined ? num(stats.activeSessions) : (running + waiting + background)
     // Local-day roll-up. Hosts that know the day send stats.today; older
@@ -222,7 +223,7 @@
     // v3.2.0: goal roll-up from the per-session goal projection (null when the
     // host does not send goal data at all, so the UI can hide rather than fake 0).
     var goalItems = []
-    var goalSummary = { total: 0, active: 0, paused: 0, blocked: 0, complete: 0 }
+    var goalSummary: Record<string, any> = { total: 0, active: 0, paused: 0, blocked: 0, complete: 0 }
     for (var gi = 0; gi < sessions.length; gi++) {
       var gs = sessions[gi]
       var gv = gs && gs.goal
@@ -253,7 +254,7 @@
   }
 
   /** Children (subagents) of a session, active first then recent. */
-  function sessionSort(a, b) {
+  function sessionSort(a: any, b: any) {
     var ra = (STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status])
     var rb = (STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status])
     if (ra !== rb) return ra - rb

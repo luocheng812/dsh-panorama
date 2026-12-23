@@ -3,24 +3,16 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "allowJs": true,
-    "checkJs": true,
+    "moduleDetection": "legacy",
+    "strict": true,
     "noEmit": true,
-    "strict": false,
-    "strictFunctionTypes": true,
-    "strictBindCallApply": true,
-    "noImplicitReturns": false,
-    "noUncheckedIndexedAccess": false,
-    "noUnusedLocals": false,
-    "noImplicitAny": false,
-    "noImplicitThis": true,
-    "useUnknownInCatchVariables": false,
-    "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,
-    "types": ["node"]
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node"],
+    "lib": ["ES2022", "DOM"]
   },
-  "include": ["index.js", "scripts/**/*.mjs", "test/**/*.mjs"],
-  "exclude": ["node_modules", "client.js", "src"]
+  "include": ["index.ts", "src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "coverage", "client.js", "index.js"]
 }

@@ -11,14 +11,13 @@
  * Plain browser JavaScript delivered through the DSH client ModuleLoader: no
  * build step and no runtime imports beyond react.
  */
-(function () {
+;(function () {
   'use strict'
 
   // Set by the ModuleLoader factory below (require('react') is available
   // there). Rendering only happens after apply(), so these are always ready.
   var React = null
   var h = null
-
   var PACKAGE = 'dsh-panorama'
   var PANEL_ID = 'dsh-panorama'
   var NS = 'dshPanorama'
@@ -344,7 +343,7 @@
     'error.network': '无法连接到本机 DSH，请确认 DSH 仍在运行。',
     'error.unknown': '读取运行状态时出现了未知错误。',
     'error.retry': '重试',
-    'loading': '正在读取 DSH 的实时状态…',
+    loading: '正在读取 DSH 的实时状态…',
     'state.loading': '正在读取 DSH 的实时状态…',
     'state.stale': '上次刷新失败，显示 {time} 的快照',
     'state.staleUnknown': '上次刷新失败，显示此前读取的快照',
@@ -448,7 +447,6 @@
     'system.slots.note': '本插件注册的座位：sidebar.panellist · main · conversation.session.panel.section · settings.section · settings.section.icon',
     'system.slots.empty': '无法读取槽位注册表',
     'system.counts': '域',
-
     // v3.4 P2 governance domains
     'system.permissions.title': '权限预设',
     'system.permissions.meta': '{n} 个预设 · 默认 {def}',
@@ -496,7 +494,6 @@
     'l2.governance.taskOwner': '负责人',
     'l2.governance.taskBlocked': '被阻塞',
     'l2.governance.missing': '未挂载 / 无投影',
-
     'goal.title': '目标',
     'goal.phase.active': '进行中',
     'goal.phase.paused': '已暂停',
@@ -536,7 +533,10 @@
     'settings.metricsBody': 'Token 来自会话日志的 usage 之和，不是账单金额；耗时是步骤内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟耗时是墙钟并集，不把跨会话重叠的毫秒相加。',
     'settings.scopeTitle': '覆盖范围',
     'settings.scopeBody': '只覆盖当前 DSH 进程里已加载的 live 会话（含子智能体）；历史 / 归档会话不出现。系统资源、成本金额与 provider 健康不看。',
-    'settings.readonlyNote': '本页只读：不写会话、不停任务、不改任何插件或 profile 设置。','settings.refreshSaved': '已保存刷新间隔：{label}', 'settings.off': '关闭', 'settings.sec': '{n} 秒',
+    'settings.readonlyNote': '本页只读：不写会话、不停任务、不改任何插件或 profile 设置。',
+    'settings.refreshSaved': '已保存刷新间隔：{label}',
+    'settings.off': '关闭',
+    'settings.sec': '{n} 秒',
     'subagents.title': '子代理',
     'subagents.active': '{active} 活跃 / 共 {n}',
     'slim.title': '全景',
@@ -626,9 +626,8 @@
     'v4.settings.densityCompact': '紧凑',
     'v4.settings.foot': '只读快照 · 偏好仅存本机',
     'v4.foot.readonly': '只读 · 来自本机 DSH 实时快照',
-    'v4.foot.shortcut': 'tab 可用键盘 ← / → 切换',
+    'v4.foot.shortcut': 'tab 可用键盘 ← / → 切换'
   }
-
   var en = {
     'entry.label': 'Panorama',
     'view.overview': 'Overview',
@@ -638,7 +637,8 @@
     'toolbar.modelTitle': 'All sessions use {model}',
     'page.eyebrow': 'DSH · PANORAMA',
     'page.title': 'Panorama',
-    'page.subtitle': 'Who is running, who is waiting, where it is stuck — live sessions in this process only. Automations, MCP, plugins, skills and models live on the System & extensions page; no system resources or cost.',
+    'page.subtitle':
+      'Who is running, who is waiting, where it is stuck — live sessions in this process only. Automations, MCP, plugins, skills and models live on the System & extensions page; no system resources or cost.',
     'header.autoRefresh': 'Auto refresh',
     'header.off': 'Off',
     'header.seconds': '{n}s',
@@ -938,7 +938,7 @@
     'error.network': 'Could not reach local DSH. Check that DSH is still running.',
     'error.unknown': 'Something went wrong while reading activity.',
     'error.retry': 'Try again',
-    'loading': 'Reading live DSH state…',
+    loading: 'Reading live DSH state…',
     'state.loading': 'Reading live DSH state…',
     'state.stale': 'Last refresh failed — showing the {time} snapshot',
     'state.staleUnknown': 'Last refresh failed — showing the last good snapshot',
@@ -1042,7 +1042,6 @@
     'system.slots.note': 'Seats registered by this plugin: sidebar.panellist · main · conversation.session.panel.section · settings.section · settings.section.icon',
     'system.slots.empty': 'Slot registry unavailable',
     'system.counts': 'domains',
-
     // v3.4 P2 governance domains
     'system.permissions.title': 'Permission presets',
     'system.permissions.meta': '{n} presets · default {def}',
@@ -1090,7 +1089,6 @@
     'l2.governance.taskOwner': 'Owner',
     'l2.governance.taskBlocked': 'Blocked by',
     'l2.governance.missing': 'Not mounted / no projection',
-
     'goal.title': 'Goal',
     'goal.phase.active': 'active',
     'goal.phase.paused': 'paused',
@@ -1127,10 +1125,15 @@
     'settings.refresh': 'Auto-refresh interval',
     'settings.refreshHint': 'How often the overview and the L2 workspace fetch a new snapshot (also selectable in the header).',
     'settings.metricsTitle': 'Metric definitions',
-    'settings.metricsBody': 'Tokens are the sum of session-log usage, not billing. Durations are mutually exclusive model / tool / waiting / other sums; the global 30-minute duration is a wall-clock union, never double-counting overlapping sessions.',
+    'settings.metricsBody':
+      'Tokens are the sum of session-log usage, not billing. Durations are mutually exclusive model / tool / waiting / other sums; the global 30-minute duration is a wall-clock union, never double-counting overlapping sessions.',
     'settings.scopeTitle': 'Coverage',
-    'settings.scopeBody': 'Live sessions loaded in this DSH process only (including subagents); history / archived sessions are absent. No system resources, cost or provider health.',
-    'settings.readonlyNote': 'Read-only: never writes sessions, stops jobs, or changes any plugin or profile setting.', 'settings.refreshSaved': 'Saved refresh interval: {label}', 'settings.off': 'Off', 'settings.sec': '{n}s',
+    'settings.scopeBody':
+      'Live sessions loaded in this DSH process only (including subagents); history / archived sessions are absent. No system resources, cost or provider health.',
+    'settings.readonlyNote': 'Read-only: never writes sessions, stops jobs, or changes any plugin or profile setting.',
+    'settings.refreshSaved': 'Saved refresh interval: {label}',
+    'settings.off': 'Off',
+    'settings.sec': '{n}s',
     'subagents.title': 'Subagents',
     'subagents.active': '{active} active / {n} total',
     'slim.title': 'Panorama',
@@ -1220,9 +1223,8 @@
     'v4.settings.densityCompact': 'Compact',
     'v4.settings.foot': 'Read-only snapshot · preferences stay on this machine',
     'v4.foot.readonly': 'Read-only · live snapshot from local DSH',
-    'v4.foot.shortcut': 'Switch tabs with ← / →',
+    'v4.foot.shortcut': 'Switch tabs with ← / →'
   }
-
 
   /** Resolve a localized string, falling back safely if the namespace is missing. */
   function tr(t, key, params) {
@@ -1242,40 +1244,33 @@
     }
     return s
   }
-
   function pad2(n) {
     return n < 10 ? '0' + n : String(n)
   }
-
   function num(v, d) {
     var x = typeof v === 'number' ? v : Number(v)
-    return isFinite(x) ? x : (d === undefined ? 0 : d)
+    return isFinite(x) ? x : d === undefined ? 0 : d
   }
-
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v))
   }
-
   /** Safe integer percent (0..100). */
   function pctInt(part, whole) {
     if (!(whole > 0)) return 0
     return clamp(Math.round((part / whole) * 100), 0, 100)
   }
-
   function fmtClock(ts) {
     if (!ts) return '—'
     var d = new Date(ts)
     if (isNaN(d.getTime())) return '—'
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds())
   }
-
   function fmtClockShort(ts) {
     if (!ts) return '—'
     var d = new Date(ts)
     if (isNaN(d.getTime())) return '—'
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes())
   }
-
   function fmtDuration(ms, t) {
     var total = Math.max(0, Math.floor((ms || 0) / 1000))
     var h = Math.floor(total / 3600)
@@ -1285,7 +1280,6 @@
     if (m > 0) return s > 0 ? tr(t, 'duration.ms', { m: m, s: s }) : tr(t, 'duration.m', { m: m })
     return tr(t, 'duration.s', { s: s })
   }
-
   /** Compact ms formatting for step / tool durations: 840ms, 3.4s, 1m 12s. */
   function fmtMs(ms, t) {
     if (ms === null || ms === undefined || !isFinite(ms)) return '—'
@@ -1296,10 +1290,9 @@
     var h = Math.floor(total / 3600)
     var m = Math.floor((total % 3600) / 60)
     var s = total % 60
-    if (h > 0) return t ? tr(t, 'duration.hm', { h: h, m: m }) : (h + 'h ' + m + 'm')
+    if (h > 0) return t ? tr(t, 'duration.hm', { h: h, m: m }) : h + 'h ' + m + 'm'
     return m + 'm ' + pad2(s) + 's'
   }
-
   /** Stopwatch style mm:ss for in-progress work. */
   function fmtWatch(ms) {
     var total = Math.max(0, Math.floor((ms || 0) / 1000))
@@ -1309,7 +1302,6 @@
     if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s)
     return pad2(m) + ':' + pad2(s)
   }
-
   function updatedText(now, updatedAt, t) {
     if (!updatedAt) return ''
     var diff = Math.max(0, now - updatedAt)
@@ -1318,7 +1310,6 @@
     if (diff < 3600000) return tr(t, 'header.minutesAgo', { n: Math.floor(diff / 60000) })
     return tr(t, 'header.updatedAt', { time: fmtClock(updatedAt) })
   }
-
   function compactNumber(n) {
     var value = Number(n) || 0
     var neg = value < 0
@@ -1330,7 +1321,6 @@
     else out = String(Math.round(value / 1e8) / 10) + 'B'
     return (neg ? '-' : '') + out
   }
-
   function fullNumber(n) {
     try {
       return (Number(n) || 0).toLocaleString()
@@ -1338,9 +1328,6 @@
       return String(Number(n) || 0)
     }
   }
-
-
-
   function errorText(error, t) {
     if (!error) return ''
     if (error.code === 'http') return tr(t, 'error.http', { status: error.status })
@@ -1348,7 +1335,6 @@
     if (error.code === 'network') return tr(t, 'error.network')
     return tr(t, 'error.unknown')
   }
-
   /** GET the snapshot from the Host. Errors carry a `code` for the UI. */
   async function fetchSnapshot(signal) {
     var res
@@ -1358,7 +1344,7 @@
         headers: { accept: 'application/json' },
         cache: 'no-store',
         credentials: 'same-origin',
-        signal: signal,
+        signal: signal
       })
     } catch (err) {
       if (err && err.name === 'AbortError') throw err
@@ -1387,7 +1373,6 @@
     }
     return json
   }
-
   var GLYPHS = {
     overview: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
     refresh: ['M20 11a8 8 0 0 0-14.9-3.5', 'M4 4v4h4', 'M4 13a8 8 0 0 0 14.9 3.5', 'M20 20v-4h-4'],
@@ -1415,9 +1400,8 @@
     x: ['M6 6l12 12', 'M18 6L6 18'],
     search: ['M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14z', 'M20 20l-3.8-3.8'],
     list: ['M8 6h12', 'M8 12h12', 'M8 18h12', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
-    dot: ['M12 12h.01'],
+    dot: ['M12 12h.01']
   }
-
   var KIND_GLYPH = {
     user: 'user',
     assistant: 'bot',
@@ -1428,13 +1412,11 @@
     turn: 'flag',
     job: 'play',
     'job-end': 'flag',
-    event: 'dot',
+    event: 'dot'
   }
-
   function kindGlyph(kind) {
     return KIND_GLYPH[kind] || 'dot'
   }
-
   function Glyph(props) {
     var name = props.name || 'dot'
     var size = props.size || 16
@@ -1443,21 +1425,24 @@
     for (var i = 0; i < paths.length; i++) {
       children.push(h('path', { key: i, d: paths[i] }))
     }
-    return h('svg', {
-      viewBox: '0 0 24 24',
-      width: size,
-      height: size,
-      fill: 'none',
-      stroke: 'currentColor',
-      strokeWidth: props.strokeWidth || 1.7,
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-      'aria-hidden': 'true',
-      focusable: 'false',
-      className: props.className || undefined,
-    }, children)
+    return h(
+      'svg',
+      {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: props.strokeWidth || 1.7,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+        className: props.className || undefined
+      },
+      children
+    )
   }
-
   function EntryIcon(props) {
     var raw = typeof props.size === 'number' ? props.size : 18
     var size = Math.max(12, Math.min(30, raw))
@@ -1465,23 +1450,28 @@
     // background shows through — works on light and dark themes alike.
     var uid = String(React.useId()).replace(/[^a-zA-Z0-9_-]/g, '')
     var maskId = 'dshpano-entry-cut-' + uid
-    return h('svg', {
-      viewBox: '0 0 24 24',
-      width: size,
-      height: size,
-      fill: 'none',
-      'aria-hidden': 'true',
-      focusable: 'false',
-    },
-      h('mask', { key: 'mask', id: maskId, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24 },
+    return h(
+      'svg',
+      {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        'aria-hidden': 'true',
+        focusable: 'false'
+      },
+      h(
+        'mask',
+        { key: 'mask', id: maskId, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24 },
         h('rect', { x: 0, y: 0, width: 24, height: 24, fill: '#fff' }),
         h('path', { d: 'M5.9 12.9h2.2l1.5-3.5 3.2 6.9 1.6-3.4h2.5', stroke: '#000', strokeWidth: 1.95, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }),
-        h('circle', { cx: 18.1, cy: 7.7, r: 1.15, fill: '#000' })),
-      h('rect', { key: 'screen', x: 2.4, y: 4, width: 19.2, height: 16, rx: 5.5, fill: 'currentColor', mask: 'url(#' + maskId + ')' }),
+        h('circle', { cx: 18.1, cy: 7.7, r: 1.15, fill: '#000' })
+      ),
+      h('rect', { key: 'screen', x: 2.4, y: 4, width: 19.2, height: 16, rx: 5.5, fill: 'currentColor', mask: 'url(#' + maskId + ')' })
     )
   }
 
-  var CSS = `
+  var CSS_TEXT = `
 .dshpano-root {
   --pano-bg: var(--dsw-alias-bg-base);
   --pano-surface: var(--dsw-alias-bg-layer-1);
@@ -2597,12 +2587,13 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 
 `
 
-
   var STATUS_RANK = { waiting: 0, running: 1, background: 2, idle: 3 }
-
-  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v) }
-  function arrOf(v) { return Array.isArray(v) ? v : [] }
-
+  function isObj(v) {
+    return !!v && typeof v === 'object' && !Array.isArray(v)
+  }
+  function arrOf(v) {
+    return Array.isArray(v) ? v : []
+  }
   /** Pending items that genuinely block on the user (continued asks do not). */
   function blockingPendingCount(session) {
     var p = (session && session.pending) || {}
@@ -2614,7 +2605,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
     return approvals + blocking
   }
-
   function pendingInfo(session) {
     var p = (session && session.pending) || {}
     var approvals = arrOf(p.approvals)
@@ -2629,19 +2619,20 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       else blockingQ.push(q)
     }
     return {
-      approvals: approvals, blockingQ: blockingQ, continuedQ: continuedQ, queued: queued,
+      approvals: approvals,
+      blockingQ: blockingQ,
+      continuedQ: continuedQ,
+      queued: queued,
       count: approvals.length + blockingQ.length,
-      any: approvals.length + blockingQ.length + continuedQ.length + queued.length > 0,
+      any: approvals.length + blockingQ.length + continuedQ.length + queued.length > 0
     }
   }
-
   function shortId(id) {
     var s = String(id || '')
     var m = s.match(/^session-(.{8})/)
     if (m) return m[1]
     return s.slice(0, 8)
   }
-
   function sessionTitle(session, t) {
     var title = session && session.title ? String(session.title) : ''
     if (session && session.origin === 'subagent') {
@@ -2652,7 +2643,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
     return title || tr(t, 'session.noTitle')
   }
-
   /** Full title (long prompt for subagents), used for tooltips. */
   function modelInfoOf(session) {
     var m = session && session.model
@@ -2666,12 +2656,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (session && session.modelName) return { id: String(session.modelName), display: lastSeg(String(session.modelName)), reasoningEffort: '' }
     return { id: '', display: '', reasoningEffort: '' }
   }
-
   function lastSeg(s) {
     var parts = String(s || '').split('/')
     return parts[parts.length - 1] || String(s || '')
   }
-
   function tokensOf(session) {
     var tk = (session && session.tokens) || {}
     var input = num(tk.input)
@@ -2682,7 +2670,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (!total) total = input + output + cacheRead + cacheWrite
     return { input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, total: total }
   }
-
   function usageOf(u) {
     if (!u && u !== 0) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
     if (typeof u === 'number') return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: num(u), known: u > 0 }
@@ -2695,7 +2682,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (!total) total = input + output + cacheRead + cacheWrite
     return { input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, total: total, known: total > 0 || input + output + cacheRead + cacheWrite > 0 }
   }
-
   function contextOf(session) {
     var win = num(session && session.contextWindow)
     var pressure = session && session.pressureTokens
@@ -2703,13 +2689,11 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     pressure = num(pressure)
     return { pressure: pressure, window: win, pct: clamp(Math.round((pressure / win) * 100), 0, 100) }
   }
-
   function ctxTone(pct) {
     if (pct >= 85) return 'is-err'
     if (pct >= 70) return 'is-warn'
     return ''
   }
-
   function processOf(session) {
     var raw = session && session.process
     if (!raw) return null
@@ -2722,10 +2706,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       stepCount: isObj(raw) ? num(raw.stepCount) : 0,
       truncated: isObj(raw) ? !!raw.truncated : false,
       windowStartSeq: isObj(raw) ? raw.windowStartSeq : undefined,
-      model: isObj(raw) ? raw.model : null,
+      model: isObj(raw) ? raw.model : null
     }
   }
-
   function stepState(step) {
     if (!step) return 'done'
     if (step.state === 'running' || step.running === true || step.isRunning === true) return 'running'
@@ -2735,11 +2718,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (step.durationMs != null && step.durationMs >= 0) return 'done'
     return 'running'
   }
-
   function stepIsRunning(step) {
     return stepState(step) === 'running'
   }
-
   function toolIsRunning(tool) {
     if (!tool) return false
     if (tool.running === true || tool.isRunning === true || tool.state === 'running') return true
@@ -2748,7 +2729,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (tool.state === 'done' || tool.state === 'error' || tool.state === 'completed') return false
     return tool.startedAt != null || tool.endedAt === null
   }
-
   function stepDuration(step, now) {
     if (!step) return null
     if (step.durationMs != null && isFinite(Number(step.durationMs))) return Math.max(0, num(step.durationMs))
@@ -2756,7 +2736,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (stepIsRunning(step) && step.startedAt != null) return Math.max(0, now - num(step.startedAt))
     return null
   }
-
   function toolDuration(tool, now) {
     if (!tool) return null
     if (tool.durationMs != null && isFinite(Number(tool.durationMs))) return Math.max(0, num(tool.durationMs))
@@ -2764,7 +2743,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (toolIsRunning(tool) && tool.startedAt != null) return Math.max(0, now - num(tool.startedAt))
     return null
   }
-
   function turnState(turn) {
     if (!turn) return 'open'
     if (turn.state === 'running' || turn.running === true) return 'running'
@@ -2774,7 +2752,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (turn.state === 'open') return 'open'
     return 'open'
   }
-
   function turnDuration(turn, now) {
     if (!turn) return null
     if (turn.durationMs != null && isFinite(Number(turn.durationMs))) return Math.max(0, num(turn.durationMs))
@@ -2782,14 +2759,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (turnState(turn) === 'running' && turn.startedAt != null) return Math.max(0, now - num(turn.startedAt))
     return null
   }
-
   function turnToolCount(turn) {
     var steps = arrOf(turn && turn.steps)
     var n = 0
     for (var i = 0; i < steps.length; i++) n += arrOf(steps[i] && steps[i].tools).length
     return n
   }
-
   function turnUsage(turn) {
     if (!turn) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
     var u = usageOf(turn.usage)
@@ -2799,11 +2774,14 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     for (var i = 0; i < steps.length; i++) {
       var su = usageOf(steps[i] && steps[i].usage)
       if (su.total > 0) sum.known = true
-      sum.input += su.input; sum.output += su.output; sum.cacheRead += su.cacheRead; sum.cacheWrite += su.cacheWrite; sum.total += su.total
+      sum.input += su.input
+      sum.output += su.output
+      sum.cacheRead += su.cacheRead
+      sum.cacheWrite += su.cacheWrite
+      sum.total += su.total
     }
     return sum
   }
-
   function turnHasError(turn) {
     if (!turn) return false
     var steps = arrOf(turn.steps)
@@ -2815,7 +2793,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
     return false
   }
-
 
   /** Normalised process summary. Falls back to computing from process steps. */
   function summaryOf(session, now) {
@@ -2836,7 +2813,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       out.known = true
     }
     if (p && p.turns.length) {
-      var totalSteps = 0, totalTools = 0, totalErrors = 0, calcModel = 0, calcTool = 0, calcWait = 0
+      var totalSteps = 0,
+        totalTools = 0,
+        totalErrors = 0,
+        calcModel = 0,
+        calcTool = 0,
+        calcWait = 0
       for (var i = 0; i < p.turns.length; i++) {
         var turn = p.turns[i] || {}
         var st = arrOf(turn.steps)
@@ -2874,7 +2856,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     out.hasErrors = out.toolErrors > 0
     return out
   }
-
   function elapsedOf(session, now, p) {
     if (session && session.activeSince) {
       var since = num(session.activeSince)
@@ -2888,20 +2869,19 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     return 0
   }
 
-
   function emptyBucket(t) {
     return { t: t, steps: 0, tools: 0, errors: 0, tokens: 0, calls: [], usage: null }
   }
-
   /** Accumulate a bucket's usage breakdown (raw host buckets carry it; derived ones do not). */
   function addBucketUsage(slot, u) {
     if (!u || typeof u !== 'object') return
     if (!slot.usage) slot.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
-    slot.usage.input += num(u.input); slot.usage.output += num(u.output)
-    slot.usage.cacheRead += num(u.cacheRead); slot.usage.cacheWrite += num(u.cacheWrite)
-    slot.usage.total += num(u.total) || (num(u.input) + num(u.output) + num(u.cacheRead) + num(u.cacheWrite))
+    slot.usage.input += num(u.input)
+    slot.usage.output += num(u.output)
+    slot.usage.cacheRead += num(u.cacheRead)
+    slot.usage.cacheWrite += num(u.cacheWrite)
+    slot.usage.total += num(u.total) || num(u.input) + num(u.output) + num(u.cacheRead) + num(u.cacheWrite)
   }
-
   function normalizeActivity(data, sessions, generatedAt) {
     var stats = isObj(data && data.stats) ? data.stats : null
     var raw = stats && isObj(stats.activity) ? stats.activity : null
@@ -2919,7 +2899,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           var b = a.buckets[j] || {}
           var key = Number(b.t) || 0
           if (!merged[key]) merged[key] = emptyBucket(key)
-          merged[key].steps += num(b.steps); merged[key].tools += num(b.tools); merged[key].errors += num(b.errors); merged[key].tokens += num(b.tokens)
+          merged[key].steps += num(b.steps)
+          merged[key].tools += num(b.tools)
+          merged[key].errors += num(b.errors)
+          merged[key].tokens += num(b.tokens)
           addBucketUsage(merged[key], b.usage)
           if (Array.isArray(b.calls)) merged[key].calls = merged[key].calls.concat(b.calls)
         }
@@ -2929,7 +2912,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var t0 = generatedAt || Date.now()
     if (!src.length) {
       var tl = arrOf(data && data.timeline)
-      if (tl.length) { src = tl; derived = true }
+      if (tl.length) {
+        src = tl
+        derived = true
+      }
     }
     if (!src.length) return { buckets: [], bucketMs: bucketMs, hasData: false, derived: false, totalSteps: 0, totalTools: 0, totalErrors: 0, totalTokens: 0 }
     var lastT = Math.floor(t0 / bucketMs) * bucketMs
@@ -2958,7 +2944,11 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         if ((kind === 'tool-call' || kind === 'tool-error') && item.title) {
           var calls = slots[idx].calls
           var found = null
-          for (var c = 0; c < calls.length; c++) if (calls[c].name === item.title) { found = calls[c]; break }
+          for (var c = 0; c < calls.length; c++)
+            if (calls[c].name === item.title) {
+              found = calls[c]
+              break
+            }
           if (found) found.count++
           else calls.push({ name: item.title, count: 1 })
         }
@@ -2981,34 +2971,52 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
             var cname = cobj.name || cobj.tool || cobj.label
             if (!cname) continue
             var existing = null
-            for (var e = 0; e < slots[idx2].calls.length; e++) if (slots[idx2].calls[e].name === cname) { existing = slots[idx2].calls[e]; break }
+            for (var e = 0; e < slots[idx2].calls.length; e++)
+              if (slots[idx2].calls[e].name === cname) {
+                existing = slots[idx2].calls[e]
+                break
+              }
             if (existing) existing.count += num(cobj.count) || 1
             else slots[idx2].calls.push({ name: String(cname), count: num(cobj.count) || 1 })
           }
         }
       }
     }
-    var totalSteps = 0, totalTools = 0, totalErrors = 0, totalTokens = 0
+    var totalSteps = 0,
+      totalTools = 0,
+      totalErrors = 0,
+      totalTokens = 0
     for (var x = 0; x < slots.length; x++) {
-      totalSteps += slots[x].steps; totalTools += slots[x].tools; totalErrors += slots[x].errors; totalTokens += slots[x].tokens
+      totalSteps += slots[x].steps
+      totalTools += slots[x].tools
+      totalErrors += slots[x].errors
+      totalTokens += slots[x].tokens
     }
     return {
-      buckets: slots, bucketMs: bucketMs, hasData: totalSteps + totalTools + totalTokens > 0,
-      derived: derived, totalSteps: totalSteps, totalTools: totalTools, totalErrors: totalErrors, totalTokens: totalTokens,
+      buckets: slots,
+      bucketMs: bucketMs,
+      hasData: totalSteps + totalTools + totalTokens > 0,
+      derived: derived,
+      totalSteps: totalSteps,
+      totalTools: totalTools,
+      totalErrors: totalErrors,
+      totalTokens: totalTokens
     }
   }
-
   function deriveView(data, now) {
     var sessions = arrOf(data && data.sessions)
     var workspaces = arrOf(data && data.workspaces)
     var jobs = arrOf(data && data.jobs)
     var stats = isObj(data && data.stats) ? data.stats : {}
-    var top = [], subs = []
+    var top = [],
+      subs = []
     for (var i = 0; i < sessions.length; i++) {
       if (sessions[i].origin === 'subagent') subs.push(sessions[i])
       else top.push(sessions[i])
     }
-    var running = 0, waiting = 0, background = 0
+    var running = 0,
+      waiting = 0,
+      background = 0
     for (var j = 0; j < top.length; j++) {
       if (top[j].status === 'running') running++
       else if (top[j].status === 'waiting') waiting++
@@ -3016,12 +3024,14 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
     var activeSub = 0
     for (var k = 0; k < subs.length; k++) if (subs[k].status !== 'idle') activeSub++
-    var activeJobs = 0, stoppingJobs = 0
+    var activeJobs = 0,
+      stoppingJobs = 0
     for (var m = 0; m < jobs.length; m++) {
       if (jobs[m].status === 'running') activeJobs++
       else if (jobs[m].status === 'stopping') stoppingJobs++
     }
-    var pendingApprovals = 0, pendingQuestions = 0
+    var pendingApprovals = 0,
+      pendingQuestions = 0
     for (var pi = 0; pi < sessions.length; pi++) {
       var info = pendingInfo(sessions[pi])
       pendingApprovals += info.approvals.length
@@ -3039,24 +3049,29 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var kpiTools = activity.totalTools
     var kpiErrors = activity.totalErrors
     var hasBuckets = activity.buckets && activity.buckets.length > 0
-    var kpiTokens = hasBuckets ? activity.totalTokens : (isObj(stats.tokensToday) ? num(stats.tokensToday.total) : activity.totalTokens)
+    var kpiTokens = hasBuckets ? activity.totalTokens : isObj(stats.tokensToday) ? num(stats.tokensToday.total) : activity.totalTokens
     // Breakdown of that same 30-minute window. Older hosts only send a scalar
     // total; then the hint falls back to that total (never to the all-time
     // session sum, which is a different scope).
     var kpiUsage30 = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
+    var u30 = null
     for (var ku = 0; ku < activity.buckets.length; ku++) {
-      var u30 = activity.buckets[ku] && activity.buckets[ku].usage
+      u30 = activity.buckets[ku] && activity.buckets[ku].usage
       if (isObj(u30)) {
-        kpiUsage30.input += num(u30.input); kpiUsage30.output += num(u30.output)
-        kpiUsage30.cacheRead += num(u30.cacheRead); kpiUsage30.cacheWrite += num(u30.cacheWrite)
+        kpiUsage30.input += num(u30.input)
+        kpiUsage30.output += num(u30.output)
+        kpiUsage30.cacheRead += num(u30.cacheRead)
+        kpiUsage30.cacheWrite += num(u30.cacheWrite)
         kpiUsage30.known = true
       }
     }
     if (kpiUsage30.known) kpiUsage30.total = kpiUsage30.input + kpiUsage30.output + kpiUsage30.cacheRead + kpiUsage30.cacheWrite
     if (!kpiUsage30.known && isObj(stats.tokens30m)) {
-      kpiUsage30.input = num(stats.tokens30m.input); kpiUsage30.output = num(stats.tokens30m.output)
-      kpiUsage30.cacheRead = num(stats.tokens30m.cacheRead); kpiUsage30.cacheWrite = num(stats.tokens30m.cacheWrite)
-      kpiUsage30.total = num(stats.tokens30m.total) || (kpiUsage30.input + kpiUsage30.output + kpiUsage30.cacheRead + kpiUsage30.cacheWrite)
+      kpiUsage30.input = num(stats.tokens30m.input)
+      kpiUsage30.output = num(stats.tokens30m.output)
+      kpiUsage30.cacheRead = num(stats.tokens30m.cacheRead)
+      kpiUsage30.cacheWrite = num(stats.tokens30m.cacheWrite)
+      kpiUsage30.total = num(stats.tokens30m.total) || kpiUsage30.input + kpiUsage30.output + kpiUsage30.cacheRead + kpiUsage30.cacheWrite
       kpiUsage30.known = true
     }
     if (!kpiUsage30.known) kpiUsage30.total = kpiTokens
@@ -3065,22 +3080,37 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       : null
     var tokenScope = 'sessions'
     var tokenRaw = null
-    if (isObj(stats.tokenTotals)) { tokenRaw = stats.tokenTotals; tokenScope = 'total' }
-    else if (isObj(stats.tokensToday)) { tokenRaw = stats.tokensToday; tokenScope = 'today' }
+    if (isObj(stats.tokenTotals)) {
+      tokenRaw = stats.tokenTotals
+      tokenScope = 'total'
+    } else if (isObj(stats.tokensToday)) {
+      tokenRaw = stats.tokensToday
+      tokenScope = 'today'
+    }
     if (!tokenRaw) {
       var agg = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
       for (var ti = 0; ti < sessions.length; ti++) {
         var tk = tokensOf(sessions[ti])
-        agg.input += tk.input; agg.output += tk.output; agg.cacheRead += tk.cacheRead; agg.cacheWrite += tk.cacheWrite; agg.total += tk.total
+        agg.input += tk.input
+        agg.output += tk.output
+        agg.cacheRead += tk.cacheRead
+        agg.cacheWrite += tk.cacheWrite
+        agg.total += tk.total
       }
       tokenRaw = agg
     }
     var tokens = { input: num(tokenRaw.input), output: num(tokenRaw.output), cacheRead: num(tokenRaw.cacheRead), cacheWrite: num(tokenRaw.cacheWrite), total: num(tokenRaw.total) }
     if (!tokens.total) tokens.total = tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite
-    var summModel = 0, summTool = 0, summWait = 0, summOther = 0
+    var summModel = 0,
+      summTool = 0,
+      summWait = 0,
+      summOther = 0
     for (var si = 0; si < sessions.length; si++) {
       var sm = summaryOf(sessions[si], now)
-      summModel += sm.modelMs; summTool += sm.toolMs; summWait += sm.waitingMs; summOther += sm.otherMs
+      summModel += sm.modelMs
+      summTool += sm.toolMs
+      summWait += sm.waitingMs
+      summOther += sm.otherMs
     }
     var modelMs = stats.modelMs !== undefined ? num(stats.modelMs) : summModel
     var toolMs = stats.toolMs !== undefined ? num(stats.toolMs) : summTool
@@ -3088,7 +3118,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var otherMs = stats.otherMs !== undefined ? num(stats.otherMs) : summOther
     var mix = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0 }
     mix.sum = modelMs + toolMs + waitingMs + otherMs
-    var activeSessions = stats.activeSessions !== undefined ? num(stats.activeSessions) : (running + waiting + background)
+    var activeSessions = stats.activeSessions !== undefined ? num(stats.activeSessions) : running + waiting + background
     // Local-day roll-up. Hosts that know the day send stats.today; older
     // snapshots only carry tokensToday, so sessions/turns/steps stay unknown
     // (null) rather than silently being reported as zero.
@@ -3099,15 +3129,35 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       var todaySessions = 0
       for (var ts = 0; ts < sessions.length; ts++) {
         var td = sessions[ts].today
-        if (sessions[ts].origin !== 'subagent' && isObj(td) && (num(td.turns) > 0 || num(td.steps) > 0 || num(td.toolCalls) > 0 || num(td.toolErrors) > 0 || num(td.usage && td.usage.total) > 0)) todaySessions++
+        if (
+          sessions[ts].origin !== 'subagent' &&
+          isObj(td) &&
+          (num(td.turns) > 0 || num(td.steps) > 0 || num(td.toolCalls) > 0 || num(td.toolErrors) > 0 || num(td.usage && td.usage.total) > 0)
+        )
+          todaySessions++
       }
       today = {
-        sessions: todaySessions, turns: num(stToday.turns), steps: num(stToday.steps), toolCalls: num(stToday.toolCalls), toolErrors: num(stToday.toolErrors),
-        usage: { input: num(tu.input), output: num(tu.output), cacheRead: num(tu.cacheRead), cacheWrite: num(tu.cacheWrite) },
+        sessions: todaySessions,
+        turns: num(stToday.turns),
+        steps: num(stToday.steps),
+        toolCalls: num(stToday.toolCalls),
+        toolErrors: num(stToday.toolErrors),
+        usage: { input: num(tu.input), output: num(tu.output), cacheRead: num(tu.cacheRead), cacheWrite: num(tu.cacheWrite) }
       }
     } else if (isObj(stats.tokensToday)) {
-      today = { sessions: null, turns: null, steps: null, toolCalls: null, toolErrors: null,
-        usage: { input: num(stats.tokensToday.input), output: num(stats.tokensToday.output), cacheRead: num(stats.tokensToday.cacheRead), cacheWrite: num(stats.tokensToday.cacheWrite) } }
+      today = {
+        sessions: null,
+        turns: null,
+        steps: null,
+        toolCalls: null,
+        toolErrors: null,
+        usage: {
+          input: num(stats.tokensToday.input),
+          output: num(stats.tokensToday.output),
+          cacheRead: num(stats.tokensToday.cacheRead),
+          cacheWrite: num(stats.tokensToday.cacheWrite)
+        }
+      }
     }
     // v3.2.0: goal roll-up from the per-session goal projection (null when the
     // host does not send goal data at all, so the UI can hide rather than fake 0).
@@ -3127,33 +3177,51 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         phase: gphase,
         roundsStarted: num(gv.roundsStarted),
         maxGoalRounds: num(gv.maxGoalRounds),
-        blockedReason: gv.blockedReason || null,
+        blockedReason: gv.blockedReason || null
       })
     }
-    goalItems.sort(function (a, b) { return (a.phase === 'blocked' ? 0 : a.phase === 'active' ? 1 : 2) - (b.phase === 'blocked' ? 0 : b.phase === 'active' ? 1 : 2) })
+    goalItems.sort(function (a, b) {
+      return (a.phase === 'blocked' ? 0 : a.phase === 'active' ? 1 : 2) - (b.phase === 'blocked' ? 0 : b.phase === 'active' ? 1 : 2)
+    })
     return {
-      sessions: sessions, workspaces: workspaces, jobs: jobs, stats: stats,
-      goals: goalItems, goalSummary: goalSummary,
-      top: top, subs: subs,
-      counts: { running: running, waiting: waiting, background: background, activeSessions: activeSessions, subagents: subs.length, activeSubagents: activeSub, activeJobs: activeJobs, stoppingJobs: stoppingJobs, pendingApprovals: pendingApprovals, pendingQuestions: pendingQuestions, pending: pendingApprovals + pendingQuestions },
-      activity: activity, kpi: { steps: kpiSteps, toolCalls: kpiTools, toolErrors: kpiErrors, tokens: kpiTokens, usage30: kpiUsage30, todayUsage: todayUsage, hasBuckets: hasBuckets },
-      tokens: tokens, tokenScope: tokenScope, mix: mix,
-      today: today,
+      sessions: sessions,
+      workspaces: workspaces,
+      jobs: jobs,
+      stats: stats,
+      goals: goalItems,
+      goalSummary: goalSummary,
+      top: top,
+      subs: subs,
+      counts: {
+        running: running,
+        waiting: waiting,
+        background: background,
+        activeSessions: activeSessions,
+        subagents: subs.length,
+        activeSubagents: activeSub,
+        activeJobs: activeJobs,
+        stoppingJobs: stoppingJobs,
+        pendingApprovals: pendingApprovals,
+        pendingQuestions: pendingQuestions,
+        pending: pendingApprovals + pendingQuestions
+      },
+      activity: activity,
+      kpi: { steps: kpiSteps, toolCalls: kpiTools, toolErrors: kpiErrors, tokens: kpiTokens, usage30: kpiUsage30, todayUsage: todayUsage, hasBuckets: hasBuckets },
+      tokens: tokens,
+      tokenScope: tokenScope,
+      mix: mix,
+      today: today
     }
   }
-
   /** Children (subagents) of a session, active first then recent. */
   function sessionSort(a, b) {
-    var ra = (STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status])
-    var rb = (STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status])
+    var ra = STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status]
+    var rb = STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status]
     if (ra !== rb) return ra - rb
     return (b.lastEventAt || 0) - (a.lastEventAt || 0)
   }
 
-
   // ── Small visual primitives ──────────────────────────────────────────────
-
-
   function KpiRow(props) {
     var d = props.derived
     var t = props.t
@@ -3171,57 +3239,80 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       if (cctx && cctx.pct >= 85) tight.push({ id: csess.id, title: sessionTitle(csess, t), pct: cctx.pct })
     }
     var pending = c.pending
-    var pendingHint = pending > 0
-      ? tr(t, 'kpi.pendingHint', { approvals: c.pendingApprovals, questions: c.pendingQuestions })
-      : tr(t, 'kpi.pendingNone')
+    var pendingHint = pending > 0 ? tr(t, 'kpi.pendingHint', { approvals: c.pendingApprovals, questions: c.pendingQuestions }) : tr(t, 'kpi.pendingNone')
     var runningHint = tr(t, 'now.runningHint', { subagents: c.activeSubagents, jobs: c.activeJobs })
     var doneValue = today && today.turns !== null && today.turns !== undefined ? fullNumber(today.turns) : '—'
-    var doneHint = today && today.turns !== null && today.turns !== undefined
-      ? tr(t, 'now.doneHint', { steps: fullNumber(today.steps), tools: fullNumber(today.toolCalls) })
-      : tr(t, 'today.unavailable')
-    var errHint = errorCount > 0
-      ? tr(t, 'now.errorHint', { n: errorCount }) + (tight.length > 0 ? ' · ' + tr(t, 'kpi.contextTight', { n: tight.length }) : '')
-      : tr(t, 'now.errorNone')
-    var errCell = tight.length > 0
-      ? h('button', {
-        type: 'button', className: 'dshpano-now-cell is-error is-clickable',
-        onClick: function () { if (typeof onFilter === 'function') onFilter('tight') },
-        'aria-label': tr(t, 'kpi.contextTight', { n: tight.length }) + ': ' + tight.map(function (x) { return x.title + ' ' + x.pct + '%' }).join(', '),
-        title: tr(t, 'kpi.contextTightHint'),
-      }, nowCellBody(tr(t, 'now.error'), 'alert', String(errorCount), tr(t, 'now.errorUnit'), errHint))
-      : h('div', { className: 'dshpano-now-cell' + (errorCount > 0 ? ' is-error' : '') },
-        nowCellBody(tr(t, 'now.error'), 'alert', String(errorCount), tr(t, 'now.errorUnit'), errHint))
-    return h('section', { className: 'dshpano-now dshpano-nowbar', 'aria-label': tr(t, 'kpi.nowAria') },
+    var doneHint =
+      today && today.turns !== null && today.turns !== undefined
+        ? tr(t, 'now.doneHint', { steps: fullNumber(today.steps), tools: fullNumber(today.toolCalls) })
+        : tr(t, 'today.unavailable')
+    var errHint =
+      errorCount > 0 ? tr(t, 'now.errorHint', { n: errorCount }) + (tight.length > 0 ? ' · ' + tr(t, 'kpi.contextTight', { n: tight.length }) : '') : tr(t, 'now.errorNone')
+    var errCell =
+      tight.length > 0
+        ? h(
+            'button',
+            {
+              type: 'button',
+              className: 'dshpano-now-cell is-error is-clickable',
+              onClick: function () {
+                if (typeof onFilter === 'function') onFilter('tight')
+              },
+              'aria-label':
+                tr(t, 'kpi.contextTight', { n: tight.length }) +
+                ': ' +
+                tight
+                  .map(function (x) {
+                    return x.title + ' ' + x.pct + '%'
+                  })
+                  .join(', '),
+              title: tr(t, 'kpi.contextTightHint')
+            },
+            nowCellBody(tr(t, 'now.error'), 'alert', String(errorCount), tr(t, 'now.errorUnit'), errHint)
+          )
+        : h(
+            'div',
+            { className: 'dshpano-now-cell' + (errorCount > 0 ? ' is-error' : '') },
+            nowCellBody(tr(t, 'now.error'), 'alert', String(errorCount), tr(t, 'now.errorUnit'), errHint)
+          )
+    return h(
+      'section',
+      { className: 'dshpano-now dshpano-nowbar', 'aria-label': tr(t, 'kpi.nowAria') },
       pending > 0
-        ? h('button', {
-          type: 'button', className: 'dshpano-now-cell is-pending is-hot is-clickable',
-          onClick: function () { if (typeof onFilter === 'function') onFilter('waiting') },
-          'aria-label': tr(t, 'kpi.pendingGo', { n: pending }) + ' — ' + pendingHint,
-          title: tr(t, 'kpi.pendingGo', { n: pending }),
-        }, nowCellBody(tr(t, 'kpi.pending'), 'alert', String(pending), tr(t, 'now.itemsUnit'), pendingHint, true))
-        : h('div', { className: 'dshpano-now-cell is-pending' },
-          nowCellBody(tr(t, 'kpi.pending'), 'shield', '0', tr(t, 'now.itemsUnit'), pendingHint)),
-      h('div', { className: 'dshpano-now-cell' },
-        nowCellBody(tr(t, 'now.running'), 'overview', String(c.running), tr(t, 'now.sessionsUnit'), runningHint)),
-      h('div', { className: 'dshpano-now-cell' },
-        nowCellBody(tr(t, 'now.doneToday'), 'check', doneValue, tr(t, 'now.turnsUnit'), doneHint)),
-      errCell)
+        ? h(
+            'button',
+            {
+              type: 'button',
+              className: 'dshpano-now-cell is-pending is-hot is-clickable',
+              onClick: function () {
+                if (typeof onFilter === 'function') onFilter('waiting')
+              },
+              'aria-label': tr(t, 'kpi.pendingGo', { n: pending }) + ' — ' + pendingHint,
+              title: tr(t, 'kpi.pendingGo', { n: pending })
+            },
+            nowCellBody(tr(t, 'kpi.pending'), 'alert', String(pending), tr(t, 'now.itemsUnit'), pendingHint, true)
+          )
+        : h('div', { className: 'dshpano-now-cell is-pending' }, nowCellBody(tr(t, 'kpi.pending'), 'shield', '0', tr(t, 'now.itemsUnit'), pendingHint)),
+      h('div', { className: 'dshpano-now-cell' }, nowCellBody(tr(t, 'now.running'), 'overview', String(c.running), tr(t, 'now.sessionsUnit'), runningHint)),
+      h('div', { className: 'dshpano-now-cell' }, nowCellBody(tr(t, 'now.doneToday'), 'check', doneValue, tr(t, 'now.turnsUnit'), doneHint)),
+      errCell
+    )
   }
-
   function nowCellBody(label, glyph, value, unit, hint, withArrow) {
     return [
-      h('div', { key: 'cap', className: 'dshpano-now-cap' },
+      h(
+        'div',
+        { key: 'cap', className: 'dshpano-now-cap' },
         h('span', { className: 'dshpano-now-dot', 'aria-hidden': 'true' }),
         h('span', { className: 'dshpano-kpi-icon', 'aria-hidden': 'true' }, h(Glyph, { name: glyph, size: 13 })),
         h('span', null, label),
-        withArrow ? h('span', { className: 'dshpano-now-go', 'aria-hidden': 'true' }, '→') : null),
+        withArrow ? h('span', { className: 'dshpano-now-go', 'aria-hidden': 'true' }, '→') : null
+      ),
       h('div', { key: 'val', className: 'dshpano-now-val' }, value, unit ? h('span', { className: 'dshpano-now-unit' }, unit) : null),
-      h('div', { key: 'hint', className: 'dshpano-now-hint', title: hint }, hint),
+      h('div', { key: 'hint', className: 'dshpano-now-hint', title: hint }, hint)
     ]
   }
-
   // ── Activity pulse chart ────────────────────────────────────────────────
-
   function ActivityPulse(props) {
     var act = props.activity
     var t = props.t
@@ -3230,7 +3321,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var hoverIdx = hoverState[0]
     var setHoverIdx = hoverState[1]
     var n = buckets.length
-    var VB_W = 600, VB_H = 68
+    var VB_W = 600,
+      VB_H = 68
     var step = n > 0 ? VB_W / n : VB_W
     var barW = Math.max(3, step - 4)
     var maxVal = 1
@@ -3249,24 +3341,50 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       var hSteps = b.steps > 0 ? Math.max(1.5, (b.steps / yMax) * plotH) : 0
       var hTools = b.tools > 0 ? Math.max(1.5, (b.tools / yMax) * plotH) : 0
       var yTools = baseY - hSteps - hTools
-      if (hSteps > 0) bars.push(h('rect', { key: 's' + k, className: 'dshpano-pbar-steps', x: x.toFixed(2), y: (baseY - hSteps).toFixed(2), width: barW.toFixed(2), height: hSteps.toFixed(2), rx: 1.2 }))
-      if (hTools > 0) bars.push(h('rect', { key: 't' + k, className: 'dshpano-pbar-tools', x: x.toFixed(2), y: yTools.toFixed(2), width: barW.toFixed(2), height: hTools.toFixed(2), rx: 1.2 }))
+      if (hSteps > 0)
+        bars.push(
+          h('rect', { key: 's' + k, className: 'dshpano-pbar-steps', x: x.toFixed(2), y: (baseY - hSteps).toFixed(2), width: barW.toFixed(2), height: hSteps.toFixed(2), rx: 1.2 })
+        )
+      if (hTools > 0)
+        bars.push(h('rect', { key: 't' + k, className: 'dshpano-pbar-tools', x: x.toFixed(2), y: yTools.toFixed(2), width: barW.toFixed(2), height: hTools.toFixed(2), rx: 1.2 }))
       if (b.errors > 0) {
         bars.push(h('circle', { key: 'e' + k, className: 'dshpano-pbar-err', cx: (x + barW / 2).toFixed(2), cy: Math.max(3, yTools - 4).toFixed(2), r: 2.4 }))
       }
-      if (hoverIdx === k) bars.push(h('rect', { key: 'h' + k, className: 'dshpano-pbar-hover', x: (k * step - 1).toFixed(2), y: 0, width: (step + 2).toFixed(2), height: VB_H, rx: 3 }))
+      if (hoverIdx === k)
+        bars.push(h('rect', { key: 'h' + k, className: 'dshpano-pbar-hover', x: (k * step - 1).toFixed(2), y: 0, width: (step + 2).toFixed(2), height: VB_H, rx: 3 }))
       // Bind the bucket index per column. (A directly captured loop var used to
       // leave every handler pointing at index n, so hover state went out of
       // range and the tooltip never rendered.)
-      bars.push(h('rect', Object.assign({
-        key: 'hit' + k, className: 'dshpano-phit', x: (k * step).toFixed(2), y: 0, width: step.toFixed(2), height: VB_H,
-      }, hoverHandlers(k))))
+      bars.push(
+        h(
+          'rect',
+          Object.assign(
+            {
+              key: 'hit' + k,
+              className: 'dshpano-phit',
+              x: (k * step).toFixed(2),
+              y: 0,
+              width: step.toFixed(2),
+              height: VB_H
+            },
+            hoverHandlers(k)
+          )
+        )
+      )
     }
     function hoverHandlers(idx) {
       return {
-        onMouseEnter: function () { setHoverIdx(idx) },
-        onMouseMove: function () { setHoverIdx(idx) },
-        onMouseLeave: function () { setHoverIdx(function (cur) { return cur === idx ? -1 : cur }) },
+        onMouseEnter: function () {
+          setHoverIdx(idx)
+        },
+        onMouseMove: function () {
+          setHoverIdx(idx)
+        },
+        onMouseLeave: function () {
+          setHoverIdx(function (cur) {
+            return cur === idx ? -1 : cur
+          })
+        }
       }
     }
     function onPulseKeyDown(event) {
@@ -3277,7 +3395,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       else if (event.key === 'ArrowRight') next = Math.min(n - 1, cur + 1)
       else if (event.key === 'Home') next = 0
       else if (event.key === 'End') next = n - 1
-      else if (event.key === 'Escape') { setHoverIdx(-1); return }
+      else if (event.key === 'Escape') {
+        setHoverIdx(-1)
+        return
+      }
       if (next === null) return
       event.preventDefault()
       setHoverIdx(next)
@@ -3290,62 +3411,135 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         xTicks.push({ idx: xi, label: ago === 0 ? tr(t, 'activity.now') : String(ago) })
       }
     }
-    var peakIdx = -1, peakVal = 0
+    var peakIdx = -1,
+      peakVal = 0
     for (var pi = 0; pi < n; pi++) {
       var pv = (buckets[pi].steps || 0) + (buckets[pi].tools || 0)
-      if (pv > peakVal) { peakVal = pv; peakIdx = pi }
+      if (pv > peakVal) {
+        peakVal = pv
+        peakIdx = pi
+      }
     }
-    var aria = peakIdx >= 0 && peakVal > 0
-      ? tr(t, 'activity.ariaPeak', { steps: act.totalSteps, tools: act.totalTools, errors: act.totalErrors, time: fmtClockShort(buckets[peakIdx].t) })
-      : tr(t, 'activity.aria', { steps: act.totalSteps || 0, tools: act.totalTools || 0, errors: act.totalErrors || 0 })
+    var aria =
+      peakIdx >= 0 && peakVal > 0
+        ? tr(t, 'activity.ariaPeak', { steps: act.totalSteps, tools: act.totalTools, errors: act.totalErrors, time: fmtClockShort(buckets[peakIdx].t) })
+        : tr(t, 'activity.aria', { steps: act.totalSteps || 0, tools: act.totalTools || 0, errors: act.totalErrors || 0 })
     var hovered = hoverIdx >= 0 && hoverIdx < n ? buckets[hoverIdx] : null
-    var tipLeft = hoverIdx >= 0 ? clamp((hoverIdx + 0.5) / Math.max(1, n) * 100, 12, 88) : 0
-    return h('section', { className: 'dshpano-card dshpano-pulse-card', 'aria-label': tr(t, 'activity.title') },
-      h('div', { className: 'dshpano-pulse-head' },
-        h('div', { className: 'dshpano-pulse-title-wrap' },
-          h('div', { className: 'dshpano-pulse-title-line' },
+    var tipLeft = hoverIdx >= 0 ? clamp(((hoverIdx + 0.5) / Math.max(1, n)) * 100, 12, 88) : 0
+    return h(
+      'section',
+      { className: 'dshpano-card dshpano-pulse-card', 'aria-label': tr(t, 'activity.title') },
+      h(
+        'div',
+        { className: 'dshpano-pulse-head' },
+        h(
+          'div',
+          { className: 'dshpano-pulse-title-wrap' },
+          h(
+            'div',
+            { className: 'dshpano-pulse-title-line' },
             h('h2', { className: 'dshpano-pulse-title' }, tr(t, 'activity.title')),
-            h('span', { className: 'dshpano-pulse-sub' }, tr(t, 'activity.subtitle')))),
-        h('div', { className: 'dshpano-legend' },
+            h('span', { className: 'dshpano-pulse-sub' }, tr(t, 'activity.subtitle'))
+          )
+        ),
+        h(
+          'div',
+          { className: 'dshpano-legend' },
           h('span', { className: 'dshpano-legend-item' }, h('span', { className: 'dshpano-swatch is-model', 'aria-hidden': 'true' }), tr(t, 'activity.legend.model')),
           h('span', { className: 'dshpano-legend-item' }, h('span', { className: 'dshpano-swatch is-tools', 'aria-hidden': 'true' }), tr(t, 'activity.legend.tools')),
-          h('span', { className: 'dshpano-legend-item' }, h('span', { className: 'dshpano-swatch is-err', 'aria-hidden': 'true' }), tr(t, 'activity.legend.errors')))),
-      h('div', { className: 'dshpano-pulse-body' },
-        h('div', { className: 'dshpano-pulse-yaxis', 'aria-hidden': 'true' },
+          h('span', { className: 'dshpano-legend-item' }, h('span', { className: 'dshpano-swatch is-err', 'aria-hidden': 'true' }), tr(t, 'activity.legend.errors'))
+        )
+      ),
+      h(
+        'div',
+        { className: 'dshpano-pulse-body' },
+        h(
+          'div',
+          { className: 'dshpano-pulse-yaxis', 'aria-hidden': 'true' },
           yTicks.map(function (v, yti) {
-            return h('span', { key: yti, className: 'dshpano-pulse-ytick', style: { top: (baseY - (v / yMax) * plotH) + 'px', transform: 'translateY(-50%)' } }, v > 0 ? compactNumber(v) : '0')
-          })),
-        h('div', { className: 'dshpano-pulse-plot' },
-          h('svg', {
-            className: 'dshpano-pulse-svg', viewBox: '0 0 ' + VB_W + ' ' + VB_H, preserveAspectRatio: 'none',
-            role: 'img', 'aria-label': aria + ' ' + tr(t, 'activity.kbHint'), tabIndex: 0, focusable: 'true',
-            onKeyDown: onPulseKeyDown,
-            onFocus: function () { if (hoverIdx < 0 && n > 0) setHoverIdx(n - 1) },
-            onBlur: function () { setHoverIdx(-1) },
-          },
-            [4, 33, 62].map(function (y, gi) { return h('line', { key: 'g' + gi, className: 'dshpano-pgrid', x1: 0, y1: y, x2: VB_W, y2: y }) }),
-            bars),
+            return h(
+              'span',
+              { key: yti, className: 'dshpano-pulse-ytick', style: { top: baseY - (v / yMax) * plotH + 'px', transform: 'translateY(-50%)' } },
+              v > 0 ? compactNumber(v) : '0'
+            )
+          })
+        ),
+        h(
+          'div',
+          { className: 'dshpano-pulse-plot' },
+          h(
+            'svg',
+            {
+              className: 'dshpano-pulse-svg',
+              viewBox: '0 0 ' + VB_W + ' ' + VB_H,
+              preserveAspectRatio: 'none',
+              role: 'img',
+              'aria-label': aria + ' ' + tr(t, 'activity.kbHint'),
+              tabIndex: 0,
+              focusable: 'true',
+              onKeyDown: onPulseKeyDown,
+              onFocus: function () {
+                if (hoverIdx < 0 && n > 0) setHoverIdx(n - 1)
+              },
+              onBlur: function () {
+                setHoverIdx(-1)
+              }
+            },
+            [4, 33, 62].map(function (y, gi) {
+              return h('line', { key: 'g' + gi, className: 'dshpano-pgrid', x1: 0, y1: y, x2: VB_W, y2: y })
+            }),
+            bars
+          ),
           !act.hasData ? h('div', { className: 'dshpano-pulse-empty' }, tr(t, 'activity.empty')) : null,
-          hovered ? h('div', { className: 'dshpano-pulse-tip', style: { left: tipLeft + '%' }, role: 'status', 'aria-live': 'polite' },
-            h('div', { className: 'dshpano-pulse-tip-title' }, tr(t, 'activity.tooltipTime', { from: fmtClockShort(hovered.t), to: fmtClockShort((hovered.t || 0) + (act.bucketMs || 60000)) })),
-            h('div', { className: 'dshpano-pulse-tip-row' },
-              h('span', { className: 'dshpano-swatch is-model' }), h('span', null, tr(t, 'activity.tooltipSteps', { n: hovered.steps })),
-              h('span', { className: 'dshpano-swatch is-tools' }), h('span', null, tr(t, 'activity.tooltipTools', { n: hovered.tools })),
-              hovered.errors > 0 ? h('span', { className: 'dshpano-swatch is-err' }) : null,
-              hovered.errors > 0 ? h('span', null, tr(t, 'activity.tooltipErrors', { n: hovered.errors })) : null),
-            hovered.tokens > 0 ? h('div', { className: 'dshpano-pulse-tip-meta' }, tr(t, 'activity.tooltipTokens', { n: fullNumber(hovered.tokens) })) : null,
-            hovered.calls && hovered.calls.length ? h('div', { className: 'dshpano-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
-          ) : null),
-        h('div', { className: 'dshpano-pulse-xaxis', 'aria-hidden': 'true' },
+          hovered
+            ? h(
+                'div',
+                { className: 'dshpano-pulse-tip', style: { left: tipLeft + '%' }, role: 'status', 'aria-live': 'polite' },
+                h(
+                  'div',
+                  { className: 'dshpano-pulse-tip-title' },
+                  tr(t, 'activity.tooltipTime', { from: fmtClockShort(hovered.t), to: fmtClockShort((hovered.t || 0) + (act.bucketMs || 60000)) })
+                ),
+                h(
+                  'div',
+                  { className: 'dshpano-pulse-tip-row' },
+                  h('span', { className: 'dshpano-swatch is-model' }),
+                  h('span', null, tr(t, 'activity.tooltipSteps', { n: hovered.steps })),
+                  h('span', { className: 'dshpano-swatch is-tools' }),
+                  h('span', null, tr(t, 'activity.tooltipTools', { n: hovered.tools })),
+                  hovered.errors > 0 ? h('span', { className: 'dshpano-swatch is-err' }) : null,
+                  hovered.errors > 0 ? h('span', null, tr(t, 'activity.tooltipErrors', { n: hovered.errors })) : null
+                ),
+                hovered.tokens > 0 ? h('div', { className: 'dshpano-pulse-tip-meta' }, tr(t, 'activity.tooltipTokens', { n: fullNumber(hovered.tokens) })) : null,
+                hovered.calls && hovered.calls.length
+                  ? h(
+                      'div',
+                      { className: 'dshpano-pulse-tip-meta' },
+                      hovered.calls
+                        .slice(0, 2)
+                        .map(function (cl) {
+                          return cl.name + ' ×' + cl.count
+                        })
+                        .join(' · ')
+                    )
+                  : null
+              )
+            : null
+        ),
+        h(
+          'div',
+          { className: 'dshpano-pulse-xaxis', 'aria-hidden': 'true' },
           xTicks.map(function (tk, xti) {
             var left = n > 1 ? (tk.idx / (n - 1)) * 100 : 0
             var tx = 'translateX(-50%)'
             if (tk.idx === 0) tx = 'translateX(0)'
             if (tk.idx === n - 1) tx = 'translateX(-100%)'
             return h('span', { key: xti, className: 'dshpano-pulse-xtick', style: { left: left + '%', transform: tx } }, tk.idx === n - 1 ? tr(t, 'activity.now') : tk.label)
-          }))))
+          })
+        )
+      )
+    )
   }
-
   function niceCeil(v) {
     if (!(v > 0)) return 1
     if (v <= 4) return 4
@@ -3363,9 +3557,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   // The 此刻 tab now shows one activity pulse + today roll-up + outside card;
   // per-session context lives on the session rail, the L2 header and card meta.
 
-
   // ── Stage / pending / session card ──────────────────────────────────────
-
   function stageView(session, t) {
     var stage = session.stage || {}
     var code = stage.code || 'idle'
@@ -3375,7 +3567,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       if (approvals.length > 0) {
         return { glyph: 'shield', label: tr(t, 'stage.waitingApproval', { tool: approvals[0].toolName || 'tool' }), detail: approvals[0].reason || '' }
       }
-      return { glyph: 'question', label: tr(t, 'stage.waitingQuestion'), detail: questions.length ? (questions[0].title || '') : '' }
+      return { glyph: 'question', label: tr(t, 'stage.waitingQuestion'), detail: questions.length ? questions[0].title || '' : '' }
     }
     if (code === 'tool') return { glyph: 'wrench', label: tr(t, 'stage.tool') + (stage.tool ? ' · ' + stage.tool : ''), detail: stage.detail || '' }
     if (code === 'model' || code === 'thinking') return { glyph: 'tokens', label: tr(t, 'stage.' + code), detail: '' }
@@ -3383,7 +3575,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (code === 'queued') return { glyph: 'clock', label: tr(t, 'stage.queued'), detail: '' }
     return { glyph: 'clock', label: tr(t, 'stage.idle'), detail: '' }
   }
-
   /** Find the active step/tool start time for live "已进行" hints. */
   /** v4 compact session card: one scan line, one "what is it doing" line,
    *  one meta line (context · jobs · todos · subagents · model). */
@@ -3408,49 +3599,110 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var modelName = model.display || model.id || ''
     var modelShort = modelName.length > 30 ? modelName.slice(0, 29) + '…' : modelName
     var isIdle = status === 'idle'
-
     var meta = []
     if (ctx) {
-      meta.push(h('span', { key: 'ctx', className: 'dshpano-v4-sess-ctx', title: tr(t, 'session.contextTitle', { pressure: fullNumber(ctx.pressure), window: fullNumber(ctx.window) }) },
-        h('span', null, tr(t, 'session.context', { pct: ctx.pct })),
-        h('span', { className: 'dshpano-v4-ctxbar', 'aria-hidden': 'true' }, h('span', { className: 'dshpano-v4-ctxbar-fill ' + ctxTone(ctx.pct), style: { width: ctx.pct + '%' } }))))
+      meta.push(
+        h(
+          'span',
+          { key: 'ctx', className: 'dshpano-v4-sess-ctx', title: tr(t, 'session.contextTitle', { pressure: fullNumber(ctx.pressure), window: fullNumber(ctx.window) }) },
+          h('span', null, tr(t, 'session.context', { pct: ctx.pct })),
+          h(
+            'span',
+            { className: 'dshpano-v4-ctxbar', 'aria-hidden': 'true' },
+            h('span', { className: 'dshpano-v4-ctxbar-fill ' + ctxTone(ctx.pct), style: { width: ctx.pct + '%' } })
+          )
+        )
+      )
     }
     if (jobs.length > 0) {
       meta.push(h('span', { key: 'job', className: 'dshpano-v4-sess-mi', title: tr(t, 'session.jobsCount', { n: jobs.length }) }, tr(t, 'session.jobsCount', { n: jobs.length })))
     }
     if (todos.length > 0) meta.push(h('span', { key: 'todo', className: 'dshpano-v4-sess-mi' }, tr(t, 'v4.sessions.todosN', { n: todos.length })))
-    if (kids.length > 0) meta.push(h('button', { key: 'kids', type: 'button', className: 'dshpano-v4-sess-mi dshpano-v4-minibtn', onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); onProcess(session.id) } }, tr(t, 'v4.sessions.subagentsN', { n: kids.length }) + (activeKidCount ? ' · ' + activeKidCount : '')))
+    if (kids.length > 0)
+      meta.push(
+        h(
+          'button',
+          {
+            key: 'kids',
+            type: 'button',
+            className: 'dshpano-v4-sess-mi dshpano-v4-minibtn',
+            onClick: function (e) {
+              if (e && e.stopPropagation) e.stopPropagation()
+              onProcess(session.id)
+            }
+          },
+          tr(t, 'v4.sessions.subagentsN', { n: kids.length }) + (activeKidCount ? ' · ' + activeKidCount : '')
+        )
+      )
     if (summary.toolErrors > 0) meta.push(h('span', { key: 'err', className: 'dshpano-v4-sess-mi is-err' }, tr(t, 'session.toolErrors', { n: summary.toolErrors })))
-
-    return h('article', {
-      className: 'dshpano-session dshpano-v4-sess',
-      'data-status': status, 'data-idle': status === 'idle' ? 'true' : 'false', 'aria-label': title,
-      onClick: function () { onProcess(session.id) },
-    },
-      h('div', { className: 'dshpano-v4-sess-top' },
+    return h(
+      'article',
+      {
+        className: 'dshpano-session dshpano-v4-sess',
+        'data-status': status,
+        'data-idle': status === 'idle' ? 'true' : 'false',
+        'aria-label': title,
+        onClick: function () {
+          onProcess(session.id)
+        }
+      },
+      h(
+        'div',
+        { className: 'dshpano-v4-sess-top' },
         h('span', { className: 'dshpano-status-dot', 'data-status': status, 'aria-hidden': 'true' }),
-        h('button', {
-          type: 'button', className: 'dshpano-title-btn dshpano-v4-sess-titlebtn',
-          onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); onOpen(session.id) },
-          'aria-label': tr(t, 'session.open', { title: title }), title: tr(t, 'session.openHint'),
-        }, h('span', { className: 'dshpano-session-title' }, title)),
-        elapsed > 0 ? h('span', { className: 'dshpano-v4-sess-elapsed' }, fmtDuration(elapsed, t)) : null),
-      h('div', { className: 'dshpano-v4-sess-what' },
-        h('span', { className: 'dshpano-v4-sess-stage' },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'dshpano-title-btn dshpano-v4-sess-titlebtn',
+            onClick: function (e) {
+              if (e && e.stopPropagation) e.stopPropagation()
+              onOpen(session.id)
+            },
+            'aria-label': tr(t, 'session.open', { title: title }),
+            title: tr(t, 'session.openHint')
+          },
+          h('span', { className: 'dshpano-session-title' }, title)
+        ),
+        elapsed > 0 ? h('span', { className: 'dshpano-v4-sess-elapsed' }, fmtDuration(elapsed, t)) : null
+      ),
+      h(
+        'div',
+        { className: 'dshpano-v4-sess-what' },
+        h(
+          'span',
+          { className: 'dshpano-v4-sess-stage' },
           isIdle ? tr(t, 'v4.sessions.idleLine') : stage.label,
-          stage.detail && !isIdle ? h('span', { className: 'dshpano-v4-sess-detail', title: stage.detail }, stage.detail) : null),
-        h('button', { type: 'button', className: 'dshpano-linkbtn dshpano-viewproc', onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); onProcess(session.id) } }, tr(t, 'session.viewProcess'), h(Glyph, { name: 'chevronRight', size: 12 }))),
-      h('div', { className: 'dshpano-v4-sess-meta' },
+          stage.detail && !isIdle ? h('span', { className: 'dshpano-v4-sess-detail', title: stage.detail }, stage.detail) : null
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'dshpano-linkbtn dshpano-viewproc',
+            onClick: function (e) {
+              if (e && e.stopPropagation) e.stopPropagation()
+              onProcess(session.id)
+            }
+          },
+          tr(t, 'session.viewProcess'),
+          h(Glyph, { name: 'chevronRight', size: 12 })
+        )
+      ),
+      h(
+        'div',
+        { className: 'dshpano-v4-sess-meta' },
         meta,
         model.id
-          ? (props.modelCount > 1 && model.id
+          ? props.modelCount > 1 && model.id
             ? h('span', { key: 'model', className: 'dshpano-model-chip dshpano-v4-sess-model', title: tr(t, 'session.modelLabel', { model: model.id }) }, modelShort)
-            : h('span', { key: 'model', className: 'dshpano-v4-sess-model' }, modelShort))
-          : null))
+            : h('span', { key: 'model', className: 'dshpano-v4-sess-model' }, modelShort)
+          : null
+      )
+    )
   }
 
   // ── Phase 2 · NeedsYou (L1 ②) ───────────────────────────────────────────
-
   /** Flatten blocking pending items across top-level sessions into rows. */
   function needsYouItems(derived, t, now) {
     var rows = []
@@ -3464,18 +3716,24 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         var ap = info.approvals[a] || {}
         rows.push({
           key: 'a:' + s.id + ':' + (ap.id || a),
-          sessionId: s.id, title: sessionTitle(s, t), kind: 'approval',
+          sessionId: s.id,
+          title: sessionTitle(s, t),
+          kind: 'approval',
           text: ap.reason ? tr(t, 'needs.approvalReason', { tool: ap.toolName || 'tool', reason: ap.reason }) : tr(t, 'needs.approval', { tool: ap.toolName || 'tool' }),
-          waited: waited, at: num(ap.at) || 0,
+          waited: waited,
+          at: num(ap.at) || 0
         })
       }
       for (var q = 0; q < info.blockingQ.length; q++) {
         var qq = info.blockingQ[q] || {}
         rows.push({
           key: 'q:' + s.id + ':' + (qq.callId || q),
-          sessionId: s.id, title: sessionTitle(s, t), kind: 'question',
+          sessionId: s.id,
+          title: sessionTitle(s, t),
+          kind: 'question',
           text: tr(t, 'needs.question', { title: qq.title || tr(t, 'pending.questionUntitled') }),
-          waited: waited, at: 0,
+          waited: waited,
+          at: 0
         })
       }
     }
@@ -3486,7 +3744,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     })
     return rows
   }
-
   function NeedsYou(props) {
     var rows = props.rows || []
     var t = props.t
@@ -3494,24 +3751,49 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var onAll = props.onAll
     if (!rows.length) return null
     var shown = rows.slice(0, 3)
-    return h('section', { className: 'dshpano-needs', 'aria-label': tr(t, 'needs.aria') },
-      h('div', { className: 'dshpano-needs-head' },
+    return h(
+      'section',
+      { className: 'dshpano-needs', 'aria-label': tr(t, 'needs.aria') },
+      h(
+        'div',
+        { className: 'dshpano-needs-head' },
         h('h2', { className: 'dshpano-needs-title' }, tr(t, 'needs.title')),
         h('span', { className: 'dshpano-needs-sub' }, tr(t, 'needs.sub', { n: rows.length })),
-        rows.length > 3 ? h('button', { type: 'button', className: 'dshpano-linkbtn dshpano-needs-all', onClick: onAll }, tr(t, 'needs.more', { n: rows.length })) : null),
-      h('ul', { className: 'dshpano-needs-list' }, shown.map(function (row) {
-        return h('li', { key: row.key },
-          h('button', { type: 'button', className: 'dshpano-needs-row', onClick: function () { onOpen(row.sessionId) }, title: tr(t, 'pending.act') },
-            h('span', { className: 'dshpano-needs-kind ' + (row.kind === 'approval' ? 'is-approval' : 'is-question'), 'aria-hidden': 'true' }, h(Glyph, { name: row.kind === 'approval' ? 'shield' : 'question', size: 14 })),
-            h('span', { className: 'dshpano-needs-session' }, row.title),
-            h('span', { className: 'dshpano-needs-text' }, row.text),
-            row.waited > 0 ? h('span', { className: 'dshpano-needs-wait' }, tr(t, 'needs.waited', { time: fmtWatch(row.waited) })) : null,
-            h('span', { className: 'dshpano-needs-go', 'aria-hidden': 'true' }, '→')))
-      })))
+        rows.length > 3 ? h('button', { type: 'button', className: 'dshpano-linkbtn dshpano-needs-all', onClick: onAll }, tr(t, 'needs.more', { n: rows.length })) : null
+      ),
+      h(
+        'ul',
+        { className: 'dshpano-needs-list' },
+        shown.map(function (row) {
+          return h(
+            'li',
+            { key: row.key },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshpano-needs-row',
+                onClick: function () {
+                  onOpen(row.sessionId)
+                },
+                title: tr(t, 'pending.act')
+              },
+              h(
+                'span',
+                { className: 'dshpano-needs-kind ' + (row.kind === 'approval' ? 'is-approval' : 'is-question'), 'aria-hidden': 'true' },
+                h(Glyph, { name: row.kind === 'approval' ? 'shield' : 'question', size: 14 })
+              ),
+              h('span', { className: 'dshpano-needs-session' }, row.title),
+              h('span', { className: 'dshpano-needs-text' }, row.text),
+              row.waited > 0 ? h('span', { className: 'dshpano-needs-wait' }, tr(t, 'needs.waited', { time: fmtWatch(row.waited) })) : null,
+              h('span', { className: 'dshpano-needs-go', 'aria-hidden': 'true' }, '→')
+            )
+          )
+        })
+      )
+    )
   }
-
   // ── Phase 2 · Today (L1 ⑤) ──────────────────────────────────────────────
-
   function TodayCard(props) {
     var today = props.today
     var t = props.t
@@ -3523,19 +3805,26 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     rows.push({ key: 'st', label: tr(t, 'today.steps'), value: hasCounts ? fullNumber(today.steps) + ' / ' + fullNumber(today.toolCalls) : '—' })
     rows.push({ key: 'er', label: tr(t, 'today.errors'), value: hasCounts ? fullNumber(today.toolErrors) : '—', warn: hasCounts && today.toolErrors > 0 })
     rows.push({ key: 'tk', label: tr(t, 'today.tokens'), value: compactNumber(u.input) + ' / ' + compactNumber(u.output) })
-    return h('section', { className: 'dshpano-card dshpano-today', 'aria-label': tr(t, 'today.title') },
-      h('div', { className: 'dshpano-today-head' },
+    return h(
+      'section',
+      { className: 'dshpano-card dshpano-today', 'aria-label': tr(t, 'today.title') },
+      h(
+        'div',
+        { className: 'dshpano-today-head' },
         h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'today.title')),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, 'today.sub'))),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'today.sub'))
+      ),
       hasCounts ? null : h('p', { className: 'dshpano-today-note' }, tr(t, 'today.unavailable')),
-      h('dl', { className: 'dshpano-today-rows' }, rows.map(function (r) {
-        return h('div', { key: r.key, className: 'dshpano-today-row' + (r.warn ? ' is-warn' : '') },
-          h('dt', null, r.label), h('dd', { className: 'dshpano-num' }, r.value))
-      })))
+      h(
+        'dl',
+        { className: 'dshpano-today-rows' },
+        rows.map(function (r) {
+          return h('div', { key: r.key, className: 'dshpano-today-row' + (r.warn ? ' is-warn' : '') }, h('dt', null, r.label), h('dd', { className: 'dshpano-num' }, r.value))
+        })
+      )
+    )
   }
-
   // ── Phase 2 · Beyond the main line (L1 ⑥) ──────────────────────────────
-
   function OutsideCard(props) {
     var d = props.derived
     var t = props.t
@@ -3546,25 +3835,34 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var totalJobs = d.jobs.length
     var autoAvail = auto && auto.available
     var autoText = autoAvail
-      ? (auto.active > 0 ? tr(t, 'outside.autoValue', { active: auto.active, time: auto.nextRunAt ? fmtClock(auto.nextRunAt) : '—' }) : tr(t, 'outside.autoNone'))
+      ? auto.active > 0
+        ? tr(t, 'outside.autoValue', { active: auto.active, time: auto.nextRunAt ? fmtClock(auto.nextRunAt) : '—' })
+        : tr(t, 'outside.autoNone')
       : '—'
     var rows = [
       { key: 'jobs', label: tr(t, 'outside.jobs'), value: tr(t, 'outside.jobsValue', { running: runningJobs, total: totalJobs }) },
       { key: 'auto', label: tr(t, 'outside.auto'), value: autoText },
-      { key: 'subs', label: tr(t, 'outside.subs'), value: tr(t, 'outside.subsValue', { active: c.activeSubagents, total: c.subagents }) },
+      { key: 'subs', label: tr(t, 'outside.subs'), value: tr(t, 'outside.subsValue', { active: c.activeSubagents, total: c.subagents }) }
     ]
-    return h('section', { className: 'dshpano-card dshpano-outside', 'aria-label': tr(t, 'outside.title') },
-      h('div', { className: 'dshpano-today-head' },
+    return h(
+      'section',
+      { className: 'dshpano-card dshpano-outside', 'aria-label': tr(t, 'outside.title') },
+      h(
+        'div',
+        { className: 'dshpano-today-head' },
         h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'outside.title')),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, 'today.sub'))),
-      h('dl', { className: 'dshpano-today-rows' }, rows.map(function (r) {
-        return h('div', { key: r.key, className: 'dshpano-today-row' },
-          h('dt', null, r.label), h('dd', null, r.value))
-      })))
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'today.sub'))
+      ),
+      h(
+        'dl',
+        { className: 'dshpano-today-rows' },
+        rows.map(function (r) {
+          return h('div', { key: r.key, className: 'dshpano-today-row' }, h('dt', null, r.label), h('dd', null, r.value))
+        })
+      )
+    )
   }
-
   // ── Overview feed ───────────────────────────────────────────────────────
-
   function Feed(props) {
     var d = props.derived
     var t = props.t
@@ -3586,7 +3884,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     // v4.0.0: one flat, fixed-order list (needs you → running → background → idle,
     // then newest first). No workspace grouping; the filter pills sit in the
     // section header instead of a separate toolbar.
-    var top = sessions.filter(function (s) { return s.origin !== 'subagent' })
+    var top = sessions.filter(function (s) {
+      return s.origin !== 'subagent'
+    })
     var topIds = {}
     for (var t0 = 0; t0 < top.length; t0++) topIds[top[t0].id] = true
     var extra = []
@@ -3599,48 +3899,102 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       }
     }
     var candidates = top.concat(extra)
-    function isWaitingSession(x) { return x.status === 'waiting' || blockingPendingCount(x) > 0 }
-    function isTightSession(x) { var cx = contextOf(x); return !!(cx && cx.pct >= 85) }
-    var filtered = filter === 'all' ? candidates
-      : filter === 'waiting' ? candidates.filter(isWaitingSession)
-      : filter === 'tight' ? candidates.filter(isTightSession)
-      : filter === 'background' ? candidates.filter(function (x) { return x.status === 'background' })
-      : filter === 'running' ? candidates.filter(function (x) { return x.status === 'running' || x.status === 'waiting' })
-      : filter === 'idle' ? top.filter(function (x) { return x.status === 'idle' })
-      : candidates
+    function isWaitingSession(x) {
+      return x.status === 'waiting' || blockingPendingCount(x) > 0
+    }
+    function isTightSession(x) {
+      var cx = contextOf(x)
+      return !!(cx && cx.pct >= 85)
+    }
+    var filtered =
+      filter === 'all'
+        ? candidates
+        : filter === 'waiting'
+          ? candidates.filter(isWaitingSession)
+          : filter === 'tight'
+            ? candidates.filter(isTightSession)
+            : filter === 'background'
+              ? candidates.filter(function (x) {
+                  return x.status === 'background'
+                })
+              : filter === 'running'
+                ? candidates.filter(function (x) {
+                    return x.status === 'running' || x.status === 'waiting'
+                  })
+                : filter === 'idle'
+                  ? top.filter(function (x) {
+                      return x.status === 'idle'
+                    })
+                  : candidates
     var ordered = filtered.slice().sort(sessionSort)
     var els = []
     if (!ordered.length) {
-      els.push(h('div', { key: 'empty', className: 'dshpano-v4-feed-empty' },
-        h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 20 })),
-        h('p', { className: 'dshpano-state-title' }, filter === 'all' ? tr(t, 'feed.emptyAll') : tr(t, 'feed.emptyFilter')),
-        h('p', { className: 'dshpano-state-body' }, filter === 'all' ? tr(t, 'feed.empty.body') : null)))
+      els.push(
+        h(
+          'div',
+          { key: 'empty', className: 'dshpano-v4-feed-empty' },
+          h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'overview', size: 20 })),
+          h('p', { className: 'dshpano-state-title' }, filter === 'all' ? tr(t, 'feed.emptyAll') : tr(t, 'feed.emptyFilter')),
+          h('p', { className: 'dshpano-state-body' }, filter === 'all' ? tr(t, 'feed.empty.body') : null)
+        )
+      )
     } else {
-      els.push(h('div', { key: 'list', className: 'dshpano-ws-body' }, ordered.map(function (s) {
-        var kids = (childrenByParent[s.id] || []).filter(function (k) { return k.status !== 'idle' })
-        return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
-      })))
+      els.push(
+        h(
+          'div',
+          { key: 'list', className: 'dshpano-ws-body' },
+          ordered.map(function (s) {
+            var kids = (childrenByParent[s.id] || []).filter(function (k) {
+              return k.status !== 'idle'
+            })
+            return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
+          })
+        )
+      )
     }
-    var pills = [['all', 'feed.filter.all'], ['running', 'feed.filter.running'], ['idle', 'feed.filter.idle']]
-    return h('section', { className: 'dshpano-v4-feed', 'aria-label': tr(t, 'feed.titleSessions') },
-      h('div', { className: 'dshpano-feed-head' },
-        h('div', { className: 'dshpano-feed-title-line' },
+    var pills = [
+      ['all', 'feed.filter.all'],
+      ['running', 'feed.filter.running'],
+      ['idle', 'feed.filter.idle']
+    ]
+    return h(
+      'section',
+      { className: 'dshpano-v4-feed', 'aria-label': tr(t, 'feed.titleSessions') },
+      h(
+        'div',
+        { className: 'dshpano-feed-head' },
+        h(
+          'div',
+          { className: 'dshpano-feed-title-line' },
           h('h2', { className: 'dshpano-feed-title' }, tr(t, 'feed.titleSessions')),
           h('span', { className: 'dshpano-feed-sub' }, tr(t, 'feed.total', { n: candidates.length })),
-          h('span', { className: 'dshpano-feed-sub dshpano-feed-sort' }, tr(t, 'feed.sortHint'))),
-        h('div', { className: 'dshpano-v4-pills' }, pills.map(function (pair) {
-          return h('button', {
-            key: pair[0], type: 'button', className: 'dshpano-v4-pill',
-            'aria-pressed': filter === pair[0] ? 'true' : 'false',
-            onClick: function () { onFilter(pair[0]) },
-          }, tr(t, pair[1]))
-        }))),
-      els)
+          h('span', { className: 'dshpano-feed-sub dshpano-feed-sort' }, tr(t, 'feed.sortHint'))
+        ),
+        h(
+          'div',
+          { className: 'dshpano-v4-pills' },
+          pills.map(function (pair) {
+            return h(
+              'button',
+              {
+                key: pair[0],
+                type: 'button',
+                className: 'dshpano-v4-pill',
+                'aria-pressed': filter === pair[0] ? 'true' : 'false',
+                onClick: function () {
+                  onFilter(pair[0])
+                }
+              },
+              tr(t, pair[1])
+            )
+          })
+        )
+      ),
+      els
+    )
   }
 
-
   // ── Process view: step cards ─────────────────────────────────────────────
-
   function ModelStepCard(props) {
     var step = props.step
     var t = props.t
@@ -3658,24 +4012,86 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var hasDetail = u.known || md != null || step.ttftMs != null || step.streamStartAt != null
     var rows = []
     if (u.known) {
-      rows.push(h('div', { key: 'in', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.input')), h('span', { className: 'dshpano-detail-val' }, fullNumber(u.input))))
-      rows.push(h('div', { key: 'out', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.output')), h('span', { className: 'dshpano-detail-val' }, fullNumber(u.output))))
-      rows.push(h('div', { key: 'cr', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.cacheRead')), h('span', { className: 'dshpano-detail-val' }, fullNumber(u.cacheRead) + ' (' + cachePct + '%)')))
-      rows.push(h('div', { key: 'cw', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.cacheWrite')), h('span', { className: 'dshpano-detail-val' }, fullNumber(u.cacheWrite))))
-      rows.push(h('div', { key: 'total', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.totalValue')), h('span', { className: 'dshpano-detail-val' }, fullNumber(u.total))))
+      rows.push(
+        h(
+          'div',
+          { key: 'in', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.input')),
+          h('span', { className: 'dshpano-detail-val' }, fullNumber(u.input))
+        )
+      )
+      rows.push(
+        h(
+          'div',
+          { key: 'out', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.output')),
+          h('span', { className: 'dshpano-detail-val' }, fullNumber(u.output))
+        )
+      )
+      rows.push(
+        h(
+          'div',
+          { key: 'cr', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.cacheRead')),
+          h('span', { className: 'dshpano-detail-val' }, fullNumber(u.cacheRead) + ' (' + cachePct + '%)')
+        )
+      )
+      rows.push(
+        h(
+          'div',
+          { key: 'cw', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.cacheWrite')),
+          h('span', { className: 'dshpano-detail-val' }, fullNumber(u.cacheWrite))
+        )
+      )
+      rows.push(
+        h(
+          'div',
+          { key: 'total', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.totalValue')),
+          h('span', { className: 'dshpano-detail-val' }, fullNumber(u.total))
+        )
+      )
     }
-    if (step.ttftMs != null) rows.push(h('div', { key: 'ttft', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.ttft', { time: '' }).trim()), h('span', { className: 'dshpano-detail-val' }, fmtMs(step.ttftMs, t))))
+    if (step.ttftMs != null)
+      rows.push(
+        h(
+          'div',
+          { key: 'ttft', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.ttft', { time: '' }).trim()),
+          h('span', { className: 'dshpano-detail-val' }, fmtMs(step.ttftMs, t))
+        )
+      )
     if (step.streamStartAt != null || step.streamEndAt != null) {
-      rows.push(h('div', { key: 'stream', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.streamSpan')), h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(step.streamStartAt) + ' → ' + fmtClock(step.streamEndAt))))
+      rows.push(
+        h(
+          'div',
+          { key: 'stream', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.streamSpan')),
+          h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(step.streamStartAt) + ' → ' + fmtClock(step.streamEndAt))
+        )
+      )
     }
     if (step.startedAt != null) {
       var spanEnd = step.endedAt != null ? fmtClock(step.endedAt) : tr(t, 'process.inProgress')
-      rows.push(h('div', { key: 'span', className: 'dshpano-detail-line' },
-        h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.startEnd')),
-        h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(step.startedAt) + ' → ' + spanEnd)))
+      rows.push(
+        h(
+          'div',
+          { key: 'span', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.startEnd')),
+          h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(step.startedAt) + ' → ' + spanEnd)
+        )
+      )
     }
-    if (step.waitingMs) rows.push(h('div', { key: 'wait', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'timeMix.waiting')), h('span', { className: 'dshpano-detail-val' }, fmtMs(step.waitingMs, t))))
-
+    if (step.waitingMs)
+      rows.push(
+        h(
+          'div',
+          { key: 'wait', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'timeMix.waiting')),
+          h('span', { className: 'dshpano-detail-val' }, fmtMs(step.waitingMs, t))
+        )
+      )
     var subBits = []
     if (u.known) {
       subBits.push(h('span', { key: 'in' }, tr(t, 'process.tokensIn', { n: compactNumber(u.input) })))
@@ -3685,21 +4101,35 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
     if (step.ttftMs != null) subBits.push(h('span', { key: 'ttft' }, tr(t, 'process.ttft', { time: fmtMs(step.ttftMs, t) })))
     if (md != null) subBits.push(h('span', { key: 'mt' }, tr(t, 'process.modelTime', { time: fmtMs(md, t) })))
-    return h('div', { className: 'dshpano-stepcard' + (running ? ' is-running' : '') + (open ? ' is-open' : ''), 'data-stepcard': 'model' },
-      h('div', { className: 'dshpano-stepcard-head' },
+    return h(
+      'div',
+      { className: 'dshpano-stepcard' + (running ? ' is-running' : '') + (open ? ' is-open' : ''), 'data-stepcard': 'model' },
+      h(
+        'div',
+        { className: 'dshpano-stepcard-head' },
         h('span', { className: 'dshpano-stepcard-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'tokens', size: 13 })),
         h('span', { className: 'dshpano-stepcard-role' }, tr(t, 'process.modelRole')),
         h('span', { className: 'dshpano-stepcard-name' }, running ? tr(t, 'process.modelNameRunning') : tr(t, 'process.modelName')),
         running ? h('span', { className: 'dshpano-stepcard-state' }, h('span', { className: 'dshpano-ribbon-now', 'aria-hidden': 'true' }), tr(t, 'process.inProgress')) : null,
         h('span', { className: 'dshpano-stepcard-dur' }, md != null ? fmtMs(md, t) : '—'),
-        hasDetail ? h('button', {
-          type: 'button', className: 'dshpano-stepcard-chev',
-          onClick: onToggle, 'aria-expanded': open ? 'true' : 'false', 'aria-label': tr(t, 'process.stepN', { n: step.step != null ? step.step : '' }),
-        }, h(Glyph, { name: 'chevronRight', size: 13 })) : null),
+        hasDetail
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshpano-stepcard-chev',
+                onClick: onToggle,
+                'aria-expanded': open ? 'true' : 'false',
+                'aria-label': tr(t, 'process.stepN', { n: step.step != null ? step.step : '' })
+              },
+              h(Glyph, { name: 'chevronRight', size: 13 })
+            )
+          : null
+      ),
       subBits.length > 0 ? h('div', { className: 'dshpano-stepcard-sub' }, subBits) : h('div', { className: 'dshpano-stepcard-sub' }, tr(t, 'process.noUsage')),
-      open && hasDetail ? h('div', { className: 'dshpano-stepcard-detail' }, rows) : null)
+      open && hasDetail ? h('div', { className: 'dshpano-stepcard-detail' }, rows) : null
+    )
   }
-
   function ToolStepCard(props) {
     var tool = props.tool
     var t = props.t
@@ -3712,27 +4142,82 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var name = String(tool.name || 'tool')
     var summary = String(tool.summary || '')
     var detailRows = []
-    if (summary) detailRows.push(h('div', { key: 'sum', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.fullSummary')), h('span', { className: 'dshpano-detail-val' }, summary)))
-    if (tool.callId) detailRows.push(h('div', { key: 'id', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.callId')), h('span', { className: 'dshpano-detail-val' }, String(tool.callId))))
-    if (tool.startedAt != null) detailRows.push(h('div', { key: 'span', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.startEnd')), h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(tool.startedAt) + ' → ' + (tool.endedAt != null ? fmtClock(tool.endedAt) : (running ? tr(t, 'process.inProgress') : '—')))))
-    if (td != null) detailRows.push(h('div', { key: 'dur', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.stepDuration')), h('span', { className: 'dshpano-detail-val' }, fmtMs(td, t))))
-    return h('div', { className: 'dshpano-stepcard' + (isError ? ' is-error' : '') + (running ? ' is-running' : '') + (open ? ' is-open' : ''), 'data-stepcard': 'tool' },
-      h('div', { className: 'dshpano-stepcard-head' },
+    if (summary)
+      detailRows.push(
+        h(
+          'div',
+          { key: 'sum', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.fullSummary')),
+          h('span', { className: 'dshpano-detail-val' }, summary)
+        )
+      )
+    if (tool.callId)
+      detailRows.push(
+        h(
+          'div',
+          { key: 'id', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.callId')),
+          h('span', { className: 'dshpano-detail-val' }, String(tool.callId))
+        )
+      )
+    if (tool.startedAt != null)
+      detailRows.push(
+        h(
+          'div',
+          { key: 'span', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.startEnd')),
+          h(
+            'span',
+            { className: 'dshpano-detail-val is-plain' },
+            fmtClock(tool.startedAt) + ' → ' + (tool.endedAt != null ? fmtClock(tool.endedAt) : running ? tr(t, 'process.inProgress') : '—')
+          )
+        )
+      )
+    if (td != null)
+      detailRows.push(
+        h(
+          'div',
+          { key: 'dur', className: 'dshpano-detail-line' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.stepDuration')),
+          h('span', { className: 'dshpano-detail-val' }, fmtMs(td, t))
+        )
+      )
+    return h(
+      'div',
+      { className: 'dshpano-stepcard' + (isError ? ' is-error' : '') + (running ? ' is-running' : '') + (open ? ' is-open' : ''), 'data-stepcard': 'tool' },
+      h(
+        'div',
+        { className: 'dshpano-stepcard-head' },
         h('span', { className: 'dshpano-stepcard-icon is-tool' + (isError ? ' is-error' : ''), 'aria-hidden': 'true' }, h(Glyph, { name: isError ? 'alert' : 'wrench', size: 13 })),
         h('span', { className: 'dshpano-stepcard-role' }, tr(t, 'process.toolRole')),
         h('span', { className: 'dshpano-stepcard-name is-mono' }, name),
-        running ? h('span', { className: 'dshpano-stepcard-state' }, h('span', { className: 'dshpano-ribbon-now', 'aria-hidden': 'true' }), tr(t, 'process.toolRunning', { time: fmtWatch(td || 0) }))
-          : isError ? h('span', { className: 'dshpano-stepcard-state' }, h('span', { className: 'dshpano-err-dot', 'aria-hidden': 'true' }), tr(t, 'process.toolError'))
+        running
+          ? h(
+              'span',
+              { className: 'dshpano-stepcard-state' },
+              h('span', { className: 'dshpano-ribbon-now', 'aria-hidden': 'true' }),
+              tr(t, 'process.toolRunning', { time: fmtWatch(td || 0) })
+            )
+          : isError
+            ? h('span', { className: 'dshpano-stepcard-state' }, h('span', { className: 'dshpano-err-dot', 'aria-hidden': 'true' }), tr(t, 'process.toolError'))
             : h('span', { className: 'dshpano-stepcard-state' }, h(Glyph, { name: 'check', size: 12 }), tr(t, 'process.toolDone')),
         h('span', { className: 'dshpano-stepcard-dur' }, td != null ? fmtMs(td, t) : '—'),
-        h('button', {
-          type: 'button', className: 'dshpano-stepcard-chev',
-          onClick: onToggle, 'aria-expanded': open ? 'true' : 'false', 'aria-label': name + ' ' + (open ? '−' : '+'),
-        }, h(Glyph, { name: 'chevronRight', size: 13 }))),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'dshpano-stepcard-chev',
+            onClick: onToggle,
+            'aria-expanded': open ? 'true' : 'false',
+            'aria-label': name + ' ' + (open ? '−' : '+')
+          },
+          h(Glyph, { name: 'chevronRight', size: 13 })
+        )
+      ),
       h('div', { className: 'dshpano-stepcard-summary', title: summary }, summary || tr(t, 'process.toolSummaryEmpty')),
-      open ? h('div', { className: 'dshpano-stepcard-detail' }, detailRows) : null)
+      open ? h('div', { className: 'dshpano-stepcard-detail' }, detailRows) : null
+    )
   }
-
   function StepGroup(props) {
     var step = props.step
     var t = props.t
@@ -3752,33 +4237,55 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var showModel = step.modelMs != null || u.known || running || tools.length === 0 || step.endedAt == null
     if (showModel) {
       var mk = 'm'
-      kids.push(h(ModelStepCard, {
-        key: mk, step: step, t: t, now: now, open: !!expanded[mk],
-        onToggle: function () { onToggleStep && onToggleStep(mk) },
-      }))
+      kids.push(
+        h(ModelStepCard, {
+          key: mk,
+          step: step,
+          t: t,
+          now: now,
+          open: !!expanded[mk],
+          onToggle: function () {
+            onToggleStep && onToggleStep(mk)
+          }
+        })
+      )
     }
     for (var ti = 0; ti < tools.length; ti++) {
-      (function (tool, idx) {
+      ;(function (tool, idx) {
         var k = 't' + idx
-        kids.push(h(ToolStepCard, {
-          key: k, tool: tool, step: step, t: t, now: now, open: !!expanded[k],
-          onToggle: function () { onToggleStep && onToggleStep(k) },
-        }))
+        kids.push(
+          h(ToolStepCard, {
+            key: k,
+            tool: tool,
+            step: step,
+            t: t,
+            now: now,
+            open: !!expanded[k],
+            onToggle: function () {
+              onToggleStep && onToggleStep(k)
+            }
+          })
+        )
       })(tools[ti] || {}, ti)
     }
     var isFlash = !!flashKey && flashKey === String(turn && turn.turn) + ':' + String(step.step)
-    return h('div', {
-      className: 'dshpano-stepgroup' + (isFlash ? ' is-flash' : ''), 'data-step': step.step,
-      id: 'dshpano-step-' + String(turn && turn.turn) + '-' + String(step.step),
-    },
-      h('div', { className: 'dshpano-step-gutter' },
+    return h(
+      'div',
+      {
+        className: 'dshpano-stepgroup' + (isFlash ? ' is-flash' : ''),
+        'data-step': step.step,
+        id: 'dshpano-step-' + String(turn && turn.turn) + '-' + String(step.step)
+      },
+      h(
+        'div',
+        { className: 'dshpano-step-gutter' },
         h('span', { className: 'dshpano-step-num' }, 'S' + (step.step != null ? step.step : '?')),
-        h('span', { className: dotCls, 'aria-hidden': 'true' })),
-      h('div', { className: 'dshpano-step-cards' }, kids))
+        h('span', { className: dotCls, 'aria-hidden': 'true' })
+      ),
+      h('div', { className: 'dshpano-step-cards' }, kids)
+    )
   }
-
   // ── Process view: turn block ─────────────────────────────────────────────
-
   function TurnBlock(props) {
     var turn = props.turn
     var t = props.t
@@ -3791,12 +4298,17 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var state = turnState(turn)
     var isRunning = state === 'running'
     var hasErr = state === 'error' || turnHasError(turn)
-    var steps = arrOf(turn.steps).slice().sort(function (a, b) {
-      return num(a && a.step) - num(b && b.step) || num(a && a.startedAt) - num(b && b.startedAt)
-    })
+    var steps = arrOf(turn.steps)
+      .slice()
+      .sort(function (a, b) {
+        return num(a && a.step) - num(b && b.step) || num(a && a.startedAt) - num(b && b.startedAt)
+      })
     var totalSteps = steps.length
     var truncatedSteps = 0
-    if (steps.length > MAX_STEPS) { truncatedSteps = steps.length - MAX_STEPS; steps = steps.slice(Math.max(0, steps.length - MAX_STEPS)) }
+    if (steps.length > MAX_STEPS) {
+      truncatedSteps = steps.length - MAX_STEPS
+      steps = steps.slice(Math.max(0, steps.length - MAX_STEPS))
+    }
     // Long turns (40 retained steps) used to open as a 7-screen wall. Default
     // to the latest 8 steps and let the reader grow the window backwards.
     var visibleSteps = props.visibleSteps || DEFAULT_VISIBLE_STEPS
@@ -3817,115 +4329,220 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var userText = turn.userPreview || turn.userText || turn.preview || ''
     var body = null
     if (open) {
-      body = h('div', { className: 'dshpano-turn-body' },
-        hiddenStepCount > 0 ? h('div', { className: 'dshpano-turn-more', style: { margin: '0 0 8px' } },
-          h('button', {
-            type: 'button', className: 'dshpano-btn dshpano-step-earlier', onClick: function () { props.onShowEarlier && props.onShowEarlier(turn.turn, EARLIER_STEP_PAGE) },
-            'aria-label': tr(t, 'process.showEarlierAria', { from: firstShownNo, to: lastShownNo }),
-          }, tr(t, 'process.showEarlier', { n: Math.min(EARLIER_STEP_PAGE, hiddenStepCount), from: firstShownNo, to: lastShownNo }))) : null,
+      body = h(
+        'div',
+        { className: 'dshpano-turn-body' },
+        hiddenStepCount > 0
+          ? h(
+              'div',
+              { className: 'dshpano-turn-more', style: { margin: '0 0 8px' } },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshpano-btn dshpano-step-earlier',
+                  onClick: function () {
+                    props.onShowEarlier && props.onShowEarlier(turn.turn, EARLIER_STEP_PAGE)
+                  },
+                  'aria-label': tr(t, 'process.showEarlierAria', { from: firstShownNo, to: lastShownNo })
+                },
+                tr(t, 'process.showEarlier', { n: Math.min(EARLIER_STEP_PAGE, hiddenStepCount), from: firstShownNo, to: lastShownNo })
+              )
+            )
+          : null,
         steps.length === 0
-          ? h('div', { className: 'dshpano-proc-empty', style: { padding: '16px 12px' } },
-            h('p', { className: 'dshpano-proc-empty-body' }, tr(t, 'process.empty.title')))
+          ? h('div', { className: 'dshpano-proc-empty', style: { padding: '16px 12px' } }, h('p', { className: 'dshpano-proc-empty-body' }, tr(t, 'process.empty.title')))
           : steps.map(function (step) {
-            var key = 's' + String(step.step)
-            var expKey = String(turn.turn) + ':' + String(step.step)
-            return h(StepGroup, {
-              key: key, step: step, turn: turn, t: t, now: now,
-              expanded: expandedSteps[expKey] || {},
-              onToggleStep: function (sub) { onToggleStep(turn.turn, step.step, sub) },
-              flashKey: flashKey,
-            })
-          }),
+              var key = 's' + String(step.step)
+              var expKey = String(turn.turn) + ':' + String(step.step)
+              return h(StepGroup, {
+                key: key,
+                step: step,
+                turn: turn,
+                t: t,
+                now: now,
+                expanded: expandedSteps[expKey] || {},
+                onToggleStep: function (sub) {
+                  onToggleStep(turn.turn, step.step, sub)
+                },
+                flashKey: flashKey
+              })
+            }),
         visibleSteps > DEFAULT_VISIBLE_STEPS && steps.length > DEFAULT_VISIBLE_STEPS
-          ? h('div', { className: 'dshpano-turn-more', style: { marginTop: '2px' } },
-            h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { props.onCollapseEarlier && props.onCollapseEarlier() } },
-              tr(t, 'process.collapseEarlier', { n: Math.min(DEFAULT_VISIBLE_STEPS, steps.length) }))) : null,
+          ? h(
+              'div',
+              { className: 'dshpano-turn-more', style: { marginTop: '2px' } },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshpano-linkbtn',
+                  onClick: function () {
+                    props.onCollapseEarlier && props.onCollapseEarlier()
+                  }
+                },
+                tr(t, 'process.collapseEarlier', { n: Math.min(DEFAULT_VISIBLE_STEPS, steps.length) })
+              )
+            )
+          : null,
         truncatedSteps > 0 ? h('div', { className: 'dshpano-turn-more' }, tr(t, 'process.moreSteps', { n: MAX_STEPS, total: totalSteps })) : null,
         isRunning
           ? h('div', { className: 'dshpano-turn-end' }, tr(t, 'process.ongoing'))
-          : h('div', { className: 'dshpano-turn-end' }, tr(t, 'process.turnEnd', { time: fmtMs(dur, t), tokens: compactNumber(usage.total) })))
+          : h('div', { className: 'dshpano-turn-end' }, tr(t, 'process.turnEnd', { time: fmtMs(dur, t), tokens: compactNumber(usage.total) }))
+      )
     }
-    return h('div', { className: 'dshpano-turn', 'data-open': open ? 'true' : 'false', 'data-turn': turn.turn },
-      h('button', { type: 'button', className: 'dshpano-turn-head', onClick: onToggleTurn, 'aria-expanded': open ? 'true' : 'false' },
+    return h(
+      'div',
+      { className: 'dshpano-turn', 'data-open': open ? 'true' : 'false', 'data-turn': turn.turn },
+      h(
+        'button',
+        { type: 'button', className: 'dshpano-turn-head', onClick: onToggleTurn, 'aria-expanded': open ? 'true' : 'false' },
         h('span', { className: 'dshpano-turn-chev', 'aria-hidden': 'true' }, h(Glyph, { name: 'chevronRight', size: 13 })),
-        h('span', { className: 'dshpano-turn-head-main' },
-          h('span', { className: 'dshpano-turn-head-row' },
+        h(
+          'span',
+          { className: 'dshpano-turn-head-main' },
+          h(
+            'span',
+            { className: 'dshpano-turn-head-row' },
             h('span', { className: 'dshpano-turn-title' }, title),
-            h('span', { className: 'dshpano-turn-state' },
+            h(
+              'span',
+              { className: 'dshpano-turn-state' },
               h('span', { className: 'dshpano-status-dot is-sm', 'data-status': isRunning ? 'running' : 'idle', 'aria-hidden': 'true' }),
-              stateLabel),
-            h('span', { className: 'dshpano-turn-stats' },
+              stateLabel
+            ),
+            h(
+              'span',
+              { className: 'dshpano-turn-stats' },
               h('span', { className: 'dshpano-turn-dur' }, fmtMs(dur, t)),
-              h('span', null, tr(t, 'process.turnMeta', { steps: totalSteps, tools: tools, tokens: compactNumber(usage.total) })))),
-          h('span', { className: 'dshpano-turn-user' }, userText ? ('“' + userText + '”') : tr(t, 'process.turnFallbackUser'))),
-        h('span', { className: 'dshpano-turn-chev', 'aria-hidden': 'true' })),
-      body)
+              h('span', null, tr(t, 'process.turnMeta', { steps: totalSteps, tools: tools, tokens: compactNumber(usage.total) }))
+            )
+          ),
+          h('span', { className: 'dshpano-turn-user' }, userText ? '“' + userText + '”' : tr(t, 'process.turnFallbackUser'))
+        ),
+        h('span', { className: 'dshpano-turn-chev', 'aria-hidden': 'true' })
+      ),
+      body
+    )
   }
-
   // ── Process view inspector cards ────────────────────────────────────────
-
   // ── v3.2.0 Phase 3: todo / goal / boundary inspectors ────────────────────
-
   function InspectorTodoCard(props) {
     var todos = props.session && props.session.todos
     if (!Array.isArray(todos) || !todos.length) return null
     var t = props.t
     var done = 0
     for (var i = 0; i < todos.length; i++) if (todos[i].status === 'completed') done++
-    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'todo.title') },
-      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
-        h('div', { className: 'dshpano-card-head-main' },
+    return h(
+      'section',
+      { className: 'dshpano-card', 'aria-label': tr(t, 'todo.title') },
+      h(
+        'div',
+        { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h(
+          'div',
+          { className: 'dshpano-card-head-main' },
           h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'flag', size: 15 })),
-          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'todo.title'))),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, 'todo.progress', { done: done, total: todos.length }))),
-      h('ul', { className: 'dshpano-todo-list' }, todos.slice(0, 12).map(function (it, idx) {
-        var mark = it.status === 'completed' ? '✓' : it.status === 'in_progress' ? '◐' : '○'
-        return h('li', { key: 'td' + idx, className: 'dshpano-todo-row', 'data-status': it.status || 'pending' },
-          h('span', { className: 'dshpano-todo-mark', 'aria-hidden': 'true' }, mark),
-          h('span', { className: 'dshpano-todo-text' }, it.content || ''))
-      })))
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'todo.title'))
+        ),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'todo.progress', { done: done, total: todos.length }))
+      ),
+      h(
+        'ul',
+        { className: 'dshpano-todo-list' },
+        todos.slice(0, 12).map(function (it, idx) {
+          var mark = it.status === 'completed' ? '✓' : it.status === 'in_progress' ? '◐' : '○'
+          return h(
+            'li',
+            { key: 'td' + idx, className: 'dshpano-todo-row', 'data-status': it.status || 'pending' },
+            h('span', { className: 'dshpano-todo-mark', 'aria-hidden': 'true' }, mark),
+            h('span', { className: 'dshpano-todo-text' }, it.content || '')
+          )
+        })
+      )
+    )
   }
-
   function InspectorGoalCard(props) {
     var goal = props.session && props.session.goal
     if (!goal || typeof goal !== 'object') return null
     var t = props.t
-    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'goal.title') },
-      h('div', { className: 'dshpano-card-head', style: { marginBottom: '6px' } },
-        h('div', { className: 'dshpano-card-head-main' },
+    return h(
+      'section',
+      { className: 'dshpano-card', 'aria-label': tr(t, 'goal.title') },
+      h(
+        'div',
+        { className: 'dshpano-card-head', style: { marginBottom: '6px' } },
+        h(
+          'div',
+          { className: 'dshpano-card-head-main' },
           h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'flag', size: 15 })),
-          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'goal.title'))),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + (goal.phase || 'active')))),
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'goal.title'))
+        ),
+        h('span', { className: 'dshpano-card-sub' }, tr(t, 'goal.phase.' + (goal.phase || 'active')))
+      ),
       h('div', { className: 'dshpano-goal-obj' }, goal.objective || '—'),
       h('div', { className: 'dshpano-card-sub', style: { marginTop: '4px' } }, tr(t, 'goal.rounds', { n: goal.roundsStarted || 0, max: goal.maxGoalRounds || 0 })),
-      goal.blockedReason ? h('div', { className: 'dshpano-card-sub', style: { marginTop: '4px' } },
-        tr(t, 'goal.blocked') + ': ' + (goal.blockedReason.message || goal.blockedReason.code || '')) : null)
+      goal.blockedReason
+        ? h('div', { className: 'dshpano-card-sub', style: { marginTop: '4px' } }, tr(t, 'goal.blocked') + ': ' + (goal.blockedReason.message || goal.blockedReason.code || ''))
+        : null
+    )
   }
-
   function InspectorBoundariesCard(props) {
     var b = props.session && props.session.boundaries
     if (!b || typeof b !== 'object') return null
     var t = props.t
     var cut = b.truncated ? tr(t, 'boundaries.cut', { n: num(b.windowFromSeq) }) : ''
     var worktrees = arrOf(b.worktrees)
-    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'boundaries.title') },
-      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
-        h('div', { className: 'dshpano-card-head-main' },
+    return h(
+      'section',
+      { className: 'dshpano-card', 'aria-label': tr(t, 'boundaries.title') },
+      h(
+        'div',
+        { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h(
+          'div',
+          { className: 'dshpano-card-head-main' },
           h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'layers', size: 15 })),
-          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'boundaries.title')))),
-      h('div', { className: 'dshpano-boundary-grid' },
-        h('div', { className: 'dshpano-boundary-cell' },
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'boundaries.title'))
+        )
+      ),
+      h(
+        'div',
+        { className: 'dshpano-boundary-grid' },
+        h(
+          'div',
+          { className: 'dshpano-boundary-cell' },
           h('div', { className: 'dshpano-boundary-v' }, String(num(b.compactions))),
-          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.compactions'))),
-        h('div', { className: 'dshpano-boundary-cell' },
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.compactions'))
+        ),
+        h(
+          'div',
+          { className: 'dshpano-boundary-cell' },
           h('div', { className: 'dshpano-boundary-v' }, String(num(b.failedSteps))),
-          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.failedSteps'))),
-        h('div', { className: 'dshpano-boundary-cell', style: { gridColumn: '1 / -1' } },
+          h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.failedSteps'))
+        ),
+        h(
+          'div',
+          { className: 'dshpano-boundary-cell', style: { gridColumn: '1 / -1' } },
           h('div', { className: 'dshpano-boundary-k' }, tr(t, 'boundaries.events')),
-          h('div', { className: 'dshpano-boundary-v', style: { fontSize: '15px' } }, tr(t, 'boundaries.eventsValue', { n: num(b.eventsRead), cut: cut + '' })))),
-      h('div', { className: 'dshpano-card-sub', style: { marginTop: '6px' } }, tr(t, 'boundaries.worktrees') + ': ' + (worktrees.length ? worktrees.map(function (w) { return w.branch || w.path }).join(', ') : tr(t, 'boundaries.worktreesNone'))))
+          h('div', { className: 'dshpano-boundary-v', style: { fontSize: '15px' } }, tr(t, 'boundaries.eventsValue', { n: num(b.eventsRead), cut: cut + '' }))
+        )
+      ),
+      h(
+        'div',
+        { className: 'dshpano-card-sub', style: { marginTop: '6px' } },
+        tr(t, 'boundaries.worktrees') +
+          ': ' +
+          (worktrees.length
+            ? worktrees
+                .map(function (w) {
+                  return w.branch || w.path
+                })
+                .join(', ')
+            : tr(t, 'boundaries.worktreesNone'))
+      )
+    )
   }
-
   function InspectorGovernanceCard(props) {
     var g = props.session && props.session.governance
     if (!g || typeof g !== 'object') return null
@@ -3937,49 +4554,95 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var atts = isObj(g.attachments) ? g.attachments : null
     var rows = []
     if (plan && plan.available) {
-      rows.push(h('div', { key: 'plan', className: 'dshpano-sysrow' },
-        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.plan')),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, plan.active ? 'l2.governance.on' : 'l2.governance.off'))))
+      rows.push(
+        h(
+          'div',
+          { key: 'plan', className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.plan')),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, plan.active ? 'l2.governance.on' : 'l2.governance.off'))
+        )
+      )
     }
     if (perm && perm.available) {
-      rows.push(h('div', { key: 'perm', className: 'dshpano-sysrow' },
-        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.permission')),
-        h('span', { className: 'dshpano-card-sub' }, (perm.preset || 'custom') + (perm.sandbox ? ' · ' + tr(t, 'l2.governance.sandbox') + ' ' + perm.sandbox : '') + (perm.approval ? ' · ' + tr(t, 'l2.governance.approval') + ' ' + perm.approval : ''))))
+      rows.push(
+        h(
+          'div',
+          { key: 'perm', className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.permission')),
+          h(
+            'span',
+            { className: 'dshpano-card-sub' },
+            (perm.preset || 'custom') +
+              (perm.sandbox ? ' · ' + tr(t, 'l2.governance.sandbox') + ' ' + perm.sandbox : '') +
+              (perm.approval ? ' · ' + tr(t, 'l2.governance.approval') + ' ' + perm.approval : '')
+          )
+        )
+      )
     }
     if (team && team.available) {
       var tasks = arrOf(team.tasks)
-      rows.push(h('div', { key: 'team', className: 'dshpano-sysrow' },
-        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.team')),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, 'l2.governance.tasks', { pending: num(team.pending), prog: num(team.inProgress), done: num(team.completed) }))))
+      rows.push(
+        h(
+          'div',
+          { key: 'team', className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.team')),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, 'l2.governance.tasks', { pending: num(team.pending), prog: num(team.inProgress), done: num(team.completed) }))
+        )
+      )
       for (var ti = 0; ti < tasks.length && ti < 4; ti++) {
         var task = tasks[ti] || {}
-        rows.push(h('div', { key: 'task' + ti, className: 'dshpano-sysrow' },
-          h('span', { className: 'dshpano-sysrow-main' }, task.subject || task.id || ''),
-          h('span', { className: 'dshpano-card-sub' }, (task.status || '') + (task.owner ? ' · ' + task.owner : '') + (arrOf(task.blockedBy).length ? ' · ' + tr(t, 'l2.governance.taskBlocked') : ''))))
+        rows.push(
+          h(
+            'div',
+            { key: 'task' + ti, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, task.subject || task.id || ''),
+            h(
+              'span',
+              { className: 'dshpano-card-sub' },
+              (task.status || '') + (task.owner ? ' · ' + task.owner : '') + (arrOf(task.blockedBy).length ? ' · ' + tr(t, 'l2.governance.taskBlocked') : '')
+            )
+          )
+        )
       }
     }
     if (wfs && wfs.available && num(wfs.total) > 0) {
-      rows.push(h('div', { key: 'wf', className: 'dshpano-sysrow' },
-        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.workflows')),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.workflow', { n: num(wfs.total), active: num(wfs.active) }))))
+      rows.push(
+        h(
+          'div',
+          { key: 'wf', className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.workflows')),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.workflow', { n: num(wfs.total), active: num(wfs.active) }))
+        )
+      )
     }
     if (atts && atts.available && num(atts.total) > 0) {
-      rows.push(h('div', { key: 'att', className: 'dshpano-sysrow' },
-        h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.attachments')),
-        h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.attach', { n: num(atts.total) }))))
+      rows.push(
+        h(
+          'div',
+          { key: 'att', className: 'dshpano-sysrow' },
+          h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.attachments')),
+          h('span', { className: 'dshpano-card-sub' }, tr(t, 'system.governance.attach', { n: num(atts.total) }))
+        )
+      )
     }
     if (!rows.length) return null
-    return h('section', { className: 'dshpano-card', 'aria-label': tr(t, 'l2.governance.title') },
-      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
-        h('div', { className: 'dshpano-card-head-main' },
+    return h(
+      'section',
+      { className: 'dshpano-card', 'aria-label': tr(t, 'l2.governance.title') },
+      h(
+        'div',
+        { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h(
+          'div',
+          { className: 'dshpano-card-head-main' },
           h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'shield', size: 15 })),
-          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'l2.governance.title')))),
-      h('div', { className: 'dshpano-syslist' }, rows))
+          h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'l2.governance.title'))
+        )
+      ),
+      h('div', { className: 'dshpano-syslist' }, rows)
+    )
   }
-
   // ── Process view root ───────────────────────────────────────────────────
-
-
   // ── v4 · session rail (left column of the 会话 tab) ───────────────────
   // v4.0.0: the left rail is a compact, searchable session list. Clicking a
   // row selects that session in place (no page navigation, no new view).
@@ -3994,65 +4657,114 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var fState = React.useState('all')
     var filter = fState[0]
     var setFilter = fState[1]
-
-    var needle = String(query || '').trim().toLowerCase()
-    var rows = sessions.filter(function (s) {
-      if (needle && sessionTitle(s, t).toLowerCase().indexOf(needle) < 0) return false
-      if (filter === 'running') return s.status === 'running' || s.status === 'waiting'
-      if (filter === 'idle') return s.status === 'idle'
-      return true
-    }).slice().sort(sessionSort)
-
-    return h('aside', { className: 'dshpano-v4-rail', 'aria-label': tr(t, 'v4.sessions.railAria') },
-      h('div', { className: 'dshpano-v4-rail-top' },
+    var needle = String(query || '')
+      .trim()
+      .toLowerCase()
+    var rows = sessions
+      .filter(function (s) {
+        if (needle && sessionTitle(s, t).toLowerCase().indexOf(needle) < 0) return false
+        if (filter === 'running') return s.status === 'running' || s.status === 'waiting'
+        if (filter === 'idle') return s.status === 'idle'
+        return true
+      })
+      .slice()
+      .sort(sessionSort)
+    return h(
+      'aside',
+      { className: 'dshpano-v4-rail', 'aria-label': tr(t, 'v4.sessions.railAria') },
+      h(
+        'div',
+        { className: 'dshpano-v4-rail-top' },
         h('input', {
-          className: 'dshpano-v4-search', type: 'search', value: query,
-          placeholder: tr(t, 'v4.sessions.search'), 'aria-label': tr(t, 'v4.sessions.searchAria'),
-          onChange: function (event) { setQuery(event.target.value) },
+          className: 'dshpano-v4-search',
+          type: 'search',
+          value: query,
+          placeholder: tr(t, 'v4.sessions.search'),
+          'aria-label': tr(t, 'v4.sessions.searchAria'),
+          onChange: function (event) {
+            setQuery(event.target.value)
+          }
         }),
-        h('div', { className: 'dshpano-v4-railpills' },
-          [['all', 'feed.filter.all'], ['running', 'feed.filter.running'], ['idle', 'feed.filter.idle']].map(function (pair) {
-            return h('button', {
-              key: pair[0], type: 'button', className: 'dshpano-v4-pill',
-              'aria-pressed': filter === pair[0] ? 'true' : 'false',
-              onClick: function () { setFilter(pair[0]) },
-            }, tr(t, pair[1]))
-          }))),
-      h('div', { className: 'dshpano-v4-rail-list' },
+        h(
+          'div',
+          { className: 'dshpano-v4-railpills' },
+          [
+            ['all', 'feed.filter.all'],
+            ['running', 'feed.filter.running'],
+            ['idle', 'feed.filter.idle']
+          ].map(function (pair) {
+            return h(
+              'button',
+              {
+                key: pair[0],
+                type: 'button',
+                className: 'dshpano-v4-pill',
+                'aria-pressed': filter === pair[0] ? 'true' : 'false',
+                onClick: function () {
+                  setFilter(pair[0])
+                }
+              },
+              tr(t, pair[1])
+            )
+          })
+        )
+      ),
+      h(
+        'div',
+        { className: 'dshpano-v4-rail-list' },
         rows.length
           ? rows.map(function (s) {
-            var ctx = contextOf(s)
-            var st = s.status || 'idle'
-            return h('button', {
-              key: s.id, type: 'button', className: 'dshpano-v4-railbtn',
-              'aria-current': s.id === selectedId ? 'true' : 'false',
-              onClick: function () { onSelect(s.id) },
-              title: sessionTitle(s, t),
-            },
-              h('span', { className: 'dshpano-v4-railbtn-title' }, sessionTitle(s, t)),
-              h('span', { className: 'dshpano-v4-railbtn-meta' },
-                h('span', { className: 'dshpano-status-dot is-sm', 'data-status': st, 'aria-hidden': 'true' }),
-                h('span', null, tr(t, 'status.' + (STATUS_RANK[st] !== undefined ? st : 'idle'))),
-                ctx ? h('span', null, ' · ' + tr(t, 'session.context', { pct: ctx.pct })) : null))
-          })
-          : h('p', { className: 'dshpano-v4-rail-empty' }, tr(t, 'v4.sessions.empty'))))
+              var ctx = contextOf(s)
+              var st = s.status || 'idle'
+              return h(
+                'button',
+                {
+                  key: s.id,
+                  type: 'button',
+                  className: 'dshpano-v4-railbtn',
+                  'aria-current': s.id === selectedId ? 'true' : 'false',
+                  onClick: function () {
+                    onSelect(s.id)
+                  },
+                  title: sessionTitle(s, t)
+                },
+                h('span', { className: 'dshpano-v4-railbtn-title' }, sessionTitle(s, t)),
+                h(
+                  'span',
+                  { className: 'dshpano-v4-railbtn-meta' },
+                  h('span', { className: 'dshpano-status-dot is-sm', 'data-status': st, 'aria-hidden': 'true' }),
+                  h('span', null, tr(t, 'status.' + (STATUS_RANK[st] !== undefined ? st : 'idle'))),
+                  ctx ? h('span', null, ' · ' + tr(t, 'session.context', { pct: ctx.pct })) : null
+                )
+              )
+            })
+          : h('p', { className: 'dshpano-v4-rail-empty' }, tr(t, 'v4.sessions.empty'))
+      )
+    )
   }
-
   // v4.0.0: every inspector card is always on screen; when the host sends no
   // data for one, it shows a one-line placeholder instead of disappearing, so
   // the right column keeps a stable shape while selecting sessions.
   function V4InspectorSlot(props) {
     if (props.card) return props.card
     var t = props.t
-    return h('section', { className: 'dshpano-card dshpano-v4-icard is-empty', 'aria-label': props.label },
-      h('div', { className: 'dshpano-card-head', style: { marginBottom: '4px' } },
-        h('div', { className: 'dshpano-card-head-main' },
+    return h(
+      'section',
+      { className: 'dshpano-card dshpano-v4-icard is-empty', 'aria-label': props.label },
+      h(
+        'div',
+        { className: 'dshpano-card-head', style: { marginBottom: '4px' } },
+        h(
+          'div',
+          { className: 'dshpano-card-head-main' },
           h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: props.glyph || 'layers', size: 15 })),
           h('h2', { className: 'dshpano-card-mini-title' }, props.label),
-          props.tag ? h('span', { className: 'dshpano-card-sub' }, props.tag) : null)),
-      h('p', { className: 'dshpano-card-sub' }, tr(t, 'v4.sessions.emptyCard')))
+          props.tag ? h('span', { className: 'dshpano-card-sub' }, props.tag) : null
+        )
+      ),
+      h('p', { className: 'dshpano-card-sub' }, tr(t, 'v4.sessions.emptyCard'))
+    )
   }
-
   function ProcessView(props) {
     var data = props.data
     var derived = props.derived
@@ -4064,7 +4776,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var onBack = props.onBack
     var focus = props.focus
     var byId = props.sessionById
-
     var expandedState = React.useState({})
     var expanded = expandedState[0]
     var setExpanded = expandedState[1]
@@ -4083,55 +4794,69 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var turnWindowState = React.useState(V4_TURN_PAGE)
     var turnWindow = turnWindowState[0]
     var setTurnWindow = turnWindowState[1]
-
     // Reset turn/step expansion when switching sessions.
-    React.useEffect(function () {
-      setExpanded({})
-      setExpandedSteps({})
-      setVisibleCounts({})
-      setTurnWindow(V4_TURN_PAGE)
-      focusSeenRef.current = null
-    }, [selectedId])
-
+    React.useEffect(
+      function () {
+        setExpanded({})
+        setExpandedSteps({})
+        setVisibleCounts({})
+        setTurnWindow(V4_TURN_PAGE)
+        focusSeenRef.current = null
+      },
+      [selectedId]
+    )
     // Focus: scroll to the requested step, briefly flash it. The step window
     // (and turn expansion) are derived from flashKey, so the effect also
     // re-runs once flashKey is set and the target node actually exists.
-    React.useEffect(function () {
-      if (!focus || !centerRef.current) return undefined
-      var token = String(focus.turn) + ':' + String(focus.step)
-      if (focusSeenRef.current !== token) {
-        focusSeenRef.current = token
-        if (flashKey === null) { setFlashKey(token); return undefined }
-      }
-      if (flashKey === null) return undefined
-      var root = centerRef.current
-      var target = null
-      try {
-        target = root.querySelector('[data-step="' + String(focus.step) + '"]')
-      } catch (err) {}
-      if (target && typeof target.scrollIntoView === 'function') {
+    React.useEffect(
+      function () {
+        if (!focus || !centerRef.current) return undefined
+        var token = String(focus.turn) + ':' + String(focus.step)
+        if (focusSeenRef.current !== token) {
+          focusSeenRef.current = token
+          if (flashKey === null) {
+            setFlashKey(token)
+            return undefined
+          }
+        }
+        if (flashKey === null) return undefined
+        var root = centerRef.current
+        var target = null
         try {
-          var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          target.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+          target = root.querySelector('[data-step="' + String(focus.step) + '"]')
         } catch (err) {}
-      }
-      var id = setTimeout(function () { setFlashKey(null) }, 1600)
-      return function () { clearTimeout(id) }
-    }, [focus, selectedId, flashKey])
-
+        if (target && typeof target.scrollIntoView === 'function') {
+          try {
+            var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            target.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+          } catch (err) {}
+        }
+        var id = setTimeout(function () {
+          setFlashKey(null)
+        }, 1600)
+        return function () {
+          clearTimeout(id)
+        }
+      },
+      [focus, selectedId, flashKey]
+    )
     var session = selectedId ? byId.get(selectedId) : null
     var railSessions = arrOf(derived && derived.sessions)
-
     if (!session) {
       var noSessions = !arrOf(data && data.sessions).length
-      return h('div', { className: 'dshpano-process dshpano-v4-process dshpano-v4-nosel' },
-        h('div', { className: 'dshpano-state' },
+      return h(
+        'div',
+        { className: 'dshpano-process dshpano-v4-process dshpano-v4-nosel' },
+        h(
+          'div',
+          { className: 'dshpano-state' },
           h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'branch', size: 20 })),
           h('p', { className: 'dshpano-state-title' }, tr(t, noSessions ? 'process.noSessions.title' : 'process.missing.title')),
           h('p', { className: 'dshpano-state-body' }, tr(t, noSessions ? 'process.noSessions.body' : 'process.missing.body')),
-          h('div', { className: 'dshpano-state-action' }, h('button', { type: 'button', className: 'dshpano-btn', onClick: onBack }, tr(t, 'process.backOverview')))))
+          h('div', { className: 'dshpano-state-action' }, h('button', { type: 'button', className: 'dshpano-btn', onClick: onBack }, tr(t, 'process.backOverview')))
+        )
+      )
     }
-
     var p = processOf(session)
     var sm = summaryOf(session, now)
     var title = sessionTitle(session, t)
@@ -4145,7 +4870,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (flashTurn !== null) {
       // A ribbon click can anchor a step in an older turn: never hide it.
       for (var fti = 0; fti < allTurns.length; fti++) {
-        if (String(allTurns[fti] && allTurns[fti].turn) === flashTurn) { if (fti < shownStart) shownStart = fti; break }
+        if (String(allTurns[fti] && allTurns[fti].turn) === flashTurn) {
+          if (fti < shownStart) shownStart = fti
+          break
+        }
       }
     }
     var shownTurns = allTurns.slice(shownStart)
@@ -4154,159 +4882,309 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var lastTurn = shownTurns.length ? shownTurns[shownTurns.length - 1] : null
     var lastKey = lastTurn ? String(lastTurn.turn) : ''
     var turnUsageTotal = lastTurn && lastTurn.usage ? num(lastTurn.usage.total) : 0
-
     function isOpen(turn) {
       var k = String(turn.turn)
       if (expanded[k] !== undefined) return !!expanded[k]
       if (flashTurn !== null && k === flashTurn) return true
       return k === lastKey
     }
-
     // How many trailing steps the focused turn must expose to include the
     // anchored step (0 when this turn is not the focus target).
     function focusVisibleFor(key) {
       if (flashTurn === null || String(key) !== String(flashTurn)) return 0
       for (var i = 0; i < shownTurns.length; i++) {
         if (String(shownTurns[i].turn) !== String(key)) continue
-        var st = arrOf(shownTurns[i].steps).slice().sort(function (a, b) { return num(a && a.step) - num(b && b.step) })
+        var st = arrOf(shownTurns[i].steps)
+          .slice()
+          .sort(function (a, b) {
+            return num(a && a.step) - num(b && b.step)
+          })
         for (var j = 0; j < st.length; j++) if (String(st[j].step) === String(flashStep)) return st.length - j
       }
       return 0
     }
-
     var centerEls = []
-    centerEls.push(h('header', { key: 'head', className: 'dshpano-v4-shead' },
-      h('div', { className: 'dshpano-v4-shead-top' },
-        h('div', { style: { minWidth: 0, flex: '1 1 auto' } },
-          h('h2', { className: 'dshpano-proc-title' }, title)),
-        h('div', { className: 'dshpano-v4-shead-actions' },
-          h('button', { type: 'button', className: 'dshpano-v4-softbtn', onClick: function () { onOpen(session.id) }, 'aria-label': tr(t, 'session.open', { title: title }) },
-            tr(t, 'process.open'), h(Glyph, { name: 'arrowUpRight', size: 13 })))),
-      h('div', { className: 'dshpano-v4-smeta' },
-        h('span', { className: 'dshpano-sub-status' }, h('span', { className: 'dshpano-status-dot is-sm', 'data-status': status, 'aria-hidden': 'true' }), tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle'))),
-        model.id ? h('span', { className: 'dshpano-model-chip', title: model.id + (model.reasoningEffort ? ' · ' + model.reasoningEffort : '') }, (model.display || model.id).length > 30 ? (model.display || model.id).slice(0, 29) + '…' : (model.display || model.id)) : null,
-        h('span', null, tr(t, 'v4.sessions.turnsCount', { n: sm.turns || allTurns.length || 0 })),
-        h('span', null, tr(t, 'v4.sessions.stepsTotal', { n: sm.steps || 0 })),
-        ctxInfo ? h('span', null, tr(t, 'session.context', { pct: ctxInfo.pct })) : null,
-        turnUsageTotal > 0 ? h('span', null, String(compactNumber(turnUsageTotal)) + ' tokens') : null),
-      session.origin === 'subagent' && session.parentSessionId && byId.has(session.parentSessionId)
-        ? h('div', { className: 'dshpano-v4-smeta', style: { marginTop: '2px' } },
-          h('span', { className: 'dshpano-card-sub' }, '↳ '),
-          h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { onSelect(session.parentSessionId) } }, sessionTitle(byId.get(session.parentSessionId), t)))
-        : null))
-
+    centerEls.push(
+      h(
+        'header',
+        { key: 'head', className: 'dshpano-v4-shead' },
+        h(
+          'div',
+          { className: 'dshpano-v4-shead-top' },
+          h('div', { style: { minWidth: 0, flex: '1 1 auto' } }, h('h2', { className: 'dshpano-proc-title' }, title)),
+          h(
+            'div',
+            { className: 'dshpano-v4-shead-actions' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshpano-v4-softbtn',
+                onClick: function () {
+                  onOpen(session.id)
+                },
+                'aria-label': tr(t, 'session.open', { title: title })
+              },
+              tr(t, 'process.open'),
+              h(Glyph, { name: 'arrowUpRight', size: 13 })
+            )
+          )
+        ),
+        h(
+          'div',
+          { className: 'dshpano-v4-smeta' },
+          h(
+            'span',
+            { className: 'dshpano-sub-status' },
+            h('span', { className: 'dshpano-status-dot is-sm', 'data-status': status, 'aria-hidden': 'true' }),
+            tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle'))
+          ),
+          model.id
+            ? h(
+                'span',
+                { className: 'dshpano-model-chip', title: model.id + (model.reasoningEffort ? ' · ' + model.reasoningEffort : '') },
+                (model.display || model.id).length > 30 ? (model.display || model.id).slice(0, 29) + '…' : model.display || model.id
+              )
+            : null,
+          h('span', null, tr(t, 'v4.sessions.turnsCount', { n: sm.turns || allTurns.length || 0 })),
+          h('span', null, tr(t, 'v4.sessions.stepsTotal', { n: sm.steps || 0 })),
+          ctxInfo ? h('span', null, tr(t, 'session.context', { pct: ctxInfo.pct })) : null,
+          turnUsageTotal > 0 ? h('span', null, String(compactNumber(turnUsageTotal)) + ' tokens') : null
+        ),
+        session.origin === 'subagent' && session.parentSessionId && byId.has(session.parentSessionId)
+          ? h(
+              'div',
+              { className: 'dshpano-v4-smeta', style: { marginTop: '2px' } },
+              h('span', { className: 'dshpano-card-sub' }, '↳ '),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshpano-linkbtn',
+                  onClick: function () {
+                    onSelect(session.parentSessionId)
+                  }
+                },
+                sessionTitle(byId.get(session.parentSessionId), t)
+              )
+            )
+          : null
+      )
+    )
     if (!p || !allTurns.length) {
-      centerEls.push(h('div', { key: 'empty', className: 'dshpano-proc-empty' },
-        h('span', { className: 'dshpano-proc-empty-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 19 })),
-        h('p', { className: 'dshpano-proc-empty-title' }, tr(t, 'process.empty.title')),
-        h('p', { className: 'dshpano-proc-empty-body' }, tr(t, 'process.empty.body')),
-        arrOf(session.progress).length ? h('div', { style: { marginTop: '14px', textAlign: 'left', display: 'inline-block', maxWidth: '460px' } },
-          h('div', { className: 'dshpano-progress-block-label' }, tr(t, 'process.empty.legacy')),
-          arrOf(session.progress).slice(-6).reverse().map(function (item, idx) {
-            var kind = item.kind || 'event'
-            var key = 'kind.' + kind
-            var label = tr(t, key)
-            return h('div', { key: idx, className: 'dshpano-progress-row' },
-              h('span', { className: 'dshpano-progress-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: kindGlyph(kind), size: 12 })),
-              h('span', null, h('span', { className: 'dshpano-progress-kind' }, (label === key ? tr(t, 'kind.event') : label) + ' · '),
-                kind === 'tool-call' || kind === 'tool-error' || kind === 'approval' ? h('span', { className: 'dshpano-mono' }, item.text || '') : (item.text || ''),
-                item.detail ? h('span', { className: 'dshpano-progress-kind' }, ' — ' + item.detail) : null))
-          })) : null,
-        h('div', { className: 'dshpano-state-action' },
-          h('button', { type: 'button', className: 'dshpano-btn', onClick: function () { onOpen(session.id) } }, tr(t, 'process.open'), h(Glyph, { name: 'arrowUpRight', size: 14 })))))
+      centerEls.push(
+        h(
+          'div',
+          { key: 'empty', className: 'dshpano-proc-empty' },
+          h('span', { className: 'dshpano-proc-empty-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 19 })),
+          h('p', { className: 'dshpano-proc-empty-title' }, tr(t, 'process.empty.title')),
+          h('p', { className: 'dshpano-proc-empty-body' }, tr(t, 'process.empty.body')),
+          arrOf(session.progress).length
+            ? h(
+                'div',
+                { style: { marginTop: '14px', textAlign: 'left', display: 'inline-block', maxWidth: '460px' } },
+                h('div', { className: 'dshpano-progress-block-label' }, tr(t, 'process.empty.legacy')),
+                arrOf(session.progress)
+                  .slice(-6)
+                  .reverse()
+                  .map(function (item, idx) {
+                    var kind = item.kind || 'event'
+                    var key = 'kind.' + kind
+                    var label = tr(t, key)
+                    return h(
+                      'div',
+                      { key: idx, className: 'dshpano-progress-row' },
+                      h('span', { className: 'dshpano-progress-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: kindGlyph(kind), size: 12 })),
+                      h(
+                        'span',
+                        null,
+                        h('span', { className: 'dshpano-progress-kind' }, (label === key ? tr(t, 'kind.event') : label) + ' · '),
+                        kind === 'tool-call' || kind === 'tool-error' || kind === 'approval' ? h('span', { className: 'dshpano-mono' }, item.text || '') : item.text || '',
+                        item.detail ? h('span', { className: 'dshpano-progress-kind' }, ' — ' + item.detail) : null
+                      )
+                    )
+                  })
+              )
+            : null,
+          h(
+            'div',
+            { className: 'dshpano-state-action' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshpano-btn',
+                onClick: function () {
+                  onOpen(session.id)
+                }
+              },
+              tr(t, 'process.open'),
+              h(Glyph, { name: 'arrowUpRight', size: 14 })
+            )
+          )
+        )
+      )
     } else {
       var turnEls = []
       if (hiddenTurns > 0) {
-        turnEls.push(h('div', { key: 'older', className: 'dshpano-v4-earlier' },
-          h('button', {
-            type: 'button', className: 'dshpano-v4-softbtn', 'aria-label': tr(t, 'v4.sessions.earlierAria', { n: hiddenTurns }),
-            onClick: function () { setTurnWindow(function (n) { return n + V4_TURN_PAGE }) },
-          }, tr(t, 'v4.sessions.earlier', { n: hiddenTurns }))))
+        turnEls.push(
+          h(
+            'div',
+            { key: 'older', className: 'dshpano-v4-earlier' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshpano-v4-softbtn',
+                'aria-label': tr(t, 'v4.sessions.earlierAria', { n: hiddenTurns }),
+                onClick: function () {
+                  setTurnWindow(function (n) {
+                    return n + V4_TURN_PAGE
+                  })
+                }
+              },
+              tr(t, 'v4.sessions.earlier', { n: hiddenTurns })
+            )
+          )
+        )
       }
       for (var ti = 0; ti < shownTurns.length; ti++) {
-        (function (turn) {
+        ;(function (turn) {
           var key = String(turn.turn)
-          turnEls.push(h(TurnBlock, {
-            key: key, turn: turn, t: t, now: now, open: isOpen(turn),
-            onToggleTurn: function () { setExpanded(function (prev) { var next = Object.assign({}, prev); next[key] = !isOpen(turn); return next }) },
-            expandedSteps: expandedSteps,
-            visibleSteps: visibleCounts[key] || DEFAULT_VISIBLE_STEPS,
-            minVisibleSteps: focusVisibleFor(key),
-            onShowEarlier: function (turnNo, page) {
-              setVisibleCounts(function (prev) {
-                var next = Object.assign({}, prev)
-                next[key] = (prev[key] || DEFAULT_VISIBLE_STEPS) + page
-                return next
-              })
-            },
-            onCollapseEarlier: function () {
-              setVisibleCounts(function (prev) {
-                var next = Object.assign({}, prev)
-                next[key] = DEFAULT_VISIBLE_STEPS
-                return next
-              })
-            },
-            onToggleStep: function (turnNo, stepNo, subKey) {
-              var full = String(turnNo) + ':' + String(stepNo)
-              setExpandedSteps(function (prev) {
-                var next = Object.assign({}, prev)
-                var cur = Object.assign({}, next[full] || {})
-                cur[subKey] = !cur[subKey]
-                next[full] = cur
-                return next
-              })
-            },
-            flashKey: flashKey,
-          }))
+          turnEls.push(
+            h(TurnBlock, {
+              key: key,
+              turn: turn,
+              t: t,
+              now: now,
+              open: isOpen(turn),
+              onToggleTurn: function () {
+                setExpanded(function (prev) {
+                  var next = Object.assign({}, prev)
+                  next[key] = !isOpen(turn)
+                  return next
+                })
+              },
+              expandedSteps: expandedSteps,
+              visibleSteps: visibleCounts[key] || DEFAULT_VISIBLE_STEPS,
+              minVisibleSteps: focusVisibleFor(key),
+              onShowEarlier: function (turnNo, page) {
+                setVisibleCounts(function (prev) {
+                  var next = Object.assign({}, prev)
+                  next[key] = (prev[key] || DEFAULT_VISIBLE_STEPS) + page
+                  return next
+                })
+              },
+              onCollapseEarlier: function () {
+                setVisibleCounts(function (prev) {
+                  var next = Object.assign({}, prev)
+                  next[key] = DEFAULT_VISIBLE_STEPS
+                  return next
+                })
+              },
+              onToggleStep: function (turnNo, stepNo, subKey) {
+                var full = String(turnNo) + ':' + String(stepNo)
+                setExpandedSteps(function (prev) {
+                  var next = Object.assign({}, prev)
+                  var cur = Object.assign({}, next[full] || {})
+                  cur[subKey] = !cur[subKey]
+                  next[full] = cur
+                  return next
+                })
+              },
+              flashKey: flashKey
+            })
+          )
         })(shownTurns[ti])
       }
       centerEls.push(h('div', { key: 'turns', className: 'dshpano-proc-turns' }, turnEls))
       if (pending.any) {
-        centerEls.push(h('div', { key: 'wait', className: 'dshpano-waitbar' },
-          h('span', { className: 'dshpano-pending-glyph', 'aria-hidden': 'true', style: { color: 'var(--pano-warn)' } }, h(Glyph, { name: 'alert', size: 14 })),
-          h('span', { className: 'dshpano-waitbar-text' },
-            pending.approvals.length ? tr(t, 'pending.approval', { tool: (pending.approvals[0] && pending.approvals[0].toolName) || 'tool' })
-              : tr(t, 'pending.question', { title: (pending.blockingQ[0] && pending.blockingQ[0].title) || tr(t, 'pending.questionUntitled') }),
-            (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason) ? h('span', { className: 'dshpano-waitbar-sub' }, (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason)) : null),
-          h('button', { type: 'button', className: 'dshpano-btn', onClick: function () { onOpen(session.id) } }, tr(t, 'state.goHandle'), h(Glyph, { name: 'chevronRight', size: 12 }))))
+        centerEls.push(
+          h(
+            'div',
+            { key: 'wait', className: 'dshpano-waitbar' },
+            h('span', { className: 'dshpano-pending-glyph', 'aria-hidden': 'true', style: { color: 'var(--pano-warn)' } }, h(Glyph, { name: 'alert', size: 14 })),
+            h(
+              'span',
+              { className: 'dshpano-waitbar-text' },
+              pending.approvals.length
+                ? tr(t, 'pending.approval', { tool: (pending.approvals[0] && pending.approvals[0].toolName) || 'tool' })
+                : tr(t, 'pending.question', { title: (pending.blockingQ[0] && pending.blockingQ[0].title) || tr(t, 'pending.questionUntitled') }),
+              (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason)
+                ? h('span', { className: 'dshpano-waitbar-sub' }, (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason))
+                : null
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshpano-btn',
+                onClick: function () {
+                  onOpen(session.id)
+                }
+              },
+              tr(t, 'state.goHandle'),
+              h(Glyph, { name: 'chevronRight', size: 12 })
+            )
+          )
+        )
       }
-      if (p.truncated) centerEls.push(h('div', { key: 'trunc', className: 'dshpano-v4-sfoot' },
-        tr(t, 'v4.sessions.stepsTotal', { n: p.stepCount || sm.steps || 0 }) + ' · ' + tr(t, 'v4.sessions.eventsRead', { n: num(session.boundaries && session.boundaries.eventsRead) }) + (session.boundaries && session.boundaries.truncated ? ' · ' + tr(t, 'v4.sessions.windowFrom', { n: num(session.boundaries.windowFromSeq) }) : '')))
+      if (p.truncated)
+        centerEls.push(
+          h(
+            'div',
+            { key: 'trunc', className: 'dshpano-v4-sfoot' },
+            tr(t, 'v4.sessions.stepsTotal', { n: p.stepCount || sm.steps || 0 }) +
+              ' · ' +
+              tr(t, 'v4.sessions.eventsRead', { n: num(session.boundaries && session.boundaries.eventsRead) }) +
+              (session.boundaries && session.boundaries.truncated ? ' · ' + tr(t, 'v4.sessions.windowFrom', { n: num(session.boundaries.windowFromSeq) }) : '')
+          )
+        )
     }
-
     var gov = session.governance && typeof session.governance === 'object' ? session.governance : null
     var govCard = gov ? h(InspectorGovernanceCard, { session: session, t: t }) : null
     var todoCard = Array.isArray(session.todos) && session.todos.length ? h(InspectorTodoCard, { session: session, t: t }) : null
     var goalCard = session.goal && typeof session.goal === 'object' ? h(InspectorGoalCard, { session: session, t: t }) : null
     var boundsCard = session.boundaries && typeof session.boundaries === 'object' ? h(InspectorBoundariesCard, { session: session, t: t }) : null
-
-    return h('div', { className: 'dshpano-process dshpano-v4-process' },
+    return h(
+      'div',
+      { className: 'dshpano-process dshpano-v4-process' },
       h(SessionRail, { sessions: railSessions, t: t, selectedId: session.id, onSelect: onSelect }),
       h('main', { className: 'dshpano-proc-center dshpano-v4-center', ref: centerRef }, centerEls),
-      h('aside', { className: 'dshpano-proc-right dshpano-v4-aside' },
+      h(
+        'aside',
+        { className: 'dshpano-proc-right dshpano-v4-aside' },
         h(V4InspectorSlot, { card: govCard, t: t, label: tr(t, 'l2.governance.title'), glyph: 'shield', tag: tr(t, 'v4.sessions.readonly') }),
         h(V4InspectorSlot, { card: todoCard, t: t, label: tr(t, 'todo.title'), glyph: 'flag' }),
         h(V4InspectorSlot, { card: goalCard, t: t, label: tr(t, 'goal.title'), glyph: 'flag' }),
-        h(V4InspectorSlot, { card: boundsCard, t: t, label: tr(t, 'boundaries.title'), glyph: 'layers' })))
+        h(V4InspectorSlot, { card: boundsCard, t: t, label: tr(t, 'boundaries.title'), glyph: 'layers' })
+      )
+    )
   }
 
-
   // ── Phase 3 · System & extensions page (view: 'system') ──────────────────
-
   function SystemDomainCard(props) {
     var t = props.t
     var title = props.title
     var meta = props.meta
     var available = props.available !== false
-    return h('section', { className: 'dshpano-card dshpano-syscard', 'aria-label': title, 'data-domain': props.domain },
-      h('div', { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
-        h('div', { className: 'dshpano-card-head-main' },
+    return h(
+      'section',
+      { className: 'dshpano-card dshpano-syscard', 'aria-label': title, 'data-domain': props.domain },
+      h(
+        'div',
+        { className: 'dshpano-card-head', style: { marginBottom: '8px' } },
+        h(
+          'div',
+          { className: 'dshpano-card-head-main' },
           h('span', { className: 'dshpano-card-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: props.glyph || 'layers', size: 15 })),
-          h('h2', { className: 'dshpano-card-mini-title' }, title)),
-        meta ? h('span', { className: 'dshpano-card-sub' }, meta) : null),
-      available ? props.children : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.unavailable') + (props.reason ? ' · ' + props.reason : '')))
+          h('h2', { className: 'dshpano-card-mini-title' }, title)
+        ),
+        meta ? h('span', { className: 'dshpano-card-sub' }, meta) : null
+      ),
+      available ? props.children : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.unavailable') + (props.reason ? ' · ' + props.reason : ''))
+    )
   }
-
   function SystemPage(props) {
     var data = props.data
     var t = props.t
@@ -4333,98 +5211,155 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       return h('ul', { className: 'dshpano-syslist' }, items.map(render))
     }
     var pluginChildren = pluginDiag.length
-      ? h('div', null,
-        h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'system.plugins.failed')),
-        sysRows(pluginDiag, function (d, i) {
-          return h('li', { key: 'pd' + i, className: 'dshpano-sysrow' },
-            h('span', { className: 'dshpano-sysrow-main' }, d.moduleName || d.entryId || ''),
-            d.diagnostic ? h('span', { className: 'dshpano-card-sub' }, d.diagnostic) : null)
-        }))
+      ? h(
+          'div',
+          null,
+          h('div', { className: 'dshpano-ins-section-title' }, tr(t, 'system.plugins.failed')),
+          sysRows(pluginDiag, function (d, i) {
+            return h(
+              'li',
+              { key: 'pd' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main' }, d.moduleName || d.entryId || ''),
+              d.diagnostic ? h('span', { className: 'dshpano-card-sub' }, d.diagnostic) : null
+            )
+          })
+        )
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var mcpChildren = mcpItems.length
       ? sysRows(mcpItems.slice(0, 8), function (it, i) {
-        return h('li', { key: 'mi' + i, className: 'dshpano-sysrow' },
-          h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
-          h('span', { className: 'dshpano-card-sub' }, (it.state || '') + (it.toolCount != null ? ' · ' + it.toolCount : '')))
-      })
+          return h(
+            'li',
+            { key: 'mi' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
+            h('span', { className: 'dshpano-card-sub' }, (it.state || '') + (it.toolCount != null ? ' · ' + it.toolCount : ''))
+          )
+        })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
-    var autoChildren = h(React.Fragment, null,
+    var autoChildren = h(
+      React.Fragment,
+      null,
       autoItems.length
         ? sysRows(autoItems.slice(0, 6), function (it, i) {
-          return h('li', { key: 'ai' + i, className: 'dshpano-sysrow' },
-            h('span', { className: 'dshpano-sysrow-main' }, it.title || it.id || ''),
-            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.scheduledAt ? ' · ' + fmtClock(it.scheduledAt) : '')))
-        })
-        : (auto.available !== false ? h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty')) : null))
+            return h(
+              'li',
+              { key: 'ai' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main' }, it.title || it.id || ''),
+              h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.scheduledAt ? ' · ' + fmtClock(it.scheduledAt) : ''))
+            )
+          })
+        : auto.available !== false
+          ? h('p', { className: 'dshpano-card-sub' }, tr(t, 'fold.auto.empty'))
+          : null
+    )
     var skillsChildren = skillItems.length
       ? sysRows(skillItems.slice(0, 12), function (it, i) {
-        return h('li', { key: 'si' + i, className: 'dshpano-sysrow' },
-          h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
-          h('span', { className: 'dshpano-card-sub' }, it.provider || ''))
-      })
+          return h(
+            'li',
+            { key: 'si' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.name || ''),
+            h('span', { className: 'dshpano-card-sub' }, it.provider || '')
+          )
+        })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var modelsChildren = modelItems.length
       ? sysRows(modelItems.slice(0, 12), function (it, i) {
-        return h('li', { key: 'moi' + i, className: 'dshpano-sysrow' },
-          h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
-          h('span', { className: 'dshpano-card-sub' }, it.provider || ''))
-      })
+          return h(
+            'li',
+            { key: 'moi' + i, className: 'dshpano-sysrow' },
+            h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
+            h('span', { className: 'dshpano-card-sub' }, it.provider || '')
+          )
+        })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
-    var slotsChildren = h('div', null,
+    var slotsChildren = h(
+      'div',
+      null,
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.note')),
       slotNodes.length
         ? sysRows(slotNodes.slice(0, 30), function (n, i) {
-          return h('li', { key: 'sl' + i, className: 'dshpano-sysrow' },
-            h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, n.name || ''),
-            h('span', { className: 'dshpano-card-sub' }, (n.kind || '') + ' / ' + (n.scope || '') + ' · ' + arrOf(n.occupants).length))
-        })
-        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.empty')))
+            return h(
+              'li',
+              { key: 'sl' + i, className: 'dshpano-sysrow' },
+              h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, n.name || ''),
+              h('span', { className: 'dshpano-card-sub' }, (n.kind || '') + ' / ' + (n.scope || '') + ' · ' + arrOf(n.occupants).length)
+            )
+          })
+        : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.slots.empty'))
+    )
     var permOptions = arrOf(permDomain.presets)
     var teamItems = arrOf(teamDomain.items)
     var wfItems = arrOf(wfDomain.items)
     var termItems = arrOf(termDomain.items)
     var credItems = arrOf(credDomain.items)
     var permChildren = permOptions.length
-      ? h('div', null,
+      ? h(
+          'div',
+          null,
           h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.permissions.note')),
           sysRows(permOptions.slice(0, 8), function (o, i) {
-            return h('li', { key: 'po' + i, className: 'dshpano-sysrow' },
+            return h(
+              'li',
+              { key: 'po' + i, className: 'dshpano-sysrow' },
               h('span', { className: 'dshpano-sysrow-main' }, o.name || o.value || ''),
-              h('span', { className: 'dshpano-card-sub' }, o.description || ''))
-          }))
+              h('span', { className: 'dshpano-card-sub' }, o.description || '')
+            )
+          })
+        )
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var teamChildren = teamItems.length
       ? sysRows(teamItems.slice(0, 8), function (it, i) {
-          return h('li', { key: 'ti' + i, className: 'dshpano-sysrow' },
+          return h(
+            'li',
+            { key: 'ti' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, it.subject || ''),
-            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.owner ? ' · ' + it.owner : '') + (arrOf(it.blockedBy).length ? ' · blocked' : '')))
+            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.owner ? ' · ' + it.owner : '') + (arrOf(it.blockedBy).length ? ' · blocked' : ''))
+          )
         })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var wfChildren = wfItems.length
       ? sysRows(wfItems.slice(0, 6), function (it, i) {
-          return h('li', { key: 'wi' + i, className: 'dshpano-sysrow' },
+          return h(
+            'li',
+            { key: 'wi' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, it.name || it.id || ''),
-            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + ' · ' + num(it.members) + ' members'))
+            h('span', { className: 'dshpano-card-sub' }, (it.status || '') + ' · ' + num(it.members) + ' members')
+          )
         })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var termChildren = termItems.length
       ? sysRows(termItems.slice(0, 8), function (it, i) {
-          return h('li', { key: 'te' + i, className: 'dshpano-sysrow' },
+          return h(
+            'li',
+            { key: 'te' + i, className: 'dshpano-sysrow' },
             h('span', { className: 'dshpano-sysrow-main' }, it.name || it.sessionId || ''),
-            h('span', { className: 'dshpano-card-sub' }, (it.type || '') + ' · ' + (it.status || '') + (it.pid != null ? ' · pid ' + it.pid : '')))
+            h('span', { className: 'dshpano-card-sub' }, (it.type || '') + ' · ' + (it.status || '') + (it.pid != null ? ' · pid ' + it.pid : ''))
+          )
         })
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.empty'))
     var teleChildren = h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.telemetry.note'))
     var credChildren = credItems.length
-      ? h('div', null,
+      ? h(
+          'div',
+          null,
           h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note')),
           sysRows(credItems.slice(0, 12), function (it, i) {
-            return h('li', { key: 'ci' + i, className: 'dshpano-sysrow' },
+            return h(
+              'li',
+              { key: 'ci' + i, className: 'dshpano-sysrow' },
               h('span', { className: 'dshpano-sysrow-main dshpano-mono' }, it.key || ''),
-              h('span', { className: 'dshpano-card-sub' }, it.configured === true ? tr(t, 'system.credentials.configured') : it.configured === false ? tr(t, 'system.credentials.unconfigured') : tr(t, 'system.credentials.unknown')))
-          }))
+              h(
+                'span',
+                { className: 'dshpano-card-sub' },
+                it.configured === true
+                  ? tr(t, 'system.credentials.configured')
+                  : it.configured === false
+                    ? tr(t, 'system.credentials.unconfigured')
+                    : tr(t, 'system.credentials.unknown')
+              )
+            )
+          })
+        )
       : h('p', { className: 'dshpano-card-sub' }, tr(t, 'system.credentials.note'))
-
     // v4.0.0: four collapsible groups over the same 12 read-only domains.
     var planOn = 0
     var planSessions = arrOf(derived && derived.sessions)
@@ -4433,109 +5368,267 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       if (pg && pg.plan && pg.plan.available && pg.plan.active) planOn++
     }
     var extSum = [
-      plugins.available !== false ? tr(t, 'v4.system.ext.plugins', { total: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) }) : tr(t, 'v4.system.unavailable'),
+      plugins.available !== false
+        ? tr(t, 'v4.system.ext.plugins', { total: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) })
+        : tr(t, 'v4.system.unavailable'),
       mcp.available !== false ? tr(t, 'v4.system.ext.mcp', { on: num(mcp.connected), total: num(mcp.total) }) : tr(t, 'v4.system.unavailable'),
       skills.available !== false ? tr(t, 'v4.system.ext.skills', { n: num(skills.total) }) : tr(t, 'v4.system.unavailable'),
-      models.available !== false ? tr(t, 'v4.system.ext.models', { n: num(models.total) }) : tr(t, 'v4.system.unavailable'),
+      models.available !== false ? tr(t, 'v4.system.ext.models', { n: num(models.total) }) : tr(t, 'v4.system.unavailable')
     ].join(' · ')
     var autoSum = [
       auto.available !== false ? tr(t, 'v4.system.auto.schedule', { total: num(auto.total), active: num(auto.active), paused: num(auto.paused) }) : tr(t, 'v4.system.unavailable'),
-      wfDomain.available !== false ? tr(t, 'v4.system.auto.workflows', { total: num(wfDomain.total), active: num(wfDomain.active) }) : tr(t, 'v4.system.unavailable'),
+      wfDomain.available !== false ? tr(t, 'v4.system.auto.workflows', { total: num(wfDomain.total), active: num(wfDomain.active) }) : tr(t, 'v4.system.unavailable')
     ].join(' · ')
     var govSum = [
       permDomain.available !== false ? tr(t, 'v4.system.gov.permissions', { preset: permDomain.defaultPreset || '—' }) : tr(t, 'v4.system.unavailable'),
       tr(t, 'v4.system.gov.plan', { n: planOn }),
       teamDomain.available !== false ? tr(t, 'v4.system.gov.team', { n: num(teamDomain.total) }) : tr(t, 'v4.system.unavailable'),
-      credDomain.available !== false ? tr(t, 'v4.system.gov.cred', { n: num(credDomain.total) }) : tr(t, 'v4.system.unavailable'),
+      credDomain.available !== false ? tr(t, 'v4.system.gov.cred', { n: num(credDomain.total) }) : tr(t, 'v4.system.unavailable')
     ].join(' · ')
     var runtimeSum = [
       termDomain.available !== false ? tr(t, 'v4.system.runtime.terminals', { live: num(termDomain.live) }) : tr(t, 'v4.system.unavailable'),
-      teleDomain.available !== false ? tr(t, 'v4.system.runtime.telemetry', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : tr(t, 'v4.system.unavailable'),
-      slotsInfo.available ? tr(t, 'v4.system.runtime.slots', { n: slotNodes.length }) : tr(t, 'v4.system.unavailable'),
+      teleDomain.available !== false
+        ? tr(t, 'v4.system.runtime.telemetry', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) })
+        : tr(t, 'v4.system.unavailable'),
+      slotsInfo.available ? tr(t, 'v4.system.runtime.slots', { n: slotNodes.length }) : tr(t, 'v4.system.unavailable')
     ].join(' · ')
-
     function group(key, name, sum, cards, open) {
-      return h('details', { className: 'dshpano-v4-group', key: key, 'data-group': key, open: open ? true : undefined },
-        h('summary', { className: 'dshpano-v4-gsummary' },
+      return h(
+        'details',
+        { className: 'dshpano-v4-group', key: key, 'data-group': key, open: open ? true : undefined },
+        h(
+          'summary',
+          { className: 'dshpano-v4-gsummary' },
           h('span', { className: 'dshpano-v4-gchev', 'aria-hidden': 'true' }, h(Glyph, { name: 'chevronDown', size: 13 })),
           h('span', { className: 'dshpano-v4-gname' }, name),
-          h('span', { className: 'dshpano-v4-gsum' }, sum)),
-        h('div', { className: 'dshpano-v4-gbody' }, cards))
+          h('span', { className: 'dshpano-v4-gsum' }, sum)
+        ),
+        h('div', { className: 'dshpano-v4-gbody' }, cards)
+      )
     }
-
-    var pluginCard = h(SystemDomainCard, { t: t, domain: 'plugins', title: tr(t, 'system.plugins.title'), glyph: 'layers',
-      available: plugins.available, reason: plugins.reason,
-      meta: plugins.available ? tr(t, 'system.plugins.meta', { n: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) }) : null }, pluginChildren)
-    var mcpCard = h(SystemDomainCard, { t: t, domain: 'mcp', title: tr(t, 'system.mcp.title'), glyph: 'wrench',
-      available: mcp.available, reason: mcp.reason,
-      meta: mcp.available ? tr(t, 'system.mcp.meta', { n: num(mcp.total), on: num(mcp.connected), tools: num(mcp.tools) }) : null }, mcpChildren)
-    var autoCard = h(SystemDomainCard, { t: t, domain: 'automation', title: tr(t, 'system.automation.title'), glyph: 'clock',
-      available: auto.available !== false, reason: auto.reason,
-      meta: tr(t, 'system.automation.meta', { n: num(auto.total), on: num(auto.active), goals: num(derived && derived.goalSummary ? derived.goalSummary.total : 0) }) }, autoChildren)
-    var skillsCard = h(SystemDomainCard, { t: t, domain: 'skills', title: tr(t, 'system.skills.title'), glyph: 'flag',
-      available: skills.available, reason: skills.reason,
-      meta: skills.available ? tr(t, 'system.skills.meta', { n: num(skills.total), providers: arrOf(skills.byProvider).length }) : null }, skillsChildren)
-    var modelsCard = h(SystemDomainCard, { t: t, domain: 'models', title: tr(t, 'system.models.title'), glyph: 'bot',
-      available: models.available, reason: models.reason,
-      meta: models.available ? tr(t, 'system.models.meta', { providers: arrOf(models.providers).length, n: num(models.total) }) : null }, modelsChildren)
-    var slotsCard = h(SystemDomainCard, { t: t, domain: 'slots', title: tr(t, 'system.slots.title'), glyph: 'branch',
-      available: slotsInfo.available, reason: slotsInfo.reason,
-      meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null }, slotsChildren)
-    var permCard = h(SystemDomainCard, { t: t, domain: 'permissions', title: tr(t, 'system.permissions.title'), glyph: 'shield',
-      available: permDomain.available, reason: permDomain.reason,
-      meta: permDomain.available ? tr(t, 'system.permissions.meta', { n: permOptions.length, def: permDomain.defaultPreset || '—' }) : null }, permChildren)
-    var teamCard = h(SystemDomainCard, { t: t, domain: 'team', title: tr(t, 'system.team.title'), glyph: 'user',
-      available: teamDomain.available, reason: teamDomain.reason,
-      meta: teamDomain.available ? tr(t, 'system.team.meta', { sessions: num(teamDomain.enabledSessions), n: num(teamDomain.total), pending: num(teamDomain.pending), prog: num(teamDomain.inProgress), done: num(teamDomain.completed) }) : null }, teamChildren)
-    var wfCard = h(SystemDomainCard, { t: t, domain: 'workflows', title: tr(t, 'system.workflows.title'), glyph: 'branch',
-      available: wfDomain.available, reason: wfDomain.reason,
-      meta: wfDomain.available ? tr(t, 'system.workflows.meta', { n: num(wfDomain.total), active: num(wfDomain.active) }) : null }, wfChildren)
-    var termCard = h(SystemDomainCard, { t: t, domain: 'terminals', title: tr(t, 'system.terminals.title'), glyph: 'play',
-      available: termDomain.available, reason: termDomain.reason,
-      meta: termDomain.available ? tr(t, 'system.terminals.meta', { backends: arrOf(termDomain.backends).length, n: num(termDomain.total), live: num(termDomain.live) }) : null }, termChildren)
-    var teleCard = h(SystemDomainCard, { t: t, domain: 'telemetry', title: tr(t, 'system.telemetry.title'), glyph: 'activity',
-      available: teleDomain.available, reason: teleDomain.reason,
-      meta: teleDomain.available ? tr(t, 'system.telemetry.meta', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : null }, teleChildren)
-    var credCard = h(SystemDomainCard, { t: t, domain: 'credentials', title: tr(t, 'system.credentials.title'), glyph: 'shield',
-      available: credDomain.available, reason: credDomain.reason,
-      meta: credDomain.available ? tr(t, 'system.credentials.meta', { n: num(credDomain.total), scopes: arrOf(credDomain.byScope).length }) : null }, credChildren)
-
-    return h('div', { className: 'dshpano-system dshpano-v4-system' },
-      h('div', { className: 'dshpano-v4-systemhead' },
+    var pluginCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'plugins',
+        title: tr(t, 'system.plugins.title'),
+        glyph: 'layers',
+        available: plugins.available,
+        reason: plugins.reason,
+        meta: plugins.available ? tr(t, 'system.plugins.meta', { n: num(plugins.total), on: num(plugins.enabled), bad: num(plugins.failed) }) : null
+      },
+      pluginChildren
+    )
+    var mcpCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'mcp',
+        title: tr(t, 'system.mcp.title'),
+        glyph: 'wrench',
+        available: mcp.available,
+        reason: mcp.reason,
+        meta: mcp.available ? tr(t, 'system.mcp.meta', { n: num(mcp.total), on: num(mcp.connected), tools: num(mcp.tools) }) : null
+      },
+      mcpChildren
+    )
+    var autoCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'automation',
+        title: tr(t, 'system.automation.title'),
+        glyph: 'clock',
+        available: auto.available !== false,
+        reason: auto.reason,
+        meta: tr(t, 'system.automation.meta', { n: num(auto.total), on: num(auto.active), goals: num(derived && derived.goalSummary ? derived.goalSummary.total : 0) })
+      },
+      autoChildren
+    )
+    var skillsCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'skills',
+        title: tr(t, 'system.skills.title'),
+        glyph: 'flag',
+        available: skills.available,
+        reason: skills.reason,
+        meta: skills.available ? tr(t, 'system.skills.meta', { n: num(skills.total), providers: arrOf(skills.byProvider).length }) : null
+      },
+      skillsChildren
+    )
+    var modelsCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'models',
+        title: tr(t, 'system.models.title'),
+        glyph: 'bot',
+        available: models.available,
+        reason: models.reason,
+        meta: models.available ? tr(t, 'system.models.meta', { providers: arrOf(models.providers).length, n: num(models.total) }) : null
+      },
+      modelsChildren
+    )
+    var slotsCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'slots',
+        title: tr(t, 'system.slots.title'),
+        glyph: 'branch',
+        available: slotsInfo.available,
+        reason: slotsInfo.reason,
+        meta: slotsInfo.available ? tr(t, 'system.slots.meta', { n: slotNodes.length }) : null
+      },
+      slotsChildren
+    )
+    var permCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'permissions',
+        title: tr(t, 'system.permissions.title'),
+        glyph: 'shield',
+        available: permDomain.available,
+        reason: permDomain.reason,
+        meta: permDomain.available ? tr(t, 'system.permissions.meta', { n: permOptions.length, def: permDomain.defaultPreset || '—' }) : null
+      },
+      permChildren
+    )
+    var teamCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'team',
+        title: tr(t, 'system.team.title'),
+        glyph: 'user',
+        available: teamDomain.available,
+        reason: teamDomain.reason,
+        meta: teamDomain.available
+          ? tr(t, 'system.team.meta', {
+              sessions: num(teamDomain.enabledSessions),
+              n: num(teamDomain.total),
+              pending: num(teamDomain.pending),
+              prog: num(teamDomain.inProgress),
+              done: num(teamDomain.completed)
+            })
+          : null
+      },
+      teamChildren
+    )
+    var wfCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'workflows',
+        title: tr(t, 'system.workflows.title'),
+        glyph: 'branch',
+        available: wfDomain.available,
+        reason: wfDomain.reason,
+        meta: wfDomain.available ? tr(t, 'system.workflows.meta', { n: num(wfDomain.total), active: num(wfDomain.active) }) : null
+      },
+      wfChildren
+    )
+    var termCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'terminals',
+        title: tr(t, 'system.terminals.title'),
+        glyph: 'play',
+        available: termDomain.available,
+        reason: termDomain.reason,
+        meta: termDomain.available ? tr(t, 'system.terminals.meta', { backends: arrOf(termDomain.backends).length, n: num(termDomain.total), live: num(termDomain.live) }) : null
+      },
+      termChildren
+    )
+    var teleCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'telemetry',
+        title: tr(t, 'system.telemetry.title'),
+        glyph: 'activity',
+        available: teleDomain.available,
+        reason: teleDomain.reason,
+        meta: teleDomain.available ? tr(t, 'system.telemetry.meta', { mode: tr(t, 'system.telemetry.mode.' + (teleDomain.sharing || 'disabled')) }) : null
+      },
+      teleChildren
+    )
+    var credCard = h(
+      SystemDomainCard,
+      {
+        t: t,
+        domain: 'credentials',
+        title: tr(t, 'system.credentials.title'),
+        glyph: 'shield',
+        available: credDomain.available,
+        reason: credDomain.reason,
+        meta: credDomain.available ? tr(t, 'system.credentials.meta', { n: num(credDomain.total), scopes: arrOf(credDomain.byScope).length }) : null
+      },
+      credChildren
+    )
+    return h(
+      'div',
+      { className: 'dshpano-system dshpano-v4-system' },
+      h(
+        'div',
+        { className: 'dshpano-v4-systemhead' },
         h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'system.title')),
-        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'v4.system.head'))),
-      h('div', { className: 'dshpano-v4-groups' },
+        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'v4.system.head'))
+      ),
+      h(
+        'div',
+        { className: 'dshpano-v4-groups' },
         group('ext', tr(t, 'v4.system.group.ext'), extSum, [pluginCard, mcpCard, skillsCard, modelsCard], true),
         group('automation', tr(t, 'v4.system.group.automation'), autoSum, [autoCard, wfCard], false),
         group('governance', tr(t, 'v4.system.group.governance'), govSum, [permCard, teamCard, credCard], false),
-        group('runtime', tr(t, 'v4.system.group.runtime'), runtimeSum, [termCard, teleCard, slotsCard], false)))
+        group('runtime', tr(t, 'v4.system.group.runtime'), runtimeSum, [termCard, teleCard, slotsCard], false)
+      )
+    )
   }
-
   // ── Phase 3 · conversation.session.panel.section slim summary ───────────
-
   function SessionSlimPanel(props) {
     var t = props.t
     var sessionId = props.sessionId
-    var stateTuple = React.useState(function () { return { loading: true, data: null, error: null } })
+    var stateTuple = React.useState(function () {
+      return { loading: true, data: null, error: null }
+    })
     var st = stateTuple[0]
     var setSt = stateTuple[1]
     var mountedRef = React.useRef(true)
-    React.useEffect(function () {
-      mountedRef.current = true
-      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
-      fetchSnapshot(ctrl ? ctrl.signal : undefined).then(function (json) {
-        if (!mountedRef.current) return
-        setSt({ loading: false, data: json, error: null })
-      }).catch(function (err) {
-        if (!mountedRef.current) return
-        setSt({ loading: false, data: null, error: err })
-      })
-      return function () { mountedRef.current = false; try { if (ctrl) ctrl.abort() } catch (err) {} }
-    }, [sessionId])
+    React.useEffect(
+      function () {
+        mountedRef.current = true
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
+        fetchSnapshot(ctrl ? ctrl.signal : undefined)
+          .then(function (json) {
+            if (!mountedRef.current) return
+            setSt({ loading: false, data: json, error: null })
+          })
+          .catch(function (err) {
+            if (!mountedRef.current) return
+            setSt({ loading: false, data: null, error: err })
+          })
+        return function () {
+          mountedRef.current = false
+          try {
+            if (ctrl) ctrl.abort()
+          } catch (err) {}
+        }
+      },
+      [sessionId]
+    )
     var s = null
     if (st.data) {
       var list = arrOf(st.data.sessions)
-      for (var i = 0; i < list.length; i++) if (list[i].id === sessionId) { s = list[i]; break }
+      for (var i = 0; i < list.length; i++)
+        if (list[i].id === sessionId) {
+          s = list[i]
+          break
+        }
     }
     if (st.loading) return h('p', { className: 'dshpano-card-sub dshpano-slim' }, tr(t, 'slim.loading'))
     if (st.error) return h('p', { className: 'dshpano-card-sub dshpano-slim' }, tr(t, 'slim.error'))
@@ -4547,37 +5640,74 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var subs = s.subagents && typeof s.subagents === 'object' ? s.subagents : null
     var goal = s.goal && typeof s.goal === 'object' ? s.goal : null
     var rows = []
-    rows.push(h('div', { key: 'ctx', className: 'dshpano-slim-row' },
-      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.context')),
-      h('span', { className: 'dshpano-slim-v' }, ctxInfo ? ctxInfo.pct + '%' : tr(t, 'slim.none'))))
-    if (todos.length) rows.push(h('div', { key: 'todo', className: 'dshpano-slim-row' },
-      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.todos')),
-      h('span', { className: 'dshpano-slim-v' }, tr(t, 'slim.todoCount', { done: done, total: todos.length }))))
-    if (subs && subs.total > 0) rows.push(h('div', { key: 'subs', className: 'dshpano-slim-row' },
-      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.subagents')),
-      h('span', { className: 'dshpano-slim-v' }, tr(t, 'subagents.active', { active: num(subs.active), n: num(subs.total) }))))
-    if (goal) rows.push(h('div', { key: 'goal', className: 'dshpano-slim-row' },
-      h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.goal')),
-      h('span', { className: 'dshpano-slim-v', title: goal.objective || '' }, tr(t, 'goal.phase.' + (goal.phase || 'active')))))
-    return h('div', { className: 'dshpano-slim' },
+    rows.push(
+      h(
+        'div',
+        { key: 'ctx', className: 'dshpano-slim-row' },
+        h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.context')),
+        h('span', { className: 'dshpano-slim-v' }, ctxInfo ? ctxInfo.pct + '%' : tr(t, 'slim.none'))
+      )
+    )
+    if (todos.length)
+      rows.push(
+        h(
+          'div',
+          { key: 'todo', className: 'dshpano-slim-row' },
+          h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.todos')),
+          h('span', { className: 'dshpano-slim-v' }, tr(t, 'slim.todoCount', { done: done, total: todos.length }))
+        )
+      )
+    if (subs && subs.total > 0)
+      rows.push(
+        h(
+          'div',
+          { key: 'subs', className: 'dshpano-slim-row' },
+          h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.subagents')),
+          h('span', { className: 'dshpano-slim-v' }, tr(t, 'subagents.active', { active: num(subs.active), n: num(subs.total) }))
+        )
+      )
+    if (goal)
+      rows.push(
+        h(
+          'div',
+          { key: 'goal', className: 'dshpano-slim-row' },
+          h('span', { className: 'dshpano-slim-k' }, tr(t, 'slim.goal')),
+          h('span', { className: 'dshpano-slim-v', title: goal.objective || '' }, tr(t, 'goal.phase.' + (goal.phase || 'active')))
+        )
+      )
+    return h(
+      'div',
+      { className: 'dshpano-slim' },
       h('div', { className: 'dshpano-slim-rows' }, rows),
-      h('button', { type: 'button', className: 'dshpano-btn dshpano-slim-open',
-        onClick: function () {
-          if (runtimeRef && typeof runtimeRef.openPanoramaSession === 'function') runtimeRef.openPanoramaSession(sessionId)
-          else if (props.onOpenPanorama) props.onOpenPanorama(sessionId)
-          if (props.dismissOverlay) props.dismissOverlay()
-        } },
-        tr(t, 'slim.open')),
-      h('p', { className: 'dshpano-card-sub' }, tr(t, 'slim.note')))
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'dshpano-btn dshpano-slim-open',
+          onClick: function () {
+            if (runtimeRef && typeof runtimeRef.openPanoramaSession === 'function') runtimeRef.openPanoramaSession(sessionId)
+            else if (props.onOpenPanorama) props.onOpenPanorama(sessionId)
+            if (props.dismissOverlay) props.dismissOverlay()
+          }
+        },
+        tr(t, 'slim.open')
+      ),
+      h('p', { className: 'dshpano-card-sub' }, tr(t, 'slim.note'))
+    )
   }
-
   // ── Phase 3.5 · Settings section (settings.section) ──────────────────────
   // Read/write only the same browser-local display preferences the header
   // already uses (localStorage dsh-panorama.refreshMs); read-only definitions
   // below; no session, plugin, or profile writes.
   function PanoramaSettingsSection(props) {
-    var t = props.t || function (key) { return key }
-    var stateTuple = React.useState(function () { return readSavedRefresh() })
+    var t =
+      props.t ||
+      function (key) {
+        return key
+      }
+    var stateTuple = React.useState(function () {
+      return readSavedRefresh()
+    })
     var refreshMs = stateTuple[0]
     var setRefreshMs = stateTuple[1]
     var onChange = function (event) {
@@ -4585,62 +5715,97 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       saveRefresh(value)
       setRefreshMs(value)
     }
-    var labelOf = function (ms) { return ms === 0 ? tr(t, 'settings.off') : tr(t, 'settings.sec', { n: Math.round(ms / 1000) }) }
-    return h('section', { className: 'dshpano-settings', 'aria-label': tr(t, 'settings.title') },
+    var labelOf = function (ms) {
+      return ms === 0 ? tr(t, 'settings.off') : tr(t, 'settings.sec', { n: Math.round(ms / 1000) })
+    }
+    return h(
+      'section',
+      { className: 'dshpano-settings', 'aria-label': tr(t, 'settings.title') },
       h('h1', { className: 'dshpano-settings-title' }, tr(t, 'settings.title')),
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.sub')),
-      h('div', { className: 'dshpano-card', style: { marginTop: '12px' } },
+      h(
+        'div',
+        { className: 'dshpano-card', style: { marginTop: '12px' } },
         h('label', { className: 'dshpano-settings-label', htmlFor: 'dshpano-settings-refresh' }, tr(t, 'settings.refresh')),
-        h('select', { id: 'dshpano-settings-refresh', className: 'dshpano-select', value: String(refreshMs), onChange: onChange },
-          REFRESH_OPTIONS.map(function (ms) { return h('option', { key: ms, value: String(ms) }, labelOf(ms)) })),
+        h(
+          'select',
+          { id: 'dshpano-settings-refresh', className: 'dshpano-select', value: String(refreshMs), onChange: onChange },
+          REFRESH_OPTIONS.map(function (ms) {
+            return h('option', { key: ms, value: String(ms) }, labelOf(ms))
+          })
+        ),
         h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.refreshHint')),
-        h('p', { className: 'dshpano-card-sub', role: 'status' }, tr(t, 'settings.refreshSaved', { label: labelOf(refreshMs) }))),
-      h('div', { className: 'dshpano-card', style: { marginTop: '12px' } },
+        h('p', { className: 'dshpano-card-sub', role: 'status' }, tr(t, 'settings.refreshSaved', { label: labelOf(refreshMs) }))
+      ),
+      h(
+        'div',
+        { className: 'dshpano-card', style: { marginTop: '12px' } },
         h('h2', { className: 'dshpano-card-mini-title' }, tr(t, 'settings.metricsTitle')),
         h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.metricsBody')),
         h('h2', { className: 'dshpano-card-mini-title', style: { marginTop: '10px' } }, tr(t, 'settings.scopeTitle')),
-        h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.scopeBody'))),
-      h('p', { className: 'dshpano-card-sub', style: { marginTop: '10px' } }, tr(t, 'settings.readonlyNote')))
+        h('p', { className: 'dshpano-card-sub' }, tr(t, 'settings.scopeBody'))
+      ),
+      h('p', { className: 'dshpano-card-sub', style: { marginTop: '10px' } }, tr(t, 'settings.readonlyNote'))
+    )
   }
-
 
   // ── Loading / error / empty ─────────────────────────────────────────────
-
   function LoadingSkeleton(props) {
     var t = props.t
-    return h('div', { 'aria-busy': 'true', 'aria-label': tr(t, 'loading') },
-      h('div', { className: 'dshpano-kpis' }, [0, 1, 2, 3].map(function (i) {
-        return h('div', { key: i, className: 'dshpano-now dshpano-skel-now' },
-          h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '42%', height: '12px' } }),
-          h('div', { className: 'dshpano-skel', style: { width: '34%', height: '24px', marginTop: '7px' } }),
-          h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '72%', marginTop: '6px' } }))
-      })),
-      h('div', { className: 'dshpano-grid' },
-        h('div', { className: 'dshpano-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+    return h(
+      'div',
+      { 'aria-busy': 'true', 'aria-label': tr(t, 'loading') },
+      h(
+        'div',
+        { className: 'dshpano-kpis' },
+        [0, 1, 2, 3].map(function (i) {
+          return h(
+            'div',
+            { key: i, className: 'dshpano-now dshpano-skel-now' },
+            h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '42%', height: '12px' } }),
+            h('div', { className: 'dshpano-skel', style: { width: '34%', height: '24px', marginTop: '7px' } }),
+            h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '72%', marginTop: '6px' } })
+          )
+        })
+      ),
+      h(
+        'div',
+        { className: 'dshpano-grid' },
+        h(
+          'div',
+          { className: 'dshpano-main', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
           [0, 1, 2].map(function (i) {
-            return h('div', { key: i, className: 'dshpano-card' },
+            return h(
+              'div',
+              { key: i, className: 'dshpano-card' },
               h('div', { className: 'dshpano-skel', style: { width: '52%', height: '18px' } }),
               h('div', { className: 'dshpano-skel dshpano-skel-line', style: { width: '32%', marginTop: '9px' } }),
-              h('div', { className: 'dshpano-skel', style: { width: '100%', height: '27px', marginTop: '11px' } }))
-          })),
-        h('div', { className: 'dshpano-side' },
+              h('div', { className: 'dshpano-skel', style: { width: '100%', height: '27px', marginTop: '11px' } })
+            )
+          })
+        ),
+        h(
+          'div',
+          { className: 'dshpano-side' },
           h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '122px' } })),
           h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '96px' } })),
-          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '72px' } })))))
+          h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '72px' } }))
+        )
+      )
+    )
   }
-
   function ErrorState(props) {
     var t = props.t
-    return h('div', { className: 'dshpano-state dshpano-state-error', role: 'alert' },
+    return h(
+      'div',
+      { className: 'dshpano-state dshpano-state-error', role: 'alert' },
       h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 20 })),
       h('p', { className: 'dshpano-state-title' }, tr(t, 'error.title')),
       h('p', { className: 'dshpano-state-body' }, errorText(props.error, t)),
-      h('div', { className: 'dshpano-state-action' },
-        h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-primary', onClick: props.onRetry }, tr(t, 'error.retry'))))
+      h('div', { className: 'dshpano-state-action' }, h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-primary', onClick: props.onRetry }, tr(t, 'error.retry')))
+    )
   }
-
   // ── v4 · Overview (此刻) body ───────────────────────────────────────────
-
   function OverviewBody(props) {
     var d = props.derived
     var t = props.t
@@ -4650,53 +5815,71 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var filter = props.filter
     var setFilter = props.setFilter
     var needs = needsYouItems(d, t, now)
-    return h('div', { className: 'dshpano-l1 dshpano-v4-now' },
+    return h(
+      'div',
+      { className: 'dshpano-l1 dshpano-v4-now' },
       h(KpiRow, { derived: d, t: t, onFilter: setFilter }),
-      h('div', { className: 'dshpano-v4-nowgrid' },
-        h('div', { className: 'dshpano-main dshpano-v4-nowmain' },
-          h(NeedsYou, { rows: needs, t: t, onOpen: props.onOpen, onAll: function () { setFilter('waiting') } }),
+      h(
+        'div',
+        { className: 'dshpano-v4-nowgrid' },
+        h(
+          'div',
+          { className: 'dshpano-main dshpano-v4-nowmain' },
+          h(NeedsYou, {
+            rows: needs,
+            t: t,
+            onOpen: props.onOpen,
+            onAll: function () {
+              setFilter('waiting')
+            }
+          }),
           h(Feed, {
-            derived: d, t: t, now: now, sessionById: byId,
-            onOpen: props.onOpen, onProcess: props.onProcess,
-            filter: filter, onFilter: setFilter,
-            modelCount: props.modelCount,
-          })),
-        h('div', { className: 'dshpano-side dshpano-v4-nowside' },
+            derived: d,
+            t: t,
+            now: now,
+            sessionById: byId,
+            onOpen: props.onOpen,
+            onProcess: props.onProcess,
+            filter: filter,
+            onFilter: setFilter,
+            modelCount: props.modelCount
+          })
+        ),
+        h(
+          'div',
+          { className: 'dshpano-side dshpano-v4-nowside' },
           h(ActivityPulse, { activity: d.activity, t: t }),
           h(TodayCard, { today: d.today, derived: d, t: t }),
-          h(OutsideCard, { derived: d, t: t, now: now, data: data }))))
+          h(OutsideCard, { derived: d, t: t, now: now, data: data })
+        )
+      )
+    )
   }
-
   // ── v4 · storage helpers for view state ─────────────────────────────────
-
   var STORAGE_KEY = 'dsh-panorama.refreshMs'
   var SEL_KEY = 'dsh-panorama.session'
   // One-time fallback for the 2.x key prefix (users keep their saved view state).
   var LEGACY_PREFIX = 'dsh.view-overview.'
-
   function readStored(key, suffix) {
     if (!window.localStorage) return null
     var value = window.localStorage.getItem(key)
     if (value === null || value === undefined) value = window.localStorage.getItem(LEGACY_PREFIX + suffix)
     return value === undefined ? null : value
   }
-
   function readSavedRefresh() {
     try {
       var raw = readStored(STORAGE_KEY, 'refreshMs')
-      if (raw === null || raw === '' ) return DEFAULT_REFRESH_MS
+      if (raw === null || raw === '') return DEFAULT_REFRESH_MS
       var value = Number(raw)
       if (REFRESH_OPTIONS.indexOf(value) >= 0) return value
     } catch (err) {}
     return DEFAULT_REFRESH_MS
   }
-
   function saveRefresh(value) {
     try {
       if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, String(value))
     } catch (err) {}
   }
-
   // v4.0.0 preferences: all browser-local, all optional (read failures fall
   // back to the documented default), all written inside try/catch because the
   // desktop shell may refuse localStorage writes.
@@ -4709,17 +5892,34 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     return fallback
   }
   function writePref(key, value) {
-    try { if (window.localStorage) window.localStorage.setItem(key, String(value)) } catch (err) {}
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, String(value))
+    } catch (err) {}
   }
-  function readSavedTheme() { return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto') }
-  function saveTheme(value) { writePref(V4_THEME_KEY, value) }
-  function readSavedDensity() { return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') }
-  function saveDensity(value) { writePref(V4_DENSITY_KEY, value) }
-  function readSavedDefaultTab() { return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') }
-  function saveDefaultTab(value) { writePref(V4_DEFAULT_TAB_KEY, value) }
-  function readSavedTab() { return readPref(V4_TAB_KEY, V4_TABS, null) }
-  function saveTab(value) { writePref(V4_TAB_KEY, value) }
-
+  function readSavedTheme() {
+    return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto')
+  }
+  function saveTheme(value) {
+    writePref(V4_THEME_KEY, value)
+  }
+  function readSavedDensity() {
+    return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable')
+  }
+  function saveDensity(value) {
+    writePref(V4_DENSITY_KEY, value)
+  }
+  function readSavedDefaultTab() {
+    return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now')
+  }
+  function saveDefaultTab(value) {
+    writePref(V4_DEFAULT_TAB_KEY, value)
+  }
+  function readSavedTab() {
+    return readPref(V4_TAB_KEY, V4_TABS, null)
+  }
+  function saveTab(value) {
+    writePref(V4_TAB_KEY, value)
+  }
   var PENDING_VIEW_KEY = 'dsh-panorama.pendingView'
   // In-memory deep-link request shared by the slim section and the page in the
   // same browser realm. localStorage in the desktop shell is read-only from
@@ -4737,7 +5937,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     viewRequest = null
     return r
   }
-
   function readSavedView() {
     // v4.0.0: a session's workspace is the 会话 tab; the slim panel's pending
     // request opens the 会话 tab with that session selected.
@@ -4750,7 +5949,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (viewRequest && viewRequest.view === 'process') return 'process'
     return 'overview'
   }
-
   function readSavedSession() {
     if (viewRequest && viewRequest.sessionId) return viewRequest.sessionId
     try {
@@ -4758,11 +5956,14 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     } catch (err) {}
     return null
   }
-
   function saveSession(id) {
-    try { if (window.localStorage) { if (id) window.localStorage.setItem(SEL_KEY, id); else window.localStorage.removeItem(SEL_KEY) } } catch (err) {}
+    try {
+      if (window.localStorage) {
+        if (id) window.localStorage.setItem(SEL_KEY, id)
+        else window.localStorage.removeItem(SEL_KEY)
+      }
+    } catch (err) {}
   }
-
   /** Pick a default session to inspect: waiting → running → background → idle. */
   function pickDefaultSession(data) {
     var sessions = arrOf(data && data.sessions)
@@ -4771,11 +5972,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     for (var i = 0; i < ordered.length; i++) if (ordered[i].origin !== 'subagent') return ordered[i].id
     return ordered[0].id
   }
-
   /** URL hash: #now | #sessions | #system | #settings, and #sessions/<id>. */
   function parseHash() {
     var raw = ''
-    try { raw = String(window.location.hash || '').replace(/^#/, '') } catch (err) {}
+    try {
+      raw = String(window.location.hash || '').replace(/^#/, '')
+    } catch (err) {}
     if (!raw) return null
     var parts = raw.split('/')
     var tab = parts[0]
@@ -4793,67 +5995,144 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       else if (window.location) window.location.hash = next
     } catch (err) {}
   }
-
   // ── v4 · theme switch / settings tab ────────────────────────────────────
-
   function ThemeSwitch(props) {
     var t = props.t
-    return h('div', { className: 'dshpano-v4-seg', role: 'group', 'aria-label': tr(t, 'v4.theme.aria') },
+    return h(
+      'div',
+      { className: 'dshpano-v4-seg', role: 'group', 'aria-label': tr(t, 'v4.theme.aria') },
       ['auto', 'light', 'dark'].map(function (id) {
-        return h('button', {
-          key: id, type: 'button', className: 'dshpano-v4-segbtn',
-          'aria-pressed': props.theme === id ? 'true' : 'false',
-          title: tr(t, 'v4.theme.' + id),
-          onClick: function () { props.onTheme(id) },
-        }, tr(t, 'v4.theme.' + id))
-      }))
+        return h(
+          'button',
+          {
+            key: id,
+            type: 'button',
+            className: 'dshpano-v4-segbtn',
+            'aria-pressed': props.theme === id ? 'true' : 'false',
+            title: tr(t, 'v4.theme.' + id),
+            onClick: function () {
+              props.onTheme(id)
+            }
+          },
+          tr(t, 'v4.theme.' + id)
+        )
+      })
+    )
   }
-
   function SettingsTab(props) {
     var t = props.t
     function row(titleKey, descKey, options, current, onPick) {
-      return h('div', { className: 'dshpano-v4-setrow' },
-        h('div', { className: 'dshpano-v4-setdesc' },
+      return h(
+        'div',
+        { className: 'dshpano-v4-setrow' },
+        h(
+          'div',
+          { className: 'dshpano-v4-setdesc' },
           h('div', { className: 'dshpano-v4-setname' }, tr(t, titleKey)),
-          h('div', { className: 'dshpano-v4-sethelp' }, tr(t, descKey))),
-        h('div', { className: 'dshpano-v4-opts', role: 'group', 'aria-label': tr(t, titleKey) },
+          h('div', { className: 'dshpano-v4-sethelp' }, tr(t, descKey))
+        ),
+        h(
+          'div',
+          { className: 'dshpano-v4-opts', role: 'group', 'aria-label': tr(t, titleKey) },
           options.map(function (o) {
-            return h('button', {
-              key: o[0], type: 'button', className: 'dshpano-v4-opt',
-              'aria-pressed': current === o[0] ? 'true' : 'false',
-              onClick: function () { onPick(o[0]) },
-            }, tr(t, o[1]))
-          })))
+            return h(
+              'button',
+              {
+                key: o[0],
+                type: 'button',
+                className: 'dshpano-v4-opt',
+                'aria-pressed': current === o[0] ? 'true' : 'false',
+                onClick: function () {
+                  onPick(o[0])
+                }
+              },
+              tr(t, o[1])
+            )
+          })
+        )
+      )
     }
-    return h('div', { className: 'dshpano-v4-settings' },
-      h('div', { className: 'dshpano-v4-sethead' },
+    return h(
+      'div',
+      { className: 'dshpano-v4-settings' },
+      h(
+        'div',
+        { className: 'dshpano-v4-sethead' },
         h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'v4.settings.title')),
-        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'v4.settings.sub'))),
-      h('div', { className: 'dshpano-card dshpano-v4-setcard' },
-        row('v4.settings.theme', 'v4.settings.themeDesc', [['auto', 'v4.theme.auto'], ['light', 'v4.theme.light'], ['dark', 'v4.theme.dark']], props.theme, props.onTheme),
-        row('v4.settings.refresh', 'v4.settings.refreshDesc', [[10000, 'v4.settings.sec10'], [30000, 'v4.settings.sec30'], [60000, 'v4.settings.sec60']], props.refreshMs, props.onRefreshPick),
-        row('v4.settings.defaultTab', 'v4.settings.defaultTabDesc', [['now', 'v4.tab.now'], ['sessions', 'v4.tab.sessions'], ['system', 'v4.tab.system']], props.defaultTab, props.onDefaultTab),
-        row('v4.settings.density', 'v4.settings.densityDesc', [['comfortable', 'v4.settings.densityComfortable'], ['compact', 'v4.settings.densityCompact']], props.density, props.onDensity)),
-      h('div', { className: 'dshpano-v4-about' },
-        h('span', null, 'dsh-panorama 0.1.0 · ' + tr(t, 'v4.settings.foot')),
-        h('span', null, tr(t, 'v4.foot.shortcut'))))
+        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'v4.settings.sub'))
+      ),
+      h(
+        'div',
+        { className: 'dshpano-card dshpano-v4-setcard' },
+        row(
+          'v4.settings.theme',
+          'v4.settings.themeDesc',
+          [
+            ['auto', 'v4.theme.auto'],
+            ['light', 'v4.theme.light'],
+            ['dark', 'v4.theme.dark']
+          ],
+          props.theme,
+          props.onTheme
+        ),
+        row(
+          'v4.settings.refresh',
+          'v4.settings.refreshDesc',
+          [
+            [10000, 'v4.settings.sec10'],
+            [30000, 'v4.settings.sec30'],
+            [60000, 'v4.settings.sec60']
+          ],
+          props.refreshMs,
+          props.onRefreshPick
+        ),
+        row(
+          'v4.settings.defaultTab',
+          'v4.settings.defaultTabDesc',
+          [
+            ['now', 'v4.tab.now'],
+            ['sessions', 'v4.tab.sessions'],
+            ['system', 'v4.tab.system']
+          ],
+          props.defaultTab,
+          props.onDefaultTab
+        ),
+        row(
+          'v4.settings.density',
+          'v4.settings.densityDesc',
+          [
+            ['comfortable', 'v4.settings.densityComfortable'],
+            ['compact', 'v4.settings.densityCompact']
+          ],
+          props.density,
+          props.onDensity
+        )
+      ),
+      h('div', { className: 'dshpano-v4-about' }, h('span', null, 'dsh-panorama 0.1.0 · ' + tr(t, 'v4.settings.foot')), h('span', null, tr(t, 'v4.foot.shortcut')))
+    )
   }
-
   // ── v4 · the page ───────────────────────────────────────────────────────
-
   function OverviewPage(props) {
     var t = props.t
     var runtime = props.runtime
-    var stateTuple = React.useState(function () { return { data: null, error: null, loading: true, refreshing: false, updatedAt: 0 } })
+    var stateTuple = React.useState(function () {
+      return { data: null, error: null, loading: true, refreshing: false, updatedAt: 0 }
+    })
     var state = stateTuple[0]
     var setState = stateTuple[1]
-    var nowTuple = React.useState(function () { return Date.now() })
+    var nowTuple = React.useState(function () {
+      return Date.now()
+    })
     var now = nowTuple[0]
     var setNow = nowTuple[1]
-    var refreshTuple = React.useState(function () { return runtime.defaultRefreshMs })
+    var refreshTuple = React.useState(function () {
+      return runtime.defaultRefreshMs
+    })
     var refreshMs = refreshTuple[0]
     var setRefreshMs = refreshTuple[1]
-    var viewTuple = React.useState(function () { return readSavedView() })
+    var viewTuple = React.useState(function () {
+      return readSavedView()
+    })
     var view = viewTuple[0]
     var setView = viewTuple[1]
     var selTuple = React.useState(function () {
@@ -4871,22 +6150,32 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var tabTuple = React.useState(function () {
       var h0 = parseHash()
       var saved = readSavedTab()
-      var initial = h0 ? h0.tab : (view === 'process' ? 'sessions' : (saved || readSavedDefaultTab()))
+      var initial = h0 ? h0.tab : view === 'process' ? 'sessions' : saved || readSavedDefaultTab()
       return initial
     })
     var tab = tabTuple[0]
     var setTabState = tabTuple[1]
-    var themeTuple = React.useState(function () { return readSavedTheme() })
+    var themeTuple = React.useState(function () {
+      return readSavedTheme()
+    })
     var theme = themeTuple[0]
     var setThemeState = themeTuple[1]
-    var densityTuple = React.useState(function () { return readSavedDensity() })
+    var densityTuple = React.useState(function () {
+      return readSavedDensity()
+    })
     var density = densityTuple[0]
     var setDensityState = densityTuple[1]
-    var defaultTabTuple = React.useState(function () { return readSavedDefaultTab() })
+    var defaultTabTuple = React.useState(function () {
+      return readSavedDefaultTab()
+    })
     var defaultTab = defaultTabTuple[0]
     var setDefaultTabState = defaultTabTuple[1]
     var sysDarkTuple = React.useState(function () {
-      try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) } catch (err) { return false }
+      try {
+        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      } catch (err) {
+        return false
+      }
     })
     var sysDark = sysDarkTuple[0]
     var setSysDark = sysDarkTuple[1]
@@ -4894,10 +6183,11 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var mountedRef = React.useRef(true)
     var rootRef = React.useRef(null)
     var ctxRef = runtime.ctx || null
-    var slotsTuple = React.useState(function () { return { available: false, nodes: [], reason: 'not-read' } })
+    var slotsTuple = React.useState(function () {
+      return { available: false, nodes: [], reason: 'not-read' }
+    })
     var slotsInfo = slotsTuple[0]
     var setSlotsInfo = slotsTuple[1]
-
     var readSlotsInfo = React.useCallback(function () {
       try {
         var slotsSvc = ctxRef && ctxRef.slots
@@ -4910,7 +6200,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           var xs = arrOf(list)
           for (var wi = 0; wi < xs.length && out.length < 160; wi++) {
             var n = xs[wi]
-            if (!n || n.type !== 'slot') { if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1); continue }
+            if (!n || n.type !== 'slot') {
+              if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
+              continue
+            }
             out.push({ name: n.name || '', kind: n.kind || '', scope: n.scope || '', occupants: arrOf(n.occupants) })
             if (arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
           }
@@ -4921,36 +6214,46 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         setSlotsInfo({ available: false, nodes: [], reason: 'error' })
       }
     }, [])
-    React.useEffect(function () { readSlotsInfo() }, [readSlotsInfo])
-
+    React.useEffect(
+      function () {
+        readSlotsInfo()
+      },
+      [readSlotsInfo]
+    )
     var load = React.useCallback(function () {
       if (abortRef.current) {
-        try { abortRef.current.abort() } catch (err) {}
+        try {
+          abortRef.current.abort()
+        } catch (err) {}
       }
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null
       abortRef.current = controller
       setState(function (prev) {
         return { data: prev.data, error: null, loading: prev.data === null, refreshing: true, updatedAt: prev.updatedAt }
       })
-      fetchSnapshot(controller ? controller.signal : undefined).then(function (json) {
-        if (!mountedRef.current || abortRef.current !== controller) return
-        abortRef.current = null
-        setState({ data: json, error: null, loading: false, refreshing: false, updatedAt: Date.now() })
-      }).catch(function (err) {
-        if (err && err.name === 'AbortError') return
-        if (!mountedRef.current || abortRef.current !== controller) return
-        abortRef.current = null
-        setState(function (prev) {
-          return { data: prev.data, error: err, loading: false, refreshing: false, updatedAt: prev.updatedAt }
+      fetchSnapshot(controller ? controller.signal : undefined)
+        .then(function (json) {
+          if (!mountedRef.current || abortRef.current !== controller) return
+          abortRef.current = null
+          setState({ data: json, error: null, loading: false, refreshing: false, updatedAt: Date.now() })
         })
-      })
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') return
+          if (!mountedRef.current || abortRef.current !== controller) return
+          abortRef.current = null
+          setState(function (prev) {
+            return { data: prev.data, error: err, loading: false, refreshing: false, updatedAt: prev.updatedAt }
+          })
+        })
     }, [])
-
     React.useEffect(function () {
       function onViewRequest() {
         var req = takeViewRequest()
         if (!req) return
-        if (req.sessionId) { setSelectedId(req.sessionId); saveSession(req.sessionId) }
+        if (req.sessionId) {
+          setSelectedId(req.sessionId)
+          saveSession(req.sessionId)
+        }
         setView(req.view || 'process')
         setTabState('sessions')
         setFocus(null)
@@ -4958,44 +6261,58 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('dsh-panorama:view-request', onViewRequest)
       onViewRequest()
       return function () {
-        try { if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('dsh-panorama:view-request', onViewRequest) } catch (err) {}
+        try {
+          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('dsh-panorama:view-request', onViewRequest)
+        } catch (err) {}
       }
     }, [])
-
-    React.useEffect(function () {
-      mountedRef.current = true
-      load()
-      return function () {
-        mountedRef.current = false
-        if (abortRef.current) {
-          try { abortRef.current.abort() } catch (err) {}
-          abortRef.current = null
-        }
-      }
-    }, [load])
-
-    React.useEffect(function () {
-      var id = setInterval(function () { setNow(Date.now()) }, 1000)
-      return function () { clearInterval(id) }
-    }, [])
-
-    React.useEffect(function () {
-      var ms = refreshMs
-      if (!ms || ms <= 0) return undefined
-      function tick() {
-        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    React.useEffect(
+      function () {
+        mountedRef.current = true
         load()
+        return function () {
+          mountedRef.current = false
+          if (abortRef.current) {
+            try {
+              abortRef.current.abort()
+            } catch (err) {}
+            abortRef.current = null
+          }
+        }
+      },
+      [load]
+    )
+    React.useEffect(function () {
+      var id = setInterval(function () {
+        setNow(Date.now())
+      }, 1000)
+      return function () {
+        clearInterval(id)
       }
-      var id = setInterval(tick, ms)
-      return function () { clearInterval(id) }
-    }, [refreshMs, load])
-
+    }, [])
+    React.useEffect(
+      function () {
+        var ms = refreshMs
+        if (!ms || ms <= 0) return undefined
+        function tick() {
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+          load()
+        }
+        var id = setInterval(tick, ms)
+        return function () {
+          clearInterval(id)
+        }
+      },
+      [refreshMs, load]
+    )
     // Follow the OS theme while the preference is "auto".
     React.useEffect(function () {
       try {
         if (!window.matchMedia) return undefined
         var mq = window.matchMedia('(prefers-color-scheme: dark)')
-        var onChange = function (event) { setSysDark(!!event.matches) }
+        var onChange = function (event) {
+          setSysDark(!!event.matches)
+        }
         if (mq.addEventListener) mq.addEventListener('change', onChange)
         else if (mq.addListener) mq.addListener(onChange)
         return function () {
@@ -5004,14 +6321,17 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
             else if (mq.removeListener) mq.removeListener(onChange)
           } catch (err) {}
         }
-      } catch (err) { return undefined }
+      } catch (err) {
+        return undefined
+      }
     }, [])
-
     // Keep the URL hash in sync with the active tab / selected session.
-    React.useEffect(function () {
-      writeHash(tab, tab === 'sessions' ? (selectedId || '') : '')
-    }, [tab, selectedId])
-
+    React.useEffect(
+      function () {
+        writeHash(tab, tab === 'sessions' ? selectedId || '' : '')
+      },
+      [tab, selectedId]
+    )
     // Back/forward or a hand-edited hash moves between tabs.
     React.useEffect(function () {
       function onHashChange() {
@@ -5023,38 +6343,48 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       }
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('hashchange', onHashChange)
       return function () {
-        try { if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('hashchange', onHashChange) } catch (err) {}
+        try {
+          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('hashchange', onHashChange)
+        } catch (err) {}
       }
     }, [])
-
     var applyTab = React.useCallback(function (next) {
       if (V4_TABS.indexOf(next) < 0) return
       setTabState(next)
       saveTab(next)
       setFocus(null)
     }, [])
-
-    var onTabKeyDown = React.useCallback(function (event) {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-      var target = event.target
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
-      if (event.preventDefault) event.preventDefault()
-      var cur = V4_TABS.indexOf(tab)
-      var next = event.key === 'ArrowRight' ? (cur + 1) % V4_TABS.length : (cur + V4_TABS.length - 1) % V4_TABS.length
-      applyTab(V4_TABS[next])
-      try {
-        var btn = document.getElementById('dshpano-tab-' + V4_TABS[next])
-        if (btn && typeof btn.focus === 'function') btn.focus()
-      } catch (err) {}
-    }, [tab, applyTab])
-
-    var onRefresh = React.useCallback(function () { load() }, [load])
-    var onRefreshPick = React.useCallback(function (value) {
-      var ms = Number(value) || 0
-      if (REFRESH_OPTIONS.indexOf(ms) < 0) return
-      setRefreshMs(ms)
-      runtime.saveRefreshMs(ms)
-    }, [runtime])
+    var onTabKeyDown = React.useCallback(
+      function (event) {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        var target = event.target
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+        if (event.preventDefault) event.preventDefault()
+        var cur = V4_TABS.indexOf(tab)
+        var next = event.key === 'ArrowRight' ? (cur + 1) % V4_TABS.length : (cur + V4_TABS.length - 1) % V4_TABS.length
+        applyTab(V4_TABS[next])
+        try {
+          var btn = document.getElementById('dshpano-tab-' + V4_TABS[next])
+          if (btn && typeof btn.focus === 'function') btn.focus()
+        } catch (err) {}
+      },
+      [tab, applyTab]
+    )
+    var onRefresh = React.useCallback(
+      function () {
+        load()
+      },
+      [load]
+    )
+    var onRefreshPick = React.useCallback(
+      function (value) {
+        var ms = Number(value) || 0
+        if (REFRESH_OPTIONS.indexOf(ms) < 0) return
+        setRefreshMs(ms)
+        runtime.saveRefreshMs(ms)
+      },
+      [runtime]
+    )
     var onTheme = React.useCallback(function (value) {
       if (['auto', 'light', 'dark'].indexOf(value) < 0) return
       setThemeState(value)
@@ -5070,17 +6400,25 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       setDefaultTabState(value)
       saveDefaultTab(value)
     }, [])
-    var onOpen = React.useCallback(function (sessionId) { runtime.openSession(sessionId) }, [])
-    var onRetry = React.useCallback(function () { load() }, [load])
-
+    var onOpen = React.useCallback(function (sessionId) {
+      runtime.openSession(sessionId)
+    }, [])
+    var onRetry = React.useCallback(
+      function () {
+        load()
+      },
+      [load]
+    )
     var data = state.data
     var derived = data ? deriveView(data, now) : null
-    var sessionById = React.useMemo(function () {
-      var map = new Map()
-      if (data) for (var i = 0; i < data.sessions.length; i++) map.set(data.sessions[i].id, data.sessions[i])
-      return map
-    }, [data])
-
+    var sessionById = React.useMemo(
+      function () {
+        var map = new Map()
+        if (data) for (var i = 0; i < data.sessions.length; i++) map.set(data.sessions[i].id, data.sessions[i])
+        return map
+      },
+      [data]
+    )
     // v2.3: one model in use -> one hint; several -> count + per-card chips.
     // (v4.0.0 fixes a hoisting bug: this used to be computed after bodyEl.)
     var modelHint = null
@@ -5093,151 +6431,237 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         if (!mm) continue
         var mid = mm.id || mm.model || ''
         if (!mid) continue
-        if (!modelIds[mid]) { modelIds[mid] = true; if (!modelLabel) modelLabel = mm.display || mm.id || mm.model || '' }
+        if (!modelIds[mid]) {
+          modelIds[mid] = true
+          if (!modelLabel) modelLabel = mm.display || mm.id || mm.model || ''
+        }
       }
       modelCount = Object.keys(modelIds).length
       if (modelCount === 1 && modelLabel) modelHint = { text: tr(t, 'toolbar.model', { model: modelLabel }), title: tr(t, 'toolbar.modelTitle', { model: modelLabel }) }
       else if (modelCount > 1) modelHint = { text: tr(t, 'toolbar.models', { n: modelCount }), title: tr(t, 'toolbar.modelsTitle', { n: modelCount }) }
     }
-
     var onProcess = React.useCallback(function (sessionId, turnNo, stepNo) {
       setView('process')
       setTabState('sessions')
-      if (sessionId) { setSelectedId(sessionId); saveSession(sessionId) }
+      if (sessionId) {
+        setSelectedId(sessionId)
+        saveSession(sessionId)
+      }
       setFocus(turnNo != null ? { turn: turnNo, step: stepNo != null ? stepNo : null } : null)
     }, [])
-
     // Clicking a session in «此刻» opens it in the 会话 tab (it must not jump
     // away to the native chat). Clicking the open-in-chat button still does.
-    var onOverviewOpen = React.useCallback(function (sessionId) { onProcess(sessionId) }, [onProcess])
-
+    var onOverviewOpen = React.useCallback(
+      function (sessionId) {
+        onProcess(sessionId)
+      },
+      [onProcess]
+    )
     var onSelectProcess = React.useCallback(function (sessionId) {
       setSelectedId(sessionId)
       saveSession(sessionId)
       setFocus(null)
     }, [])
-
-    var resolvedSelectedId = selectedId && sessionById.has(selectedId)
-      ? selectedId
-      : (data ? pickDefaultSession(data) : selectedId)
+    var resolvedSelectedId = selectedId && sessionById.has(selectedId) ? selectedId : data ? pickDefaultSession(data) : selectedId
     var stale = state.error && data
     var updatedLabel = ''
     if (data) {
-      updatedLabel = state.error
-        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
-        : updatedText(now, state.updatedAt, t)
+      updatedLabel = state.error ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) }) : updatedText(now, state.updatedAt, t)
     }
     var intervalLabel = refreshMs > 0 ? tr(t, 'header.seconds', { n: Math.round(refreshMs / 1000) }) : tr(t, 'header.off')
     var liveText = ''
     if (data) {
-      liveText = state.error
-        ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
-        : tr(t, 'state.refreshed', { time: fmtClock(state.updatedAt) })
+      liveText = state.error ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) }) : tr(t, 'state.refreshed', { time: fmtClock(state.updatedAt) })
     }
     var resolvedTheme = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme
-
     var bodyEl = null
     if (data === null) {
-      bodyEl = state.loading
-        ? h(LoadingSkeleton, { t: t })
-        : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
+      bodyEl = state.loading ? h(LoadingSkeleton, { t: t }) : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
     } else if (tab === 'system') {
       bodyEl = h(SystemPage, {
-        data: data, derived: derived, t: t, now: now,
-        slotsInfo: slotsInfo,
+        data: data,
+        derived: derived,
+        t: t,
+        now: now,
+        slotsInfo: slotsInfo
       })
     } else if (tab === 'sessions') {
       bodyEl = h(ProcessView, {
-        data: data, derived: derived, t: t, now: now, selectedId: resolvedSelectedId,
-        onSelect: onSelectProcess, onOpen: onOpen,
-        onBack: function () { applyTab('now') },
+        data: data,
+        derived: derived,
+        t: t,
+        now: now,
+        selectedId: resolvedSelectedId,
+        onSelect: onSelectProcess,
+        onOpen: onOpen,
+        onBack: function () {
+          applyTab('now')
+        },
         focus: focus,
-        sessionById: sessionById,
+        sessionById: sessionById
       })
     } else if (tab === 'settings') {
       bodyEl = h(SettingsTab, {
-        t: t, theme: theme, onTheme: onTheme,
-        refreshMs: refreshMs, onRefreshPick: onRefreshPick,
-        defaultTab: defaultTab, onDefaultTab: onDefaultTab,
-        density: density, onDensity: onDensity,
+        t: t,
+        theme: theme,
+        onTheme: onTheme,
+        refreshMs: refreshMs,
+        onRefreshPick: onRefreshPick,
+        defaultTab: defaultTab,
+        onDefaultTab: onDefaultTab,
+        density: density,
+        onDensity: onDensity
       })
     } else {
       bodyEl = h(OverviewBody, {
-        derived: derived, t: t, now: now, data: data, sessionById: sessionById,
-        onOpen: onOverviewOpen, onProcess: onProcess,
-        filter: filter, setFilter: setFilter,
-        modelCount: modelCount,
+        derived: derived,
+        t: t,
+        now: now,
+        data: data,
+        sessionById: sessionById,
+        onOpen: onOverviewOpen,
+        onProcess: onProcess,
+        filter: filter,
+        setFilter: setFilter,
+        modelCount: modelCount
       })
     }
-
-    var tabMeta = tab === 'now'
-      ? (refreshMs > 0 ? tr(t, 'v4.meta.now', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'v4.meta.manual')) + (modelHint ? ' · ' + modelHint.text : '')
-      : tr(t, 'v4.meta.' + tab)
+    var tabMeta =
+      tab === 'now'
+        ? (refreshMs > 0 ? tr(t, 'v4.meta.now', { seconds: Math.round(refreshMs / 1000) }) : tr(t, 'v4.meta.manual')) + (modelHint ? ' · ' + modelHint.text : '')
+        : tr(t, 'v4.meta.' + tab)
     var panelLabel = tab === 'sessions' ? tr(t, 'l2.aria') : tab === 'system' ? tr(t, 'system.aria') : tab === 'settings' ? tr(t, 'v4.settings.title') : tr(t, 'page.title')
-
-    return h(React.Fragment, null,
-      h('style', null, CSS),
-      h('div', {
-        className: 'dshpano-root', ref: rootRef,
-        'data-theme': resolvedTheme, 'data-density': density, 'data-tab': tab,
-      },
-        h('div', { className: 'dshpano-shell' },
-          h('header', { className: 'dshpano-header dshpano-v4-head' },
-            h('div', { className: 'dshpano-heading dshpano-v4-brand' },
+    return h(
+      React.Fragment,
+      null,
+      h('style', null, CSS_TEXT),
+      h(
+        'div',
+        {
+          className: 'dshpano-root',
+          ref: rootRef,
+          'data-theme': resolvedTheme,
+          'data-density': density,
+          'data-tab': tab
+        },
+        h(
+          'div',
+          { className: 'dshpano-shell' },
+          h(
+            'header',
+            { className: 'dshpano-header dshpano-v4-head' },
+            h(
+              'div',
+              { className: 'dshpano-heading dshpano-v4-brand' },
               h('p', { className: 'dshpano-eyebrow' }, h('span', { className: 'dshpano-live-dot', 'aria-hidden': 'true' }), tr(t, 'page.eyebrow')),
               h('h1', { className: 'dshpano-title' }, tr(t, 'page.title')),
-              h('p', { className: 'dshpano-v4-tagline' }, tr(t, 'v4.tagline'))),
-            h('div', { className: 'dshpano-controls' },
-              h('div', { className: 'dshpano-controls-row' },
+              h('p', { className: 'dshpano-v4-tagline' }, tr(t, 'v4.tagline'))
+            ),
+            h(
+              'div',
+              { className: 'dshpano-controls' },
+              h(
+                'div',
+                { className: 'dshpano-controls-row' },
                 h(ThemeSwitch, { theme: theme, t: t, onTheme: onTheme }),
-                h('button', {
-                  type: 'button', className: 'dshpano-v4-refreshbtn', onClick: onRefresh, disabled: !!state.refreshing,
-                  'aria-busy': state.refreshing ? 'true' : undefined,
-                },
-                  h('span', { className: state.refreshing ? 'dshpano-spin' : undefined, style: { display: 'inline-flex' }, 'aria-hidden': 'true' }, h(Glyph, { name: 'refresh', size: 13 })),
-                  h('span', null, state.refreshing ? tr(t, 'header.refreshing') : tr(t, 'header.refreshNow')))),
-              h('div', { className: 'dshpano-updated' }, updatedLabel))),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dshpano-v4-refreshbtn',
+                    onClick: onRefresh,
+                    disabled: !!state.refreshing,
+                    'aria-busy': state.refreshing ? 'true' : undefined
+                  },
+                  h(
+                    'span',
+                    { className: state.refreshing ? 'dshpano-spin' : undefined, style: { display: 'inline-flex' }, 'aria-hidden': 'true' },
+                    h(Glyph, { name: 'refresh', size: 13 })
+                  ),
+                  h('span', null, state.refreshing ? tr(t, 'header.refreshing') : tr(t, 'header.refreshNow'))
+                )
+              ),
+              h('div', { className: 'dshpano-updated' }, updatedLabel)
+            )
+          ),
           h('div', { className: 'dshpano-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveText),
-          h('div', { className: 'dshpano-v4-tabrow' },
-            h('div', { className: 'dshpano-tabs dshpano-v4-tabs', role: 'tablist', 'aria-label': tr(t, 'view.tablist'), onKeyDown: onTabKeyDown },
+          h(
+            'div',
+            { className: 'dshpano-v4-tabrow' },
+            h(
+              'div',
+              { className: 'dshpano-tabs dshpano-v4-tabs', role: 'tablist', 'aria-label': tr(t, 'view.tablist'), onKeyDown: onTabKeyDown },
               V4_TABS.map(function (id) {
-                return h('button', {
-                  key: id, type: 'button', role: 'tab', id: 'dshpano-tab-' + id,
-                  className: 'dshpano-tab dshpano-v4-tab' + (tab === id ? ' is-active' : ''),
-                  'aria-selected': tab === id ? 'true' : 'false',
-                  'aria-controls': 'dshpano-panel',
-                  tabIndex: tab === id ? 0 : -1,
-                  onClick: function () { applyTab(id) },
-                }, tr(t, 'v4.tab.' + id))
-              })),
-            h('div', { className: 'dshpano-v4-tabmeta' }, tabMeta)),
+                return h(
+                  'button',
+                  {
+                    key: id,
+                    type: 'button',
+                    role: 'tab',
+                    id: 'dshpano-tab-' + id,
+                    className: 'dshpano-tab dshpano-v4-tab' + (tab === id ? ' is-active' : ''),
+                    'aria-selected': tab === id ? 'true' : 'false',
+                    'aria-controls': 'dshpano-panel',
+                    tabIndex: tab === id ? 0 : -1,
+                    onClick: function () {
+                      applyTab(id)
+                    }
+                  },
+                  tr(t, 'v4.tab.' + id)
+                )
+              })
+            ),
+            h('div', { className: 'dshpano-v4-tabmeta' }, tabMeta)
+          ),
           stale
-            ? h('div', { className: 'dshpano-stale', role: 'status' },
-              h('span', { className: 'dshpano-stale-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 15 })),
-              h('span', { className: 'dshpano-stale-text' },
-                tr(t, 'header.stale', { time: fmtClock(state.updatedAt) }) + ' — ' + errorText(state.error, t),
-                h('small', null, tr(t, 'footer.staleHint'))),
-              h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'state.retry')))
+            ? h(
+                'div',
+                { className: 'dshpano-stale', role: 'status' },
+                h('span', { className: 'dshpano-stale-glyph', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 15 })),
+                h(
+                  'span',
+                  { className: 'dshpano-stale-text' },
+                  tr(t, 'header.stale', { time: fmtClock(state.updatedAt) }) + ' — ' + errorText(state.error, t),
+                  h('small', null, tr(t, 'footer.staleHint'))
+                ),
+                h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'state.retry'))
+              )
             : null,
-          h('div', {
-            id: 'dshpano-panel', role: 'tabpanel', 'aria-labelledby': 'dshpano-tab-' + tab,
-            'aria-label': panelLabel, tabIndex: -1,
-          }, bodyEl),
-          h('footer', { className: 'dshpano-footer dshpano-v4-footer' },
+          h(
+            'div',
+            {
+              id: 'dshpano-panel',
+              role: 'tabpanel',
+              'aria-labelledby': 'dshpano-tab-' + tab,
+              'aria-label': panelLabel,
+              tabIndex: -1
+            },
+            bodyEl
+          ),
+          h(
+            'footer',
+            { className: 'dshpano-footer dshpano-v4-footer' },
             h('span', null, tr(t, 'v4.foot.readonly')),
             h('span', { 'aria-hidden': 'true', className: 'dshpano-footer-sep' }, String.fromCharCode(183)),
-            h('span', null, tr(t, 'footer.interval', { label: intervalLabel }))))))
+            h('span', null, tr(t, 'footer.interval', { label: intervalLabel }))
+          )
+        )
+      )
+    )
   }
-
   /** Runtime bridge handed to the page: timers/navigation/interval preference. */
   function makeRuntime(ctx) {
     var runtime = {
       ctx: ctx,
       defaultRefreshMs: readSavedRefresh(),
-      saveRefreshMs: function (value) { saveRefresh(value) },
+      saveRefreshMs: function (value) {
+        saveRefresh(value)
+      },
       openPanoramaSession: function (sessionId) {
         requestPanoramaSession(sessionId)
-        try { ctx.layout.selectPanel(PANEL_ID) } catch (err) {}
+        try {
+          ctx.layout.selectPanel(PANEL_ID)
+        } catch (err) {}
       },
       openSession: function (sessionId) {
         try {
@@ -5255,28 +6679,26 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
             return
           }
         } catch (err) {}
-        try { ctx.layout.selectPanel(null) } catch (err) {}
-      },
+        try {
+          ctx.layout.selectPanel(null)
+        } catch (err) {}
+      }
     }
     return runtime
   }
-
   function OverviewEntry(props) {
     return h(OverviewPage, Object.assign({}, props, { runtime: runtimeRef || fallbackRuntime }))
   }
-
   // Defensive stand-in used only if a stale render outlives teardown.
   var fallbackRuntime = {
     defaultRefreshMs: DEFAULT_REFRESH_MS,
     saveRefreshMs: function () {},
     openSession: function () {},
-    openPanoramaSession: function () {},
+    openPanoramaSession: function () {}
   }
-
   // The runtime object is created inside apply(); the page reads it from here.
   // It lives only as long as the plugin's effect scope.
   var runtimeRef = null
-
   function factory(require) {
     React = require('react')
     h = React.createElement
@@ -5286,74 +6708,109 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       apply: function (ctx) {
         var runtime = makeRuntime(ctx)
         runtimeRef = runtime
-        ctx.effect(function () { return ctx.locale.register(NS, { zh: zh, en: en }) }, 'dsh-panorama: dictionaries')
+        ctx.effect(function () {
+          return ctx.locale.register(NS, { zh: zh, en: en })
+        }, 'dsh-panorama: dictionaries')
         var t = ctx.locale.bind(NS)
         var disposers = []
-        disposers.push(ctx.slots.inject('sidebar.panellist', function () {
-          return ctx.slots.register({
-            name: 'sidebar.panellist',
-            id: PANEL_ID,
-            order: 40,
-            label: function () { return tr(t, 'entry.label') },
-            locale: NS,
-          }, EntryIcon)
-        }))
-        disposers.push(ctx.slots.inject('main', function () {
-          return ctx.slots.register({
-            name: 'main',
-            key: PANEL_ID,
-            locale: NS,
-          }, OverviewEntry)
-        }))
+        disposers.push(
+          ctx.slots.inject('sidebar.panellist', function () {
+            return ctx.slots.register(
+              {
+                name: 'sidebar.panellist',
+                id: PANEL_ID,
+                order: 40,
+                label: function () {
+                  return tr(t, 'entry.label')
+                },
+                locale: NS
+              },
+              EntryIcon
+            )
+          })
+        )
+        disposers.push(
+          ctx.slots.inject('main', function () {
+            return ctx.slots.register(
+              {
+                name: 'main',
+                key: PANEL_ID,
+                locale: NS
+              },
+              OverviewEntry
+            )
+          })
+        )
         // Phase 3: one read-only "Panorama" section in DSH's native session
         // panel (dsh-client-ui-session-panel, order 30 after Environment 0 and
         // Change requests 100 → before Subagents 200). The section only renders
         // while the official panel is open for a Chat session.
-        disposers.push(ctx.slots.inject('conversation.session.panel.section', function () {
-          return ctx.slots.register({
-            name: 'conversation.session.panel.section',
-            id: PANEL_ID,
-            order: 30,
-            label: function () { return tr(t, 'slim.title') },
-            locale: NS,
-          }, SessionSlimPanel)
-        }))
+        disposers.push(
+          ctx.slots.inject('conversation.session.panel.section', function () {
+            return ctx.slots.register(
+              {
+                name: 'conversation.session.panel.section',
+                id: PANEL_ID,
+                order: 30,
+                label: function () {
+                  return tr(t, 'slim.title')
+                },
+                locale: NS
+              },
+              SessionSlimPanel
+            )
+          })
+        )
         // Phase 3.5: a read-only settings page in DSH's official Settings shell
         // (settings.section + settings.section.icon). It only edits the same
         // localStorage display preference the header already owns.
-        disposers.push(ctx.slots.inject('settings.section', function () {
-          return ctx.slots.register({
-            name: 'settings.section',
-            id: PANEL_ID,
-            order: 60,
-            label: function () { return tr(t, 'settings.nav') },
-            locale: NS,
-          }, PanoramaSettingsSection)
-        }))
-        disposers.push(ctx.slots.inject('settings.section.icon', function () {
-          return ctx.slots.register({
-            name: 'settings.section.icon',
-            id: PANEL_ID,
-            order: 60,
-            label: function () { return tr(t, 'settings.nav') },
-            locale: NS,
-          }, EntryIcon)
-        }))
+        disposers.push(
+          ctx.slots.inject('settings.section', function () {
+            return ctx.slots.register(
+              {
+                name: 'settings.section',
+                id: PANEL_ID,
+                order: 60,
+                label: function () {
+                  return tr(t, 'settings.nav')
+                },
+                locale: NS
+              },
+              PanoramaSettingsSection
+            )
+          })
+        )
+        disposers.push(
+          ctx.slots.inject('settings.section.icon', function () {
+            return ctx.slots.register(
+              {
+                name: 'settings.section.icon',
+                id: PANEL_ID,
+                order: 60,
+                label: function () {
+                  return tr(t, 'settings.nav')
+                },
+                locale: NS
+              },
+              EntryIcon
+            )
+          })
+        )
         ctx.effect(function () {
           return function () {
             for (var i = 0; i < disposers.length; i++) {
-              try { disposers[i]() } catch (err) {}
+              try {
+                disposers[i]()
+              } catch (err) {}
             }
             if (runtimeRef === runtime) runtimeRef = null
           }
         }, 'dsh-panorama: slots')
-      },
+      }
     }
   }
-
   window.__ModuleLoader__.load({
     id: PACKAGE,
-    factory: factory,
+    factory: factory
   })
 })()
-

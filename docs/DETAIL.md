@@ -59,7 +59,7 @@
 - 过程数据取自每个会话最近 1600 条事件，最多 40 步；轮次窗口默认最近 **2** 轮，可继续加载更早轮次；**每轮默认展示最后 8 步**，其余可点开；截断时界面会标注「窗口前 N」。
 - 工具调用 `tool.children[]`（run_code 内部的嵌套子调用）保留在快照中，目前过程带与步骤卡只展示主调用。
 - 阶段（正在思考 / 执行工具 / 等待你处理 …）为实时状态推导的展示值，并非持久化业务状态。
-- 耗时的口径：步内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟窗口内步骤耗时是**墙钟并集**（不会把跨会话重叠的毫秒相加），全局耗时合计 ≤ 60000ms/分钟。详见包内 `src/04c-data.js` 的 deriveView 与 index.js 的 collectOverview。
+- 耗时的口径：步内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟窗口内步骤耗时是**墙钟并集**（不会把跨会话重叠的毫秒相加），全局耗时合计 ≤ 60000ms/分钟。详见包内 `src/04c-data.ts` 的 deriveView 与 `index.ts` 的 collectOverview。
 - 缺失字段一律优雅回退旧版字段。
 
 ## 隐私与安全
@@ -68,7 +68,7 @@
 
 ## 设计与实现
 
-- 实现：`index.js`（Host）+ `src/*.js` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 数据契约（schemaVersion 3，追加式、向后兼容）在快照字段与 `04c-data.js` 中体现。
+- 实现：`index.ts`（Host，strict TS）+ `src/*.ts` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 数据契约（schemaVersion 3，追加式、向后兼容）在快照字段与 `04c-data.ts` 中体现。
 - 颜色：v4 在两个根 token 块（`[data-theme=light]` / `[data-theme=dark]`）里覆盖 `--pano-*` 变量并继承 DSH `--dsw-alias-*` 兜底；组件两主题共用同一套类名。v4 段无 hex；对比度按 WCAG AA 校过。
-- 构建与测试：`pnpm run build`（`scripts/build-client.mjs` 由 `src/*.js` 拼出 `client.js`）；`pnpm run check`；`pnpm test`（`test/` 内 `node:test` 用例随包发布）；`pnpm run verify`（元数据 / 导出 / locale / icon / 文档检查）；`pnpm run pack:dist` 产出 `dist/*.tgz`。
+- 构建与测试：`pnpm run build`（`tsc` 严格编译 `index.ts`/`src/*.ts`，`scripts/build-host.mjs` + `scripts/build-client.mjs` 生成 `index.js` / `client.js`）；`pnpm run check`；`pnpm test`（`test/` 内 `node:test` 用例随包发布）；`pnpm run verify`（元数据 / 导出 / locale / icon / 文档检查）；`pnpm run pack:dist` 产出 `dist/*.tgz`。
 - 发布用回归测试在 `test/`（`node --test test/`）。
