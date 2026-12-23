@@ -49,7 +49,7 @@
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 
 - **v0.1.0 原型**：本次唯一的界面版本 —— 四 tab、双主题、密度、hash、本机偏好；v3 时代的页尾折叠、Token 环图 / 编队树 / 时间线、L2 返回条与专属统计 / Token / 上下文 / 子代理 / 产出 / 统计检查器全部退役；右栏只留「治理与协作 → 待办 → 目标 → 边界与压缩」。
-- 数据契约仍是 schemaVersion 3：治理域（`governance` + 6 个顶层域）与 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js + host/*.js line ≥90%，当前 92.78%）继续是门禁。
+- 数据契约仍是 schemaVersion 3：治理域（`governance` + 6 个顶层域）与 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js + host/*.js line ≥90%，当前 93.44%）继续是门禁。
 - DSH 官方 Settings 壳里的「全景」设置页（`settings.section` + `settings.section.icon`）仍保留，与页内「设置」tab 共享刷新间隔等本机偏好。
 
 ## 数据范围与限制

@@ -413,3 +413,35 @@ test('top-level governance domains report available:false when services are abse
   }
   assert.equal(snap.team.available, false)
 })
+
+test('nested PTC child calls are kept on the parent tool and capped by maxToolChildren', async () => {
+  const events = []
+  let seq = 0
+  events.push(turnStart(seq++, NOW - 5000, 1))
+  events.push(stepStart(seq++, NOW - 4900, 1, 1))
+  events.push(assistant(seq++, NOW - 4800, 1, 1))
+  events.push(toolCall(seq++, NOW - 4700, 1, 1, 'root', 'run_code', '{"code":"x"}'))
+  events.push({
+    type: 'tool/ptc-dispatch-start',
+    seq: seq++,
+    time: NOW - 4600,
+    data: { rootCallId: 'root', subCallId: 'sub1', name: 'read_file', arguments: { file_path: 'a.txt' } }
+  })
+  events.push({ type: 'tool/ptc-dispatch', seq: seq++, time: NOW - 4500, data: { rootCallId: 'root', subCallId: 'sub1', isError: false } })
+  events.push({ type: 'tool/ptc-dispatch-start', seq: seq++, time: NOW - 4400, data: { rootCallId: 'root', subCallId: 'sub2', name: 'pwsh', arguments: { command: 'echo hi' } } })
+  events.push({ type: 'tool/ptc-dispatch', seq: seq++, time: NOW - 4300, data: { rootCallId: 'root', subCallId: 'sub2', isError: true } })
+  events.push(toolResult(seq++, NOW - 4200, 1, 1, 'root'))
+  events.push(stepEnd(seq++, NOW - 4100, 1, 1))
+  events.push(turnEnd(seq++, NOW - 4000, 1))
+  const sm = makeSession({ id: 'PTC', events, seq })
+  const { ctx } = makeCtx([sm])
+  const snap = await collectOverview(ctx, NOW)
+  const tools = snap.sessions[0].process.turns[0].steps[0].tools
+  assert.equal(tools.length, 1)
+  assert.equal(tools[0].children.length, 2)
+  assert.equal(tools[0].children[0].name, 'read_file')
+  assert.equal(tools[0].children[0].isError, false)
+  assert.equal(tools[0].children[1].name, 'pwsh')
+  assert.equal(tools[0].children[1].isError, true)
+  assert.equal(tools[0].children[0].durationMs, 100)
+})
