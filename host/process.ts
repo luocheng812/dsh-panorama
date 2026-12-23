@@ -18,7 +18,7 @@ import {
 } from './util.js'
 
 /** Model name from projection values, as a best-effort fallback. */
-export function modelFromValues(values: any) {
+export function modelFromValues(values: unknown) {
   const v = rec(values)
   if (!v) return null
   const candidates = ['model', 'modelSelection', 'activeModel', 'llm', 'requestContext']
@@ -46,17 +46,19 @@ export function emptyToday() {
   return { turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, usage: zeroUsage() }
 }
 
-export function addTodayCounts(target: any, src: any) {
+export function addTodayCounts(target: any, src: unknown) {
   if (!target || !src) return target
-  target.turns += num(src.turns)
-  target.steps += num(src.steps)
-  target.toolCalls += num(src.toolCalls)
-  target.toolErrors += num(src.toolErrors)
-  addUsage(target.usage, rec(src.usage))
+  const s = rec(src)
+  if (!s) return target
+  target.turns += num(s.turns)
+  target.steps += num(s.steps)
+  target.toolCalls += num(s.toolCalls)
+  target.toolErrors += num(s.toolErrors)
+  addUsage(target.usage, rec(s.usage))
   return target
 }
 
-export function emptyProcessData(now: any) {
+export function emptyProcessData(now: number) {
   return {
     process: {
       turns: [],
@@ -94,7 +96,7 @@ export function emptyProcessData(now: any) {
  * Any missing/partial data degrades to null/[]/0; the caller protects the
  * whole call with try/catch and falls back to emptyProcessData(now).
  */
-export function collectProcessData(events: any, options: any) {
+export function collectProcessData(events: unknown, options: any) {
   const opts = rec(options) || {}
   const limits = rec(opts.limits) || {}
   const maxTurns = numOrNull(limits.maxTurns) ?? PROCESS_MAX_TURNS
@@ -216,7 +218,7 @@ export function collectProcessData(events: any, options: any) {
     return s
   }
 
-  for (const raw of events) {
+  for (const raw of arr(events)) {
     const e = rec(raw)
     if (!e) continue
     try {

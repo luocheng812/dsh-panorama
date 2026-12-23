@@ -11,7 +11,8 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 - `host/util.ts`（20→2 个 any）：`isReplacementEvent` / `textOfContent` / `shortArgs` / `shortArgsAny` / `addUsage` / `usageFromAssistant` / `rawTextOfContent` / `userPreviewFromEvent` / `normalizeReason` / `streamTiming` 入参 `any → unknown`（内部 `rec()` 收窄）；新增 `Interval = [number, number]`，`mergeIntervals` / `clipIntervals` / `subtractIntervals` / `sumIntervals` 入参 `unknown`、返回 `Interval[]`。
 - `host/views.ts`（8→1 个 any）：`todoList` / `goalView` / `worktreeList` / `deliverablesView` / `governanceFor` 入参 `unknown`；新增 `DeliverablesView` 接口（files / changes / totals 精确类型），`overview` 的 deliverables 用 `ReturnType<typeof deliverablesView>`。
 - `host/activity.ts`（10→1 个 any）：新增 `ActivityBucket` / `ActivityBase` / `Activity` 接口；`emptyActivity(now: number): Activity`（补 totals 0）；`buildActivity(now, events: unknown, keptTurns)`；`activityTotals(buckets: unknown)`。
-- **host any 172 → 138**（`types.ts` 31 动态字段与 `session`/`process`/`domains` 等采集边界仍保留 any，已登记）。110 tests 全绿；coverage 93.43%。
+- `host/process.ts`（23→19）：`modelFromValues(values: unknown)`、`addTodayCounts(target, src: unknown)`、`emptyProcessData(now: number)`、`collectProcessData(events: unknown, …)`（内部 `arr()` 收窄）。
+- **host any 172 → 134**（`types.ts` 31 动态字段与 `session`/`process`/`domains` 等采集边界仍保留 any，已登记）。110 tests 全绿；coverage 93.43%。
 ### Added — 嵌套 PTC 子调用可见（2026-12-23）
 
 - **步骤卡展示 `tool.children[]`**：展开 run_code 等工具的步骤卡后，列出嵌套子调用（name / 摘要 / 耗时 / 失败标记，失败标红）；卡片上新增「子调用 n」徽标；中英双语 `process.children` / `process.childrenErr` / `process.childrenShort` 三个新键。不改 Host 快照结构（`tool.children[]` 原本就有）。

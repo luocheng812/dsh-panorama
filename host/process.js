@@ -45,11 +45,13 @@ export function emptyToday() {
 }
 export function addTodayCounts(target, src) {
   if (!target || !src) return target
-  target.turns += num(src.turns)
-  target.steps += num(src.steps)
-  target.toolCalls += num(src.toolCalls)
-  target.toolErrors += num(src.toolErrors)
-  addUsage(target.usage, rec(src.usage))
+  const s = rec(src)
+  if (!s) return target
+  target.turns += num(s.turns)
+  target.steps += num(s.steps)
+  target.toolCalls += num(s.toolCalls)
+  target.toolErrors += num(s.toolErrors)
+  addUsage(target.usage, rec(s.usage))
   return target
 }
 export function emptyProcessData(now) {
@@ -207,7 +209,7 @@ export function collectProcessData(events, options) {
     if (at > s._lastAt) s._lastAt = at
     return s
   }
-  for (const raw of events) {
+  for (const raw of arr(events)) {
     const e = rec(raw)
     if (!e) continue
     try {
