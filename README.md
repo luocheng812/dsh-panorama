@@ -39,14 +39,42 @@
 - **URL hash**：`#now | #sessions | #system | #settings` 与 `#sessions/<id>`；`hashchange` 同步（前进 / 后退 / 手改地址）。
 - **键盘**：标签栏 `role=tablist`，←/→ 切换并移动焦点，roving tabindex；活动脉搏可聚焦后逐分钟 ←/→ / Home / End；系统组是原生 `<details>`；`prefers-reduced-motion` 下动效全关；字号下限 12px；中 / 英双语。
 
+## Host Config（可选）
+
+Host 读取量可以在插件行的 `config` 里调（不改代码、不写 profile 设置）；全部有默认值，缺省时行为与之前完全一致。DSH 插件管理和 Loader 会按 schemastery schema 校验。
+
+| 键                | 默认 | 范围     | 作用                                              |
+| ----------------- | ---- | -------- | ------------------------------------------------- |
+| `readWindow`      | 1600 | 50–10000 | 每会话从日志尾部读取的事件数（过程 / 时间线窗口） |
+| `maxTurns`        | 4    | 1–20     | 每会话过程视图保留的轮次数                        |
+| `maxSteps`        | 40   | 1–200    | 每会话过程视图保留的步骤数                        |
+| `maxToolsPerStep` | 24   | 1–100    | 每步保留的工具调用数                              |
+| `maxToolChildren` | 16   | 0–64     | 每个工具保留的 PTC 嵌套子调用数                   |
+| `previewMax`      | 160  | 20–2000  | 消息预览截断字符数                                |
+| `skillsMax`       | 60   | 0–200    | 「系统」页技能条数上限                            |
+| `modelsMax`       | 60   | 0–200    | 「系统」页模型条数上限                            |
+| `subagentTreeMax` | 20   | 0–50     | 每会话列出的直接子智能体数                        |
+
+例：在 profile 的 `cordis.patch.yml` 里覆盖插件行的 config（整块替换，非深合并）：
+
+```yaml
+- id: 'dsh-panorama:overview'
+  name: 'dsh-panorama'
+  config:
+    readWindow: 2400
+    maxSteps: 60
+```
+
+另：设置页里的主题 / 刷新间隔 / 默认 tab / 密度仍是 **Client 本机偏好**（localStorage，只影响显示），不是 Host Config。
+
 ## 数据与边界
 
 - **只读**：Host 只注册一条需要 DSH 登录态的 `GET /api/dsh-panorama/snapshot` 路由（`cache-control: no-store`），只调用读 API；不写会话、不停任务、不改 profile 设置，无外网请求。
 - **数据范围**：只覆盖当前 DSH 进程内存中已加载的 live 会话（含子智能体）；重启即清空；未加载的历史会话不出现。快照 `schemaVersion` 为 3：每会话含 `todos` / `goal` / `subagents` / `boundaries` / `governance` / `deliverables`；顶层含 `automation` / `plugins` / `mcp` / `skills` / `models` / `permissions` / `team` / `workflows` / `terminals` / `telemetry` / `credentials`（凭据只列 key 名 + 是否 configured，绝不读值）。缺 service 时 `available:false`。
-- **过程数据**：来自每个会话最近 1600 条事件；轮次窗口默认最近 2 轮，可继续加载；每轮步骤默认最近 8 步；截断在界面标注。
+- **过程数据**：默认来自每个会话最近 1600 条事件（`readWindow` 可配）；轮次窗口默认最近 2 轮，可继续加载；每轮步骤默认最近 8 步；截断在界面标注。
 - **隐私**：页面会显示会话标题、用户输入 / 助手文本 / 工具参数的前 160–220 字摘要、cwd 绝对路径、模型与耗时；任何能访问该 DSH 的已认证用户都能看到所有 live 会话（DSH 按单用户主机设计）。详见 [docs/DETAIL.md](docs/DETAIL.md)。
 
-要求：DeepSeek Harness `0.3.0-rc.4` 或同一 `0.3.x` 系列（见 [`engines.dsh`](package.json)）。运行时不依赖任何第三方 npm 包。
+要求：DeepSeek Harness `0.3.0-rc.4` 或同一 `0.3.x` 系列（见 [`engines.dsh`](package.json)）。运行时**不新增第三方依赖**：唯一外部 import 是 DSH 自带的 `@deepseek-ai/schemastery`（peerDependency，用来声明 Host `Config` schema）。
 
 从发布 tarball 安装（`dist/` 下）：
 
@@ -84,7 +112,7 @@ pnpm run pack:dist  # pnpm pack --pack-destination dist
 pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包内）
 ```
 
-- `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（constants / util / views / process / session / overview）；`pnpm run build` 生成 `index.js` + `host/*.js`。
+- `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains）；`pnpm run build` 生成 `index.js` + `host/*.js`。
 - `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，14 个片段共享一个浏览器全局作用域）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
 - 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
 - `test/` —— `node:test` 测试，随包发布：**104 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言含 10 条 v4 断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
@@ -106,7 +134,7 @@ pnpm run build:client # 仅重建 client.js（src/*.ts → tsc → IIFE 包装 �
 ```
 dsh-panorama/
 ├── index.ts            Host 入口（严格 TS，ESM）：name/inject/apply + 再导出 collectOverview
-├── host/*.ts           Host 实现 6 模块：constants / util / views / process / session / overview
+├── host/*.ts           Host 实现 11 模块：config / constants / types / util / views / activity / process / process-finalize / session / overview / domains
 ├── host/*.js           生成物：host/*.ts 经 tsc 编译 + prettier（勿手改）
 ├── index.js            生成物：index.ts 经 tsc 编译 + prettier（勿手改）
 ├── client.js           生成物：src/*.ts 14 片段经 tsc → IIFE 包装 → prettier（勿手改）

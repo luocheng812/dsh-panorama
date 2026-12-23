@@ -7,10 +7,12 @@
  * plugin configuration. All effect-scoped registrations unwind on unload.
  */
 import { collectOverview } from './host/overview.js'
+import { Config, resolveConfig } from './host/config.js'
 export const name = 'dsh-panorama'
 export const inject = ['connection']
 const ROUTE = '/api/dsh-panorama/snapshot'
-export function apply(ctx) {
+export function apply(ctx, rawConfig) {
+  const config = resolveConfig(rawConfig)
   const connection = ctx.get('connection')
   if (!connection || typeof connection.fetch?.register !== 'function') return
   // Resolve the six core services once per snapshot (cheap get, no caching
@@ -33,7 +35,7 @@ export function apply(ctx) {
         requestBody: 'buffered',
         fetch: async () => {
           try {
-            const snapshot = await collectOverview(ctx, Date.now(), coreServices())
+            const snapshot = await collectOverview(ctx, Date.now(), coreServices(), config)
             return Response.json(snapshot, { headers: { 'cache-control': 'no-store' } })
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? error.message : String(error) }, { status: 500, headers: { 'cache-control': 'no-store' } })
@@ -43,5 +45,5 @@ export function apply(ctx) {
     'dsh-panorama: read-only snapshot route'
   )
 }
-export { collectOverview }
-export default { name, inject, apply, collectOverview }
+export { Config, collectOverview }
+export default { name, inject, Config, apply, collectOverview }

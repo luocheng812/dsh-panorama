@@ -1,0 +1,333 @@
+import { arr, num, rec, str } from './util.js'
+/** Collect the append-only read-only system domains for the System page. */
+export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
+  // ── v2.2 append-only coverage domains: automation / plugins / mcp ────────
+  // Each domain is read-only and isolated: a missing service or a throwing
+  // call yields available:false (which is NOT the same as an empty list).
+  let automation = {
+    available: false,
+    reason: 'service-unavailable',
+    total: 0,
+    active: 0,
+    paused: 0,
+    ended: 0,
+    nextRunAt: null,
+    nextRunTitle: null,
+    executionActive: 0,
+    items: []
+  }
+  try {
+    const schedule = ctx.get('schedule')
+    if (schedule && typeof schedule.catalog === 'function') {
+      const all = arr(await schedule.catalog())
+        .map(rec)
+        .filter(Boolean)
+      const byStatus = { active: [], paused: [], ended: [] }
+      for (const e of all) byStatus[e.status === 'active' ? 'active' : e.status === 'paused' ? 'paused' : 'ended'].push(e)
+      const when = (e) => {
+        const t = Date.parse(String(e.scheduledAt || ''))
+        return Number.isFinite(t) ? t : null
+      }
+      const timed = byStatus.active
+        .map((e) => ({ e, at: when(e) }))
+        .filter((x) => x.at !== null)
+        .sort((a, b) => a.at - b.at)
+      automation = {
+        available: true,
+        reason: null,
+        total: all.length,
+        active: byStatus.active.length,
+        paused: byStatus.paused.length,
+        ended: byStatus.ended.length,
+        nextRunAt: timed.length ? timed[0].at : null,
+        nextRunTitle: timed.length ? str(timed[0].e.title, 80) : null,
+        executionActive: all.filter((e) => e.executionActive === true).length,
+        items: [...byStatus.active, ...byStatus.paused].slice(0, 12).map((e) => ({
+          id: str(e.id, 120),
+          title: str(e.title, 80),
+          status: str(e.status, 20),
+          kind: str(e.kind, 20),
+          scheduledAt: when(e),
+          lastDeliveredAt: (() => {
+            const t = Date.parse(String(e.lastDelivery?.deliveredAt || ''))
+            return Number.isFinite(t) ? t : null
+          })()
+        }))
+      }
+    }
+  } catch (error) {
+    automation = { ...automation, reason: 'error' }
+  }
+  // v3.4: governance domains (P2), read-only. Missing service => available:false.
+  let permissions = { available: false, reason: 'service-unavailable', defaultPreset: '', presets: [], defaultOptions: [] }
+  try {
+    const pp = ctx.get('permissionPresets')
+    if (pp && typeof pp.catalog === 'function') {
+      const cat = rec(pp.catalog()) || {}
+      permissions = {
+        available: true,
+        reason: null,
+        defaultPreset: str(cat.defaultPreset, 60),
+        presets: arr(cat.options)
+          .map(rec)
+          .filter(Boolean)
+          .map((o) => ({ value: str(o.value, 60), name: str(o.name, 80), description: str(o.description, 160) })),
+        defaultOptions: arr(cat.defaultOptions)
+          .map((o) => str(rec(o)?.value, 60))
+          .filter(Boolean)
+      }
+    }
+  } catch {
+    permissions = { ...permissions, reason: 'error' }
+  }
+  // Aggregate per-session projections for the system page. A session without the
+  // projection is skipped; zero across all sessions means "no facts", not zero work.
+  let team = { available: false, reason: 'projection-missing', enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
+  try {
+    const have = []
+    for (const g of sessionsOut) {
+      const t = rec(g.governance && g.governance.team)
+      if (t && t.available === true) have.push({ s: g, t })
+    }
+    if (have.length) {
+      const items = []
+      const acc = { available: true, reason: null, enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
+      for (const { s, t } of have) {
+        acc.enabledSessions += t.enabled === true ? 1 : 0
+        acc.total += num(t.total)
+        acc.pending += num(t.pending)
+        acc.inProgress += num(t.inProgress)
+        acc.completed += num(t.completed)
+        for (const task of arr(t.tasks)) items.push({ ...task, sessionId: str(s.id, 160) })
+      }
+      acc.items = items.slice(0, 12)
+      team = acc
+    }
+  } catch {
+    team = { ...team, reason: 'error' }
+  }
+  // Workflows have no list service: aggregate the `tool-workflow/*` event chain
+  // already folded into each session's bounded window.
+  let workflows = { available: true, total: 0, active: 0, items: [] }
+  try {
+    const items = []
+    for (const g of sessionsOut) {
+      const w = rec(g.governance && g.governance.workflows)
+      if (!w || w.available !== true) continue
+      for (const run of arr(w.items)) items.push({ ...rec(run), sessionId: str(g.id, 160) })
+    }
+    workflows = { available: true, total: items.length, active: items.filter((r) => r.status === 'running').length, items: items.slice(0, 8) }
+  } catch {
+    workflows = { available: false, total: 0, active: 0, items: [] }
+  }
+  // Terminals: the live PTY registry (service name `terminals`). The terminal
+  // bundle is optional; absent => available:false. list(owner) is per-agent.
+  let terminals = { available: false, reason: 'service-unavailable', backends: [], total: 0, live: 0, items: [] }
+  try {
+    const tm = ctx.get('terminals')
+    if (tm && typeof tm.list === 'function') {
+      const backends =
+        typeof tm.listBackends === 'function'
+          ? arr(tm.listBackends())
+              .map((b) => str(typeof b === 'string' ? b : b?.type, 40))
+              .filter(Boolean)
+          : []
+      const all = []
+      for (const agent of liveAgents) {
+        try {
+          for (const view of arr(tm.list(agent))) {
+            const v = rec(view)
+            if (v) all.push({ ...v, ownerSessionId: str(agent?.id || agent?.session?.id, 160) })
+          }
+        } catch {}
+      }
+      terminals = {
+        available: true,
+        reason: null,
+        backends,
+        total: all.length,
+        live: all.filter((v) => v.status !== 'exited' && v.status !== 'closed').length,
+        items: all.slice(0, 10).map((v) => ({
+          sessionId: str(v.sessionId, 80),
+          name: str(v.name, 80),
+          type: str(v.type, 30),
+          status: str(v.status, 20),
+          pid: v.pid != null ? num(v.pid) : null,
+          ownerSessionId: str(v.ownerSessionId, 160)
+        }))
+      }
+    }
+  } catch {
+    terminals = { ...terminals, reason: 'error' }
+  }
+  // Telemetry: expose only the sharing mode, never endpoints or records.
+  let telemetry = { available: false, reason: 'service-unavailable', sharing: null }
+  try {
+    const st = ctx.get('sessionTelemetry')
+    if (st && typeof st === 'object' && typeof st.sharing === 'string') {
+      telemetry = { available: true, reason: null, sharing: str(st.sharing, 30) }
+    } else if (st && typeof st === 'object') {
+      telemetry = { available: false, reason: 'mode-unknown', sharing: null }
+    }
+  } catch {
+    telemetry = { ...telemetry, reason: 'error' }
+  }
+  // Credentials: key names + configured status only. Values are never read.
+  let credentials = { available: false, reason: 'service-unavailable', total: 0, byScope: [], items: [] }
+  try {
+    const cr = ctx.get('credentials')
+    if (cr && typeof cr.listRecords === 'function') {
+      const rows = arr(await cr.listRecords())
+        .map(rec)
+        .filter(Boolean)
+      const scopeCount = new Map()
+      const items = []
+      for (const row of rows.slice(0, 40)) {
+        const key = str(row.key, 120)
+        if (!key) continue
+        const scope = key.includes('/') ? key.slice(0, key.indexOf('/')) : key
+        scopeCount.set(scope, (scopeCount.get(scope) || 0) + 1)
+        let configured = null
+        try {
+          if (typeof cr.describeRecord === 'function') {
+            const d = rec(await cr.describeRecord(key))
+            configured = d ? d.configured === true : null
+          }
+        } catch {}
+        items.push({ key, kind: str(row.kind, 30), configured })
+      }
+      credentials = {
+        available: true,
+        reason: null,
+        total: rows.length,
+        byScope: [...scopeCount.entries()]
+          .map(([scope, count]) => ({ scope, count }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 12),
+        items: items.slice(0, 12)
+      }
+    }
+  } catch {
+    credentials = { ...credentials, reason: 'error' }
+  }
+  // v2: skills and models are optional read-only domains. Missing service or a
+  // failing call is reported as available:false — never as an empty list.
+  let skills = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
+  try {
+    const sk = ctx.get('skills')
+    if (sk && typeof sk.list === 'function') {
+      const list = arr(await sk.list())
+        .map(rec)
+        .filter(Boolean)
+      const byProvider = new Map()
+      for (const s of list) {
+        const p1 = str(s.provider, 60) || 'unknown'
+        byProvider.set(p1, (byProvider.get(p1) || 0) + 1)
+      }
+      skills = {
+        available: true,
+        reason: null,
+        total: list.length,
+        byProvider: [...byProvider.entries()].map(([provider, count]) => ({ provider, count })).sort((a, b) => b.count - a.count),
+        items: list.slice(0, cfg.skillsMax).map((s) => ({
+          name: str(s.name, 80),
+          description: str(s.description, 160),
+          provider: str(s.provider, 60),
+          source: str(s.source && typeof s.source === 'object' ? s.source.kind || s.source.type : s.source, 60)
+        }))
+      }
+    }
+  } catch (error) {
+    skills = { ...skills, reason: 'error' }
+  }
+  let models = { available: false, reason: 'service-unavailable', total: 0, providers: [], items: [] }
+  try {
+    const llm = ctx.get('llm')
+    if (llm && typeof llm.listProviders === 'function') {
+      const providers = arr(llm.listProviders()).map(rec).filter(Boolean)
+      const items = []
+      let listed = 0
+      if (typeof llm.listModels === 'function') {
+        for (const p2 of providers.slice(0, 12)) {
+          try {
+            const ms = arr(await llm.listModels(str(p2.id, 80)))
+              .map(rec)
+              .filter(Boolean)
+            listed += ms.length
+            for (const m of ms.slice(0, 12)) items.push({ provider: str(m.provider || p2.id, 60), id: str(m.id, 120), name: str(m.name || m.id, 120) })
+          } catch {}
+        }
+      }
+      models = {
+        available: true,
+        reason: llm && typeof llm.listModels === 'function' ? null : 'catalog-unavailable',
+        total: listed,
+        providers: providers.map((p2) => ({ id: str(p2.id, 60), name: str(p2.name || p2.id, 80) })),
+        items: items.slice(0, cfg.modelsMax)
+      }
+    }
+  } catch (error) {
+    models = { ...models, reason: 'error' }
+  }
+  let plugins = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
+  try {
+    const inv = ctx.get('pluginInventory')
+    if (inv && typeof inv.list === 'function') {
+      const snap = rec(await inv.list()) || {}
+      const entries = arr(snap.entries).map(rec).filter(Boolean)
+      const failed = entries.filter((e) => e.fiberPhase === 'failed')
+      plugins = {
+        available: true,
+        reason: null,
+        total: entries.length,
+        enabled: entries.filter((e) => e.enabled === true).length,
+        disabled: entries.filter((e) => e.enabled === false).length,
+        failed: failed.length,
+        diagnostics: failed.slice(0, 10).map((e) => ({ entryId: str(e.entryId, 80), moduleName: str(e.moduleName, 120), diagnostic: str(e.diagnostic, 200) }))
+      }
+    }
+  } catch (error) {
+    plugins = { ...plugins, reason: 'error' }
+  }
+  let mcp = {
+    available: false,
+    reason: 'service-unavailable',
+    total: 0,
+    connected: 0,
+    connecting: 0,
+    reconnecting: 0,
+    waitingCredentials: 0,
+    waitingAuthorization: 0,
+    failed: 0,
+    disabled: 0,
+    closed: 0,
+    tools: 0,
+    items: []
+  }
+  try {
+    const mm = ctx.get('mcpManager')
+    if (mm && typeof mm.list === 'function') {
+      const views = arr(mm.list()).map(rec).filter(Boolean)
+      const stateOf = (v) => (rec(v.status) && typeof v.status.state === 'string' ? v.status.state : '')
+      const count = (state) => views.filter((v) => stateOf(v) === state).length
+      mcp = {
+        available: true,
+        reason: null,
+        total: views.length,
+        connected: count('connected'),
+        connecting: count('connecting'),
+        reconnecting: count('reconnecting'),
+        waitingCredentials: count('waiting-credentials'),
+        waitingAuthorization: count('waiting-authorization'),
+        failed: count('failed'),
+        disabled: count('disabled'),
+        closed: count('closed'),
+        tools: views.reduce((n, v) => n + (stateOf(v) === 'connected' ? num(rec(v.status)?.toolCount) : 0), 0),
+        items: views.slice(0, 10).map((v) => ({ name: str(v.name, 80), state: str(stateOf(v), 24), toolCount: stateOf(v) === 'connected' ? num(rec(v.status)?.toolCount) : null }))
+      }
+    }
+  } catch (error) {
+    mcp = { ...mcp, reason: 'error' }
+  }
+  return { automation, permissions, team, workflows, terminals, telemetry, credentials, skills, models, plugins, mcp }
+}

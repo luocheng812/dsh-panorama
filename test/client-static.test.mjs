@@ -563,8 +563,9 @@ test('host snapshot declares schemaVersion 3 governance domains', () => {
   const host = hostSource
   assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 3/)
   for (const k of ['permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
-    assert.ok(host.includes('    ' + k + '\n') || host.includes('    ' + k + ','), 'returned domain ' + k)
+    assert.ok(new RegExp('\\b' + k + '\\b').test(host), 'returned domain ' + k)
   }
+  assert.match(host, /\.\.\.domains/)
   assert.match(host, /function governanceFor\([^)]*\)/)
   assert.match(host, /governance: governance,/)
   assert.match(host, /for \(const agent of liveAgents\)/)

@@ -36,12 +36,12 @@ export async function readSessionRange(session, from, to) {
   } catch {}
   return []
 }
-export async function readSessionEvents(session) {
+export async function readSessionEvents(session, window = READ_WINDOW) {
   if (!session) return []
   const total = typeof session.seq === 'number' ? session.seq : 0
   if (!(total > 0)) return []
-  const from = Math.max(0, total - READ_WINDOW)
-  // Half-open [from, total): exactly READ_WINDOW events, not READ_WINDOW + 1.
+  const from = Math.max(0, total - window)
+  // Half-open [from, total): exactly `window` events, not `window` + 1.
   return readSessionRange(session, from, total)
 }
 export function localDayStart(now) {

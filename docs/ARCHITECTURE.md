@@ -4,20 +4,20 @@
 
 ## 1. 一句话
 
-**一个 DSH 原生「单包双端」插件**：`index.ts` + `host/*.ts` → `index.js` + `host/*.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-panorama/snapshot` 路由；`client.js`（浏览器）由 14 个 `src/*.ts` 片段经严格 TS 编译后确定性拼装而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist`、`main`、`conversation.session.panel.section`、`settings.section` + `settings.section.icon` 四个 slot 类型。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
+**一个 DSH 原生「单包双端」插件**：`index.ts` + 11 个 `host/*.ts` → `index.js` + `host/*.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-panorama/snapshot` 路由；`client.js`（浏览器）由 14 个 `src/*.ts` 片段经严格 TS 编译后确定性拼装而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist`、`main`、`conversation.session.panel.section`、`settings.section` + `settings.section.icon` 四个 slot 类型。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
 
 ## 2. 分层
 
-| 层          | 文件                                                                             | 职责                                                                                                                                                                        |
-| ----------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Host        | `index.ts` + `host/*.ts` → `index.js` + `host/*.js`（生成物）                    | `apply(ctx)` 注册/释放路由；读取 live 会话事件、summary/usage/上下文/子智能体/后台任务；追加 `automation` / `plugins` / `mcp` 只读域                                        |
-| 路由        | `index.ts` → `index.js`（生成物）                                                | 一条 `connection.fetch.register({ kind: 'exact', path: ROUTE, ownerAuthenticated: true, fetch })`；`cache-control: no-store`                                                |
-| Client 入口 | `src/10-page.ts`                                                                 | `window.__ModuleLoader__.load({ id: 'dsh-panorama', factory })`；`apply(ctx)` 注册 locale、2 个 slot，返回 disposer                                                         |
-| 数据归一    | `src/04a-data.ts` `04b-data.ts` `04c-data.ts`                                    | 事件 → 会话摘要、阶段、Token、上下文、活动桶、过程轮次                                                                                                                      |
-| 组件        | `src/05-charts.ts` `07-session.ts` `08-sidebars.ts` `09-process.ts` `10-page.ts` | 此刻条、需要你、今天/主线之外、脉搏、会话卡、会话轨道 + 时间线 + 四张检查器、四个 tab 的页骨架；`06-sidecards.ts` 在 0.1.0 起已退役（仅注释）                               |
-| 样式        | `src/03-css.ts`                                                                  | 内联 CSS；0.1.0 在根上以 `[data-theme=light                                                                                                                                 | dark]`覆盖`--pano-*`（无 hex）+ `[data-density=compact]`，含 `prefers-reduced-motion` 与 4 档响应式 |
-| i18n        | `src/01-i18n.ts` `locale/{zh,en}.json`                                           | UI 双语字典；locale 的 `meta.*` 供插件页展示                                                                                                                                |
-| 构建        | `scripts/build-host.mjs` + `scripts/build-client.mjs`                            | `tsc` 严格 emit → Prettier：`index.ts` + 6 个 `host/*.ts` → `index.js` + `host/*.js`；14 个 `src/*.ts` 片段（含 00-header/10-page 的 IIFE 外壳）→ `client.js`（不手改产物） |
+| 层          | 文件                                                                             | 职责                                                                                                                                                                         |
+| ----------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host        | `index.ts` + `host/*.ts` → `index.js` + `host/*.js`（生成物）                    | `apply(ctx)` 注册/释放路由；读取 live 会话事件、summary/usage/上下文/子智能体/后台任务；追加 `automation` / `plugins` / `mcp` 只读域                                         |
+| 路由        | `index.ts` → `index.js`（生成物）                                                | 一条 `connection.fetch.register({ kind: 'exact', path: ROUTE, ownerAuthenticated: true, fetch })`；`cache-control: no-store`                                                 |
+| Client 入口 | `src/10-page.ts`                                                                 | `window.__ModuleLoader__.load({ id: 'dsh-panorama', factory })`；`apply(ctx)` 注册 locale、2 个 slot，返回 disposer                                                          |
+| 数据归一    | `src/04a-data.ts` `04b-data.ts` `04c-data.ts`                                    | 事件 → 会话摘要、阶段、Token、上下文、活动桶、过程轮次                                                                                                                       |
+| 组件        | `src/05-charts.ts` `07-session.ts` `08-sidebars.ts` `09-process.ts` `10-page.ts` | 此刻条、需要你、今天/主线之外、脉搏、会话卡、会话轨道 + 时间线 + 四张检查器、四个 tab 的页骨架；`06-sidecards.ts` 在 0.1.0 起已退役（仅注释）                                |
+| 样式        | `src/03-css.ts`                                                                  | 内联 CSS；0.1.0 在根上以 `[data-theme=light                                                                                                                                  | dark]`覆盖`--pano-*`（无 hex）+ `[data-density=compact]`，含 `prefers-reduced-motion` 与 4 档响应式 |
+| i18n        | `src/01-i18n.ts` `locale/{zh,en}.json`                                           | UI 双语字典；locale 的 `meta.*` 供插件页展示                                                                                                                                 |
+| 构建        | `scripts/build-host.mjs` + `scripts/build-client.mjs`                            | `tsc` 严格 emit → Prettier：`index.ts` + 11 个 `host/*.ts` → `index.js` + `host/*.js`；14 个 `src/*.ts` 片段（含 00-header/10-page 的 IIFE 外壳）→ `client.js`（不手改产物） |
 
 ## 3. 数据流
 
@@ -35,6 +35,12 @@ client.js  fetch → normalize (04*-data.js) → 一套骨架的四个 tab：此
 侧栏入口（sidebar.panellist）+ 主区（main）
 ```
 
+## 3.1 Host Config（可选）
+
+`host/config.ts` exports a native schemastery `Config` (named export + default bundle field) so the DSH Loader validates the plugin row's `config` and Plugin Manager can render it. Nine tunables with defaults and bounds: `readWindow` 1600、`maxTurns` 4、`maxSteps` 40、`maxToolsPerStep` 24、`maxToolChildren` 16、`previewMax` 160、`skillsMax` 60、`modelsMax` 60、`subagentTreeMax` 20（完整表见 README「Host Config」）。`resolveConfig()` also clamps for direct callers that bypass the Loader; `apply(ctx, config)` hands the resolved object to `collectOverview(ctx, now, injected, config)`.
+
+`host/config.ts` imports `@deepseek-ai/schemastery` (peerDependency `>=3.20.0 <4`, devDependency 3.20.1) — the DSH main program already ships it; no new third-party runtime dependency.
+
 ## 4. 安全边界
 
 - 单路由、`GET`、需要 DSH 登录态（owner-authenticated exact fetch）；`cache-control: no-store`。
@@ -47,7 +53,7 @@ client.js  fetch → normalize (04*-data.js) → 一套骨架的四个 tab：此
 
 ```
 index.ts                 Host 入口（严格 TS）：name / inject / apply + 再导出 collectOverview
-host/                    Host 实现 6 个 TS 模块（constants / util / views / process / session / overview）+ 生成物 host/*.js
+host/                    Host 实现 11 个 TS 模块（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains）+ 生成物 host/*.js
 client.js                生成物（build-client 输出：src/*.ts → tsc → IIFE → prettier）
 src/00-header.ts … 10-page.ts  14 个 Client TS 片段（顺序即执行顺序；09b-system.ts 为系统页 / 窄条 / 设置页）+ globals.d.ts
 cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行

@@ -54,9 +54,9 @@ const hostTs = fs
   .readdirSync(path.join(root, 'host'))
   .filter((f) => f.endsWith('.ts'))
   .sort()
-if (hostTs.length !== 6) {
+if (hostTs.length !== 11) {
   failed++
-  console.error('FAIL expected 6 host/*.ts modules, found ' + hostTs.length)
+  console.error('FAIL expected 11 host/*.ts modules, found ' + hostTs.length)
 } else console.log('ok   host has', hostTs.length, 'TS modules + index.ts entry')
 
 if (failed) {

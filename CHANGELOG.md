@@ -6,6 +6,12 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Added — Host Config + 继续拆分（2026-12-23）
+
+- **Host `Config`（schemastery）**：`host/config.ts` 导出真实 schema（`Config`，DSH Loader 可校验/在插件管理里展示），9 个可调项都有默认值与上下界：`readWindow`(1600) / `maxTurns`(4) / `maxSteps`(40) / `maxToolsPerStep`(24) / `maxToolChildren`(16) / `previewMax`(160) / `skillsMax`(60) / `modelsMax`(60) / `subagentTreeMax`(20)。`apply(ctx, config)` 解析（`resolveConfig` 对直调也做 clamp/回退）并传给 `collectOverview` / `collectProcessData` / `readSessionEvents` / `userPreviewFromEvent`。`index.ts` 导出 `Config`（named + default）。新增 peerDependency `@deepseek-ai/schemastery >=3.20.0 <4`（devDependency 3.20.1，lockfile 已更新）；不新增第三方运行时依赖（schemastery 是 DSH 主程序已装的包，profile 的 `node_modules/@deepseek-ai/schemastery` 存在）。
+- **Host 模块 6 → 11**：`host/activity.ts`（空活动 / 30 分钟分桶 / 活动汇总，从 process 拆出）；`host/domains.ts`（11 个系统域的 `collectDomains`，从 overview 拆出）；`host/process-finalize.ts`（序列化 turn/step/tool + 裁剪 + summary + activity 调用，从 process 拆出）；`host/types.ts`（`Snapshot` / `SnapshotSession` / `SnapshotStats` 等结构类型，`collectOverview(): Promise<Snapshot>`，index 导出 `Snapshot` 类型）。所有模块 ≤600 行：process 540 / process-finalize 370 / overview 600 / domains 346 / session 477 / activity 134 / util 251 / config 70 / views 177 / constants 26 / types 188。
+- **测试**：新增 `test/host-config.test.mjs`（4 条：Config schema 默认/越界、`resolveConfig` 钳制、`collectOverview` 读 `readWindow`/`maxTurns`/`maxSteps`、`apply` 把配置传到路由）；108/108 全绿。`client-static` 的治理域断言改为匹配 `...domains` 扩展（从 collectDomains 返回）。
+- **文档**：README 增「Host Config（可选）」表 + patch 例子，模块表更新为 11；ARCHITECTURE / DETAIL 同步；CHANGELOG 本节。`pnpm run coverage`：all files **92.78%** line（含 config 100% / activity 98.46% / domains 95.20% / process-finalize 95.97%）。
 ### Changed — Host 模块化（2026-12-23）
 
 - **Host 入口瘦身**：2,877 行的单文件 Host 拆成入口 + 6 个严格 TS 模块 —— `index.ts`（53 行，装配：`name` / `inject` / `apply` / 再导出 `collectOverview`）与 `host/constants.ts`（26）、`host/util.ts`（251）、`host/views.ts`（177）、`host/process.ts`（1,006）、`host/session.ts`（477）、`host/overview.ts`（932）。对外导出、路由、schemaVersion 3 与 0.1.0 版本均不变；`collectOverview` 语义与输出不变（104/104 tests）。

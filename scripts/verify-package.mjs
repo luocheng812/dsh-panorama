@@ -24,6 +24,8 @@ ok(Boolean(pkg.description) && pkg.description.includes('全景'), 'description 
 ok(Boolean(pkg.author), 'author is set')
 ok(Array.isArray(pkg.keywords) && pkg.keywords.includes('dsh-plugin'), 'keywords include dsh-plugin')
 ok(pkg.type === 'module', 'type is module')
+ok(pkg.peerDependencies && pkg.peerDependencies['@deepseek-ai/schemastery'], 'peerDependency @deepseek-ai/schemastery declared for Host Config')
+ok(pkg.devDependencies && Boolean(pkg.devDependencies['@deepseek-ai/schemastery']), 'devDependency @deepseek-ai/schemastery present for typecheck/tests')
 ok(pkg.engines && pkg.engines.dsh === '^0.3.0-rc.4', 'engines.dsh is ^0.3.0-rc.4 (running DSH lower bound, prerelease kept)')
 ok(pkg.dsh && pkg.dsh.bundle && pkg.dsh.bundle.patch === './cordis.patch.yml', 'dsh.bundle.patch declared')
 ok(Boolean(pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web'), 'dsh.client.platform=web declared')
@@ -57,8 +59,8 @@ ok(exists('index.ts'), 'file exists: index.ts (host TypeScript entry)')
 ok(exists('tsconfig.json') && exists('tsconfig.tests.json'), 'tsconfig files exist (strict host+client + tests)')
 ok(exists('src/globals.d.ts'), 'file exists: src/globals.d.ts (browser global declarations)')
 ok(
-  exists('host') && fs.readdirSync(path.join(root, 'host')).filter((f) => f.endsWith('.ts')).length === 6,
-  'host/ contains 6 TS host modules (constants/util/views/process/session/overview)'
+  exists('host') && fs.readdirSync(path.join(root, 'host')).filter((f) => f.endsWith('.ts')).length === 11,
+  'host/ contains 11 TS host modules (config/activity/domains/types/constants/util/views/process/process-finalize/session/overview)'
 )
 
 for (const [exp, target] of [

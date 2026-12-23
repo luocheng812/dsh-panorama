@@ -1,11 +1,10 @@
-import { ACTIVITY_BUCKETS, ACTIVITY_BUCKET_MS, ACTIVITY_WINDOW_MS, PREVIEW_MAX, PROCESS_MAX_STEPS, PROCESS_MAX_TURNS, STEP_MAX_TOOLS, TOOL_MAX_CHILDREN } from './constants.js'
+import { PREVIEW_MAX, PROCESS_MAX_STEPS, PROCESS_MAX_TURNS, STEP_MAX_TOOLS, TOOL_MAX_CHILDREN } from './constants.js'
+import { emptyActivity } from './activity.js'
+import { finalizeProcess } from './process-finalize.js'
 import {
   addUsage,
   arr,
-  clipIntervals,
-  copyUsage,
   isReplacementEvent,
-  mergeIntervals,
   normalizeReason,
   num,
   numOrNull,
@@ -13,36 +12,10 @@ import {
   shortArgsAny,
   str,
   streamTiming,
-  subtractIntervals,
-  sumIntervals,
   usageFromAssistant,
   userPreviewFromEvent,
   zeroUsage
 } from './util.js'
-
-export function emptyActivity(now: any): any {
-  const bucketEnd = Math.ceil(now / ACTIVITY_BUCKET_MS) * ACTIVITY_BUCKET_MS
-  const startAt = bucketEnd - ACTIVITY_WINDOW_MS
-  const buckets = []
-  for (let i = 0; i < ACTIVITY_BUCKETS; i++) {
-    buckets.push({
-      t: startAt + i * ACTIVITY_BUCKET_MS,
-      tools: 0,
-      toolErrors: 0,
-      errors: 0,
-      steps: 0,
-      tokens: 0,
-      usage: zeroUsage(),
-      modelMs: 0,
-      toolMs: 0,
-      waitingMs: 0,
-      model: 0,
-      tool: 0,
-      calls: [] as any[]
-    })
-  }
-  return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets }
-}
 
 /** Model name from projection values, as a best-effort fallback. */
 export function modelFromValues(values: any) {
@@ -123,6 +96,12 @@ export function emptyProcessData(now: any) {
  */
 export function collectProcessData(events: any, options: any) {
   const opts = rec(options) || {}
+  const limits = rec(opts.limits) || {}
+  const maxTurns = numOrNull(limits.maxTurns) ?? PROCESS_MAX_TURNS
+  const maxSteps = numOrNull(limits.maxSteps) ?? PROCESS_MAX_STEPS
+  const maxToolsPerStep = numOrNull(limits.maxToolsPerStep) ?? STEP_MAX_TOOLS
+  const maxToolChildren = numOrNull(limits.maxToolChildren) ?? TOOL_MAX_CHILDREN
+  const previewMax = numOrNull(limits.previewMax) ?? PREVIEW_MAX
   const now = num(opts.now) || Date.now()
   const boundary = rec(opts.boundary)
   const values = rec(opts.values) || {}
@@ -332,7 +311,7 @@ export function collectProcessData(events: any, options: any) {
             const b = rec(block)
             if (b && b.type === 'text' && typeof b.text === 'string') text += (text ? ' ' : '') + b.text
           }
-          if (text && !s._assistantPreview) s._assistantPreview = str(text, PREVIEW_MAX)
+          if (text && !s._assistantPreview) s._assistantPreview = str(text, previewMax)
           const stream = arr(data.stream)
           for (let i = stream.length - 1; i >= 0; i--) {
             const ch = rec(rec(stream[i])?.chunk)
@@ -404,7 +383,7 @@ export function collectProcessData(events: any, options: any) {
           if (t && t !== currentTurn && t._ended) break
           const tt = t || turnOf(data, at)
           const ss = stepOf(tt, data.step, at)
-          if (ss.tools.length < STEP_MAX_TOOLS) {
+          if (ss.tools.length < maxToolsPerStep) {
             const late = {
               callId: cid,
               name: '',
@@ -450,7 +429,7 @@ export function collectProcessData(events: any, options: any) {
             endedAt: null,
             _isError: false
           }
-          if (parent._children.length < TOOL_MAX_CHILDREN) parent._children.push(sub)
+          if (parent._children.length < maxToolChildren) parent._children.push(sub)
           subCallById.set(subId, sub)
           break
         }
@@ -459,7 +438,7 @@ export function collectProcessData(events: any, options: any) {
           let sub = subId ? subCallById.get(subId) : null
           if (!sub && subId) {
             const parent = callById.get(str(data.rootCallId, 120))
-            if (parent && parent._children.length < TOOL_MAX_CHILDREN) {
+            if (parent && parent._children.length < maxToolChildren) {
               sub = {
                 callId: subId,
                 name: str(data.name, 80),
@@ -479,7 +458,7 @@ export function collectProcessData(events: any, options: any) {
           break
         }
         case 'user/message': {
-          const pv = userPreviewFromEvent(e)
+          const pv = userPreviewFromEvent(e, previewMax)
           if (pv) {
             if (currentTurn && !currentTurn._ended) {
               if (!currentTurn.userPreview) {
@@ -540,466 +519,21 @@ export function collectProcessData(events: any, options: any) {
     }
   }
 
-  const approvalIntervals = []
-  for (const w of approvalWaits) {
-    const a = numOrNull(w.start)
-    if (a === null) continue
-    const b = w.end === null ? now : w.end
-    if (typeof b === 'number' && b > a) approvalIntervals.push([a, b])
-  }
-
-  function serializeTool(tool: any, t: any, step: any) {
-    const startedAt = numOrNull(tool.startedAt)
-    const rawEndedAt = numOrNull(tool.endedAt)
-    const stepEndedAt = numOrNull(step?.endedAt)
-    // A tool belongs to its step: a late duplicate/rewrite result must never
-    // report a duration longer than the step that contains it.
-    const endedAt = rawEndedAt !== null && stepEndedAt !== null && rawEndedAt > stepEndedAt ? stepEndedAt : rawEndedAt
-    const isError = tool._isError === true
-    const children = []
-    for (const raw of arr(tool._children).slice(0, TOOL_MAX_CHILDREN)) {
-      const ch = rec(raw)
-      if (!ch) continue
-      const cs = numOrNull(ch.startedAt)
-      const ce = numOrNull(ch.endedAt)
-      children.push({
-        callId: ch.callId || null,
-        name: str(ch.name, 80),
-        summary: str(ch.summary, 140),
-        startedAt: cs,
-        endedAt: ce,
-        durationMs: cs !== null && ce !== null ? Math.max(0, ce - cs) : null,
-        isError: ch._isError === true
-      })
-    }
-    return {
-      callId: tool.callId || null,
-      name: str(tool.name, 80),
-      summary: str(tool.summary, 140),
-      startedAt,
-      endedAt,
-      durationMs: startedAt !== null && endedAt !== null ? Math.max(0, endedAt - startedAt) : null,
-      isError,
-      state: isError ? 'error' : endedAt !== null ? 'done' : t.state === 'running' ? 'running' : 'open',
-      children,
-      partial: tool._partial === true
-    }
-  }
-
-  const serializedTurns = []
-  for (let ti = 0; ti < turns.length; ti++) {
-    const t = turns[ti]
-    if (t.startedAt === null || t.startedAt === undefined) t.startedAt = t._firstAt ?? null
-    const isLast = ti === turns.length - 1
-    t.state = t.endedAt !== null ? 'done' : isLast ? 'running' : 'open'
-    const turnEnded = t.state === 'done'
-    const nextStart = !isLast && turns[ti + 1] ? numOrNull(turns[ti + 1].startedAt) : null
-    const turnEffEnd = t.endedAt !== null ? t.endedAt : isLast ? now : nextStart !== null ? nextStart : t._lastAt
-    const turnStart = t.startedAt
-    const serializedSteps = []
-    const turnIntervals: { model: any[]; tool: any[]; wait: any[] } = { model: [], tool: [], wait: [] }
-    let allModel = 0
-    let allTool = 0
-    let allWait = 0
-    for (const s of t.steps) {
-      let startedAt = numOrNull(s.startedAt)
-      const partial = s._startObserved !== true
-      if (startedAt === null && !s._synthetic && numOrNull(s._firstAt) !== null) startedAt = s._firstAt
-      const endedAt = numOrNull(s.endedAt)
-      const effEnd = endedAt !== null ? endedAt : turnEffEnd
-      const canMeasure = startedAt !== null && effEnd !== null
-      const stepStart = startedAt !== null ? startedAt : effEnd !== null ? effEnd : now
-      const span = canMeasure ? Math.max(0, effEnd - stepStart) : 0
-      const tools = s.tools.map((tool: any) => serializeTool(tool, t, s))
-      const rawTool = []
-      let firstToolAt = null
-      for (const tool of s.tools) {
-        if (tool.startedAt === null || tool.startedAt === undefined) continue
-        if (firstToolAt === null || tool.startedAt < firstToolAt) firstToolAt = tool.startedAt
-        const te = tool.endedAt !== null && tool.endedAt !== undefined ? tool.endedAt : effEnd
-        if (te !== null) rawTool.push([Math.max(tool.startedAt, stepStart), Math.min(te, effEnd)])
-      }
-      let modelEnd
-      if (s.tools.length > 0) {
-        modelEnd = firstToolAt !== null ? Math.min(firstToolAt, effEnd) : effEnd
-      } else {
-        modelEnd = s._streamEndAt !== null ? s._streamEndAt : s._assistantAt !== null ? s._assistantAt : effEnd
-        if (modelEnd !== null && modelEnd > effEnd) modelEnd = effEnd
-      }
-      if (modelEnd === null || modelEnd < stepStart) modelEnd = stepStart
-      const waitRaw = canMeasure ? clipIntervals(mergeIntervals(approvalIntervals), stepStart, effEnd) : []
-      const toolRaw = canMeasure ? clipIntervals(mergeIntervals(rawTool), stepStart, effEnd) : []
-      // Approvals can in principle be requested before the model stream ends
-      // (e.g. a tool-call step waiting on policy). Never let the broad
-      // step-start → first-tool model band swallow a waiting interval.
-      const modelBase = canMeasure && modelEnd > stepStart ? [[stepStart, modelEnd]] : []
-      const waitFinal = waitRaw
-      const modelIv = subtractIntervals(modelBase, waitFinal)
-      const toolFinal = subtractIntervals(subtractIntervals(toolRaw, modelIv), waitFinal)
-      const modelMs = sumIntervals(modelIv)
-      const waitingMs = sumIntervals(waitFinal)
-      const toolMs = sumIntervals(toolFinal)
-      const otherMs = Math.max(0, span - modelMs - waitingMs - toolMs)
-      for (const iv of modelIv) turnIntervals.model.push([iv[0], iv[1]])
-      for (const iv of toolFinal) turnIntervals.tool.push([iv[0], iv[1]])
-      for (const iv of waitFinal) turnIntervals.wait.push([iv[0], iv[1]])
-      allModel += modelMs
-      allTool += toolMs
-      allWait += waitingMs
-      serializedSteps.push({
-        step: s.step,
-        startedAt,
-        endedAt,
-        durationMs: endedAt !== null && startedAt !== null ? Math.max(0, endedAt - startedAt) : null,
-        state: endedAt !== null ? 'done' : turnEnded ? 'open' : 'running',
-        usage: copyUsage(s.usage),
-        tools,
-        modelMs,
-        toolMs,
-        waitingMs,
-        otherMs,
-        ttftMs: s._ttftMs ?? null,
-        streamStartAt: s._streamStartAt ?? null,
-        streamEndAt: s._streamEndAt ?? null,
-        assistantPreview: s._assistantPreview || '',
-        finishReason: s._finishReason ?? null,
-        partial
-      })
-    }
-    const totalMs = canMeasureTurn(turnStart, turnEffEnd) ? Math.max(0, turnEffEnd - turnStart) : 0
-    const otherMs = Math.max(0, totalMs - allModel - allTool - allWait)
-    let toolCalls = 0
-    let toolErrors = 0
-    let nestedToolCalls = 0
-    let nestedToolErrors = 0
-    const usage = zeroUsage()
-    for (const st of serializedSteps) {
-      addUsage(usage, st.usage)
-      toolCalls += st.tools.length
-      for (const tool of st.tools) {
-        if (tool.isError) toolErrors += 1
-        nestedToolCalls += tool.children.length
-        for (const ch of tool.children) if (ch.isError) nestedToolErrors += 1
-      }
-    }
-    serializedTurns.push({
-      turn: t.turn,
-      startedAt: turnStart,
-      endedAt: t.endedAt,
-      durationMs: t.endedAt !== null && turnStart !== null ? Math.max(0, t.endedAt - turnStart) : null,
-      state: t.state,
-      reason: t.reason,
-      userPreview: t.userPreview || '',
-      userAt: t.userAt ?? null,
-      usage,
-      modelMs: allModel,
-      toolMs: allTool,
-      waitingMs: allWait,
-      otherMs,
-      totalMs,
-      stepsCount: serializedSteps.length,
-      toolCalls,
-      toolErrors,
-      nestedToolCalls,
-      nestedToolErrors,
-      partial: t._startObserved !== true,
-      steps: serializedSteps,
-      _intervals: {
-        model: clipIntervals(mergeIntervals(turnIntervals.model), turnStart ?? 0, turnEffEnd ?? 0),
-        tool: clipIntervals(mergeIntervals(turnIntervals.tool), turnStart ?? 0, turnEffEnd ?? 0),
-        wait: clipIntervals(mergeIntervals(turnIntervals.wait), turnStart ?? 0, turnEffEnd ?? 0)
-      }
-    })
-  }
-
-  function canMeasureTurn(start: any, end: any) {
-    return typeof start === 'number' && typeof end === 'number' && Number.isFinite(start) && Number.isFinite(end)
-  }
-
-  let allTurns = serializedTurns
-  // Retain only the most recent PROCESS_MAX_TURNS turns and PROCESS_MAX_STEPS steps.
-  const keptReversed = []
-  let budget = PROCESS_MAX_STEPS
-  let keptSteps = 0
-  for (let i = allTurns.length - 1; i >= 0 && keptReversed.length < PROCESS_MAX_TURNS; i--) {
-    if (budget <= 0) break
-    const tr = allTurns[i]
-    let steps = tr.steps
-    let cut = false
-    if (steps.length > budget) {
-      steps = steps.slice(steps.length - budget)
-      cut = true
-    }
-    // Recompute every per-turn roll-up from the steps actually kept, so that
-    // turn totals, step totals and processSummary always agree after trimming.
-    let mMs = 0,
-      tMs = 0,
-      wMs = 0,
-      usage = zeroUsage()
-    let toolCalls = 0,
-      toolErrors = 0,
-      nestedToolCalls = 0,
-      nestedToolErrors = 0
-    let firstAt = null,
-      lastAt = null
-    for (const st of steps) {
-      mMs += st.modelMs
-      tMs += st.toolMs
-      wMs += st.waitingMs
-      addUsage(usage, st.usage)
-      toolCalls += st.tools.length
-      for (const tool of st.tools) {
-        if (tool.isError) toolErrors += 1
-        nestedToolCalls += tool.children.length
-        for (const ch of tool.children) if (ch.isError) nestedToolErrors += 1
-      }
-      if (st.startedAt !== null && (firstAt === null || st.startedAt < firstAt)) firstAt = st.startedAt
-      const stEnd = st.endedAt !== null ? st.endedAt : st.startedAt !== null ? now : null
-      if (stEnd !== null && (lastAt === null || stEnd > lastAt)) lastAt = stEnd
-    }
-    // When the oldest retained turn is cut mid-way, re-anchor its wall-clock
-    // span to the first kept step so durationMs / totalMs / part sums agree.
-    let startedAt = tr.startedAt
-    let endedAt = tr.endedAt
-    let totalMs = tr.totalMs
-    if (cut && firstAt !== null && lastAt !== null) {
-      startedAt = firstAt
-      const lastKeptStep = steps[steps.length - 1]
-      endedAt = lastKeptStep && lastKeptStep.endedAt !== null ? lastKeptStep.endedAt : null
-      totalMs = Math.max(0, lastAt - firstAt)
-    }
-    const keptTurn = {
-      ...tr,
-      steps,
-      startedAt,
-      endedAt,
-      durationMs: endedAt !== null && startedAt !== null ? Math.max(0, endedAt - startedAt) : null,
-      partial: tr.partial === true || cut === true,
-      usage,
-      modelMs: mMs,
-      toolMs: tMs,
-      waitingMs: wMs,
-      otherMs: Math.max(0, totalMs - mMs - tMs - wMs),
-      stepsCount: steps.length,
-      toolCalls,
-      toolErrors,
-      nestedToolCalls,
-      nestedToolErrors,
-      totalMs
-    }
-    keptTurn._intervals = {
-      model: firstAt !== null && lastAt !== null ? clipIntervals(tr._intervals.model, firstAt, lastAt) : [],
-      tool: firstAt !== null && lastAt !== null ? clipIntervals(tr._intervals.tool, firstAt, lastAt) : [],
-      wait: firstAt !== null && lastAt !== null ? clipIntervals(tr._intervals.wait, firstAt, lastAt) : []
-    }
-    budget -= steps.length
-    keptSteps += steps.length
-    keptReversed.push(keptTurn)
-    if (cut) break
-  }
-  const keptTurns = keptReversed.reverse()
-  const totalSteps = allTurns.reduce((acc, t) => acc + t.steps.length, 0)
-  const seqFrom = numOrNull(opts.windowStartSeq)
-  const windowStartSeq = seqFrom !== null ? seqFrom : firstSeq !== null ? firstSeq : 0
-  const windowEndSeq = lastSeq !== null ? lastSeq : (numOrNull(opts.windowEndSeq) ?? 0)
-  const process = {
-    turns: keptTurns.map((t) => ({
-      turn: t.turn,
-      startedAt: t.startedAt,
-      endedAt: t.endedAt,
-      durationMs: t.durationMs,
-      state: t.state,
-      reason: t.reason,
-      userPreview: t.userPreview,
-      userAt: t.userAt,
-      usage: t.usage,
-      modelMs: t.modelMs,
-      toolMs: t.toolMs,
-      waitingMs: t.waitingMs,
-      otherMs: t.otherMs,
-      totalMs: t.totalMs,
-      stepsCount: t.steps.length,
-      toolCalls: t.toolCalls,
-      toolErrors: t.toolErrors,
-      nestedToolCalls: t.nestedToolCalls,
-      nestedToolErrors: t.nestedToolErrors,
-      partial: t.partial,
-      steps: t.steps
-    })),
-    stepCount: keptSteps,
-    truncated: allTurns.length !== keptTurns.length || totalSteps !== keptSteps || windowStartSeq > 0,
-    windowStartSeq,
-    windowEndSeq,
-    maxTurns: PROCESS_MAX_TURNS,
-    maxSteps: PROCESS_MAX_STEPS
-  }
-
-  const processSummary: {
-    turns: number
-    steps: number
-    toolCalls: number
-    toolErrors: number
-    nestedToolCalls: number
-    nestedToolErrors: number
-    modelMs: number
-    toolMs: number
-    waitingMs: number
-    otherMs: number
-    totalMs: number
-    currentTurnMs: number | null
-  } = {
-    turns: keptTurns.length,
-    steps: keptSteps,
-    toolCalls: 0,
-    toolErrors: 0,
-    nestedToolCalls: 0,
-    nestedToolErrors: 0,
-    modelMs: 0,
-    toolMs: 0,
-    waitingMs: 0,
-    otherMs: 0,
-    totalMs: 0,
-    currentTurnMs: null
-  }
-  for (const t of keptTurns) {
-    processSummary.toolCalls += t.toolCalls
-    processSummary.toolErrors += t.toolErrors
-    processSummary.nestedToolCalls += t.nestedToolCalls
-    processSummary.nestedToolErrors += t.nestedToolErrors
-    processSummary.modelMs += t.modelMs
-    processSummary.toolMs += t.toolMs
-    processSummary.waitingMs += t.waitingMs
-  }
-  for (const t of keptTurns) processSummary.totalMs += t.totalMs
-  processSummary.otherMs = keptTurns.reduce((n, t) => n + t.otherMs, 0)
-  if (processSummary.otherMs <= 0 && processSummary.totalMs > 0) {
-    processSummary.otherMs = Math.max(0, processSummary.totalMs - processSummary.modelMs - processSummary.toolMs - processSummary.waitingMs)
-  }
-  const lastKept = keptTurns[keptTurns.length - 1]
-  if (lastKept && lastKept.state === 'running' && lastKept.startedAt !== null) {
-    processSummary.currentTurnMs = Math.max(0, now - lastKept.startedAt)
-  }
-
-  // 30-minute, 1-minute-bucketed activity (newest bucket last).
-  const activity = emptyActivity(now)
-  const buckets = activity.buckets
-  const startAt = activity.startAt
-  const bucketIndex = (at: any) => {
-    if (typeof at !== 'number' || !Number.isFinite(at)) return -1
-    const idx = Math.floor((at - startAt) / ACTIVITY_BUCKET_MS)
-    return idx >= 0 && idx < buckets.length ? idx : -1
-  }
-  const callAgg = buckets.map(() => new Map())
-  const activitySpans: { model: number[][]; tool: number[][]; wait: number[][] } = { model: [], tool: [], wait: [] }
-  try {
-    for (const raw of events) {
-      const e = rec(raw)
-      if (!e) continue
-      const at = num(e.time)
-      const bi = bucketIndex(at)
-      if (bi < 0) continue
-      const data = rec(e.data) || {}
-      if (isReplacementEvent(e)) continue
-      if (e.type === 'step/start') buckets[bi].steps += 1
-      else if (e.type === 'tool/call') buckets[bi].tools += 1
-      else if (e.type === 'tool/result') {
-        const msg = rec(data.message)
-        if (msg && msg.isError === true) buckets[bi].toolErrors += 1
-      } else if (e.type === 'assistant/message') {
-        const u = usageFromAssistant(data)
-        addUsage(buckets[bi].usage, u)
-        buckets[bi].tokens += u.total
-      }
-    }
-    for (const tr of allTurns) {
-      for (const st of tr.steps) {
-        for (const tool of st.tools) {
-          if (tool.startedAt === null) continue
-          const bi = bucketIndex(tool.startedAt)
-          if (bi < 0) continue
-          const m = callAgg[bi]
-          const name = tool.name || 'tool'
-          const cur = m.get(name) || { name, count: 0, ms: 0 }
-          cur.count += 1
-          cur.ms += num(tool.durationMs)
-          m.set(name, cur)
-        }
-      }
-    }
-    const addSpan = (field: 'modelMs' | 'toolMs' | 'waitingMs', s: any, e: any) => {
-      if (typeof s !== 'number' || typeof e !== 'number' || e <= s) return
-      let i = Math.max(0, Math.floor((s - startAt) / ACTIVITY_BUCKET_MS))
-      const lastIdx = Math.min(buckets.length - 1, Math.floor((e - 1 - startAt) / ACTIVITY_BUCKET_MS))
-      for (; i <= lastIdx; i++) {
-        const bs = startAt + i * ACTIVITY_BUCKET_MS
-        const be = bs + ACTIVITY_BUCKET_MS
-        const a = Math.max(s, bs)
-        const b = Math.min(e, be)
-        if (b > a) buckets[i][field] += b - a
-      }
-    }
-    // Union the intervals across turns before bucketing: only the retained
-    // (trimmed) turns contribute, and overlapping turns cannot double-count
-    // a wall-clock minute.
-    const modelSpans = []
-    const toolSpans = []
-    const waitSpans = []
-    for (const tr of keptTurns) {
-      const iv = tr._intervals || {}
-      for (const span of arr(iv.model)) modelSpans.push(span)
-      for (const span of arr(iv.tool)) toolSpans.push(span)
-      for (const span of arr(iv.wait)) waitSpans.push(span)
-    }
-    activitySpans.model = mergeIntervals(modelSpans)
-    activitySpans.tool = mergeIntervals(toolSpans)
-    activitySpans.wait = mergeIntervals(waitSpans)
-    for (const span of activitySpans.model) addSpan('modelMs', span[0], span[1])
-    for (const span of activitySpans.tool) addSpan('toolMs', span[0], span[1])
-    for (const span of activitySpans.wait) addSpan('waitingMs', span[0], span[1])
-  } catch {
-    // Activity is best-effort; keep the (possibly partial) bucket array.
-  }
-  for (let i = 0; i < buckets.length; i++) {
-    const b = buckets[i]
-    b.errors = b.toolErrors
-    b.model = b.modelMs
-    b.tool = b.toolMs
-    const calls = [...callAgg[i].values()].sort((x, y) => y.count - x.count || y.ms - x.ms)
-    b.calls = calls.slice(0, 6).map((c) => ({ name: c.name, count: c.count, ms: Math.round(c.ms) }))
-  }
-  Object.assign(activity, activityTotals(buckets))
-
-  if (!model) model = modelFromValues(values)
-  if (model && model.contextWindow === null) {
-    const cw = numOrNull(values.contextWindow) ?? numOrNull(rec(values.contextPressure)?.contextWindow)
-    if (cw !== null) model.contextWindow = cw
-  }
-
-  return {
-    process,
-    processSummary,
-    activity,
-    activitySpans,
+  return finalizeProcess({
+    turns,
+    approvalWaits,
+    now,
+    firstSeq,
+    lastSeq,
+    maxTurns,
+    maxSteps,
+    maxToolChildren,
     model,
+    values,
+    events,
     tokensToday,
-    today
-  }
+    today,
+    windowStartSeq: opts.windowStartSeq,
+    windowEndSeq: opts.windowEndSeq
+  })
 }
-
-/** One message preview from a `user/message` or `assistant/message` payload. */
-
-export function activityTotals(buckets: any) {
-  let totalSteps = 0
-  let totalTools = 0
-  let totalErrors = 0
-  let totalTokens = 0
-  for (const b of arr(buckets)) {
-    totalSteps += num(b.steps)
-    totalTools += num(b.tools)
-    totalErrors += num(b.toolErrors !== undefined ? b.toolErrors : b.errors)
-    totalTokens += num(b.tokens)
-  }
-  return { totalSteps, totalTools, totalErrors, totalTokens }
-}
-
-/** Build one serializable snapshot from DSH's own live registries. */

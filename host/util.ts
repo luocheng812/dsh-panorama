@@ -137,16 +137,16 @@ export function rawTextOfContent(content: any) {
  * count; runtime context, skill catalogs, time reminders and other injected
  * snapshots are skipped.
  */
-export function userPreviewFromEvent(event: any) {
+export function userPreviewFromEvent(event: any, previewMax: number = PREVIEW_MAX) {
   const data = rec(event?.data)
   if (!data) return ''
   const kind = rec(data.source)?.kind
   const text = rawTextOfContent(data.content)
   if (!text) return ''
-  if (kind === 'user' || kind === 'agent-message') return str(text, PREVIEW_MAX)
+  if (kind === 'user' || kind === 'agent-message') return str(text, previewMax)
   if (typeof kind === 'string' && kind) return ''
   const cleaned = text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ').trim()
-  return cleaned ? str(cleaned, PREVIEW_MAX) : ''
+  return cleaned ? str(cleaned, previewMax) : ''
 }
 
 export function normalizeReason(raw: any) {
