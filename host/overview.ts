@@ -264,7 +264,7 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
       }
     } catch {}
     // v3.3: read-only deliverables from the same event window.
-    let deliverables = { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
+    let deliverables: ReturnType<typeof deliverablesView> = { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
     try {
       const presented = []
       const changeEvents = []

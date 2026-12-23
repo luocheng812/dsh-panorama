@@ -22,7 +22,7 @@ export function emptyActivity(now) {
       calls: []
     })
   }
-  return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets }
+  return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets, totalSteps: 0, totalTools: 0, totalErrors: 0, totalTokens: 0 }
 }
 export function buildActivity(now, events, keptTurns) {
   // 30-minute, 1-minute-bucketed activity (newest bucket last).
@@ -37,7 +37,7 @@ export function buildActivity(now, events, keptTurns) {
   const callAgg = buckets.map(() => new Map())
   const activitySpans = { model: [], tool: [], wait: [] }
   try {
-    for (const raw of events) {
+    for (const raw of arr(events)) {
       const e = rec(raw)
       if (!e) continue
       const at = num(e.time)

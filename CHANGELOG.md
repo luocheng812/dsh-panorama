@@ -6,10 +6,16 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Changed — host 边界类型收紧（2026-12-23）
+
+- `host/util.ts`（20→2 个 any）：`isReplacementEvent` / `textOfContent` / `shortArgs` / `shortArgsAny` / `addUsage` / `usageFromAssistant` / `rawTextOfContent` / `userPreviewFromEvent` / `normalizeReason` / `streamTiming` 入参 `any → unknown`（内部 `rec()` 收窄）；新增 `Interval = [number, number]`，`mergeIntervals` / `clipIntervals` / `subtractIntervals` / `sumIntervals` 入参 `unknown`、返回 `Interval[]`。
+- `host/views.ts`（8→1 个 any）：`todoList` / `goalView` / `worktreeList` / `deliverablesView` / `governanceFor` 入参 `unknown`；新增 `DeliverablesView` 接口（files / changes / totals 精确类型），`overview` 的 deliverables 用 `ReturnType<typeof deliverablesView>`。
+- `host/activity.ts`（10→1 个 any）：新增 `ActivityBucket` / `ActivityBase` / `Activity` 接口；`emptyActivity(now: number): Activity`（补 totals 0）；`buildActivity(now, events: unknown, keptTurns)`；`activityTotals(buckets: unknown)`。
+- **host any 172 → 138**（`types.ts` 31 动态字段与 `session`/`process`/`domains` 等采集边界仍保留 any，已登记）。110 tests 全绿；coverage 93.43%。
 ### Added — 嵌套 PTC 子调用可见（2026-12-23）
 
 - **步骤卡展示 `tool.children[]`**：展开 run_code 等工具的步骤卡后，列出嵌套子调用（name / 摘要 / 耗时 / 失败标记，失败标红）；卡片上新增「子调用 n」徽标；中英双语 `process.children` / `process.childrenErr` / `process.childrenShort` 三个新键。不改 Host 快照结构（`tool.children[]` 原本就有）。
-- **测试**：`client-static` 新增 1 条断言 + `host-v2` 新增 1 条（PTC 子调用进入快照、错误标记/耗时/上限），共 **110** 条；`pnpm run check` 全绿；coverage **93.44%**。
+- **测试**：`client-static` 新增 1 条断言 + `host-v2` 新增 1 条（PTC 子调用进入快照、错误标记/耗时/上限），共 **110** 条；`pnpm run check` 全绿；coverage **93.43%**。
 ### Added — Host Config + 继续拆分（2026-12-23）
 
 - **Host `Config`（schemastery）**：`host/config.ts` 导出真实 schema（`Config`，DSH Loader 可校验/在插件管理里展示），9 个可调项都有默认值与上下界：`readWindow`(1600) / `maxTurns`(4) / `maxSteps`(40) / `maxToolsPerStep`(24) / `maxToolChildren`(16) / `previewMax`(160) / `skillsMax`(60) / `modelsMax`(60) / `subagentTreeMax`(20)。`apply(ctx, config)` 解析（`resolveConfig` 对直调也做 clamp/回退）并传给 `collectOverview` / `collectProcessData` / `readSessionEvents` / `userPreviewFromEvent`。`index.ts` 导出 `Config`（named + default）。新增 peerDependency `@deepseek-ai/schemastery >=3.20.0 <4`（devDependency 3.20.1，lockfile 已更新）；不新增第三方运行时依赖（schemastery 是 DSH 主程序已装的包，profile 的 `node_modules/@deepseek-ai/schemastery` 存在）。

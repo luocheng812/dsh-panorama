@@ -2,10 +2,41 @@
 import { ACTIVITY_BUCKETS, ACTIVITY_BUCKET_MS, ACTIVITY_WINDOW_MS } from './constants.js'
 import { addUsage, arr, isReplacementEvent, mergeIntervals, num, rec, usageFromAssistant, zeroUsage } from './util.js'
 
-export function emptyActivity(now: any): any {
+export interface ActivityBucket {
+  t: number
+  tools: number
+  toolErrors: number
+  errors: number
+  steps: number
+  tokens: number
+  usage: ReturnType<typeof zeroUsage>
+  modelMs: number
+  toolMs: number
+  waitingMs: number
+  model: number
+  tool: number
+  calls: { name: string; count: number; ms: number }[]
+}
+
+export interface ActivityBase {
+  windowMs: number
+  bucketMs: number
+  startAt: number
+  endAt: number
+  buckets: ActivityBucket[]
+}
+
+export interface Activity extends ActivityBase {
+  totalSteps: number
+  totalTools: number
+  totalErrors: number
+  totalTokens: number
+}
+
+export function emptyActivity(now: number): Activity {
   const bucketEnd = Math.ceil(now / ACTIVITY_BUCKET_MS) * ACTIVITY_BUCKET_MS
   const startAt = bucketEnd - ACTIVITY_WINDOW_MS
-  const buckets = []
+  const buckets: ActivityBucket[] = []
   for (let i = 0; i < ACTIVITY_BUCKETS; i++) {
     buckets.push({
       t: startAt + i * ACTIVITY_BUCKET_MS,
@@ -20,26 +51,26 @@ export function emptyActivity(now: any): any {
       waitingMs: 0,
       model: 0,
       tool: 0,
-      calls: [] as any[]
+      calls: [] as ActivityBucket['calls']
     })
   }
-  return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets }
+  return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets, totalSteps: 0, totalTools: 0, totalErrors: 0, totalTokens: 0 }
 }
 
-export function buildActivity(now: any, events: any, keptTurns: any) {
+export function buildActivity(now: number, events: unknown, keptTurns: any[]) {
   // 30-minute, 1-minute-bucketed activity (newest bucket last).
   const activity = emptyActivity(now)
   const buckets = activity.buckets
   const startAt = activity.startAt
-  const bucketIndex = (at: any) => {
+  const bucketIndex = (at: unknown) => {
     if (typeof at !== 'number' || !Number.isFinite(at)) return -1
     const idx = Math.floor((at - startAt) / ACTIVITY_BUCKET_MS)
     return idx >= 0 && idx < buckets.length ? idx : -1
   }
-  const callAgg = buckets.map(() => new Map())
+  const callAgg = buckets.map(() => new Map<string, { name: string; count: number; ms: number }>())
   const activitySpans: { model: number[][]; tool: number[][]; wait: number[][] } = { model: [], tool: [], wait: [] }
   try {
-    for (const raw of events) {
+    for (const raw of arr(events)) {
       const e = rec(raw)
       if (!e) continue
       const at = num(e.time)
@@ -73,7 +104,7 @@ export function buildActivity(now: any, events: any, keptTurns: any) {
         }
       }
     }
-    const addSpan = (field: 'modelMs' | 'toolMs' | 'waitingMs', s: any, e: any) => {
+    const addSpan = (field: 'modelMs' | 'toolMs' | 'waitingMs', s: unknown, e: unknown) => {
       if (typeof s !== 'number' || typeof e !== 'number' || e <= s) return
       let i = Math.max(0, Math.floor((s - startAt) / ACTIVITY_BUCKET_MS))
       const lastIdx = Math.min(buckets.length - 1, Math.floor((e - 1 - startAt) / ACTIVITY_BUCKET_MS))
@@ -88,9 +119,9 @@ export function buildActivity(now: any, events: any, keptTurns: any) {
     // Union the intervals across turns before bucketing: only the retained
     // (trimmed) turns contribute, and overlapping turns cannot double-count
     // a wall-clock minute.
-    const modelSpans = []
-    const toolSpans = []
-    const waitSpans = []
+    const modelSpans: unknown[] = []
+    const toolSpans: unknown[] = []
+    const waitSpans: unknown[] = []
     for (const tr of keptTurns) {
       const iv = tr._intervals || {}
       for (const span of arr(iv.model)) modelSpans.push(span)
@@ -118,7 +149,7 @@ export function buildActivity(now: any, events: any, keptTurns: any) {
   return { activity, activitySpans }
 }
 
-export function activityTotals(buckets: any) {
+export function activityTotals(buckets: unknown) {
   let totalSteps = 0
   let totalTools = 0
   let totalErrors = 0

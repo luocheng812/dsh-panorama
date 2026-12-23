@@ -12,9 +12,10 @@ export function rec(value) {
  * or any event that references earlier source events (sourceEventSeqs).
  */
 export function isReplacementEvent(event) {
-  const surface = rec(event?.surfaceOp)
+  const r = rec(event)
+  const surface = rec(r?.surfaceOp)
   if (surface && surface.op === 'replace') return true
-  const src = arr(event?.sourceEventSeqs)
+  const src = arr(r?.sourceEventSeqs)
   return src.length > 0
 }
 export function arr(value) {
@@ -77,17 +78,18 @@ export function copyUsage(u) {
   }
 }
 export function addUsage(target, usage) {
-  if (!target || !usage) return target
-  target.input += num(usage.input)
-  target.output += num(usage.output)
-  target.cacheRead += num(usage.cacheRead)
-  target.cacheWrite += num(usage.cacheWrite)
-  target.total += num(usage.total)
+  const u = rec(usage)
+  if (!target || !u) return target
+  target.input += num(u.input)
+  target.output += num(u.output)
+  target.cacheRead += num(u.cacheRead)
+  target.cacheWrite += num(u.cacheWrite)
+  target.total += num(u.total)
   return target
 }
 /** Token usage carried by one `assistant/message` event. */
 export function usageFromAssistant(data) {
-  const u = rec(data?.usage) || {}
+  const u = rec(rec(data)?.usage) || {}
   const out = {
     input: num(u.inputTokens),
     output: num(u.outputTokens),
@@ -115,7 +117,7 @@ export function rawTextOfContent(content) {
  * snapshots are skipped.
  */
 export function userPreviewFromEvent(event, previewMax = PREVIEW_MAX) {
-  const data = rec(event?.data)
+  const data = rec(rec(event)?.data)
   if (!data) return ''
   const kind = rec(data.source)?.kind
   const text = rawTextOfContent(data.content)
@@ -141,7 +143,7 @@ export function normalizeReason(raw) {
  * `chunk` entries carry an absolute `time`. Missing data yields nulls.
  */
 export function streamTiming(data, startedAt) {
-  const stream = arr(data?.stream)
+  const stream = arr(rec(data)?.stream)
   let firstAt = 0
   let lastAt = 0
   for (const raw of stream) {
@@ -160,12 +162,9 @@ export function streamTiming(data, startedAt) {
     if (endAt > lastAt) lastAt = endAt
   }
   if (!firstAt) return { ttftMs: null, streamStartAt: null, streamEndAt: null }
-  const ttftMs = startedAt !== null && startedAt !== undefined ? Math.max(0, firstAt - startedAt) : null
+  const ttftMs = typeof startedAt === 'number' ? Math.max(0, firstAt - startedAt) : null
   return { ttftMs, streamStartAt: firstAt, streamEndAt: lastAt || null }
 }
-/* ------------------------------------------------------------------ *
- * Process / activity analytics (derived read-only from the event tail)
- * ------------------------------------------------------------------ */
 export function mergeIntervals(list) {
   const xs = []
   for (const raw of arr(list)) {
@@ -190,7 +189,7 @@ export function mergeIntervals(list) {
 export function clipIntervals(list, from, to) {
   if (typeof from !== 'number' || typeof to !== 'number' || to <= from) return []
   const out = []
-  for (const iv of list) {
+  for (const iv of arr(list)) {
     const a = Math.max(iv[0], from)
     const b = Math.min(iv[1], to)
     if (b > a) out.push([a, b])
@@ -215,6 +214,6 @@ export function subtractIntervals(base, cuts) {
 }
 export function sumIntervals(list) {
   let out = 0
-  for (const iv of list) out += Math.max(0, iv[1] - iv[0])
+  for (const iv of arr(list)) out += Math.max(0, iv[1] - iv[0])
   return out
 }

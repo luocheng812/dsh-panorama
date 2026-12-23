@@ -1,7 +1,7 @@
 import { ATTACHMENTS_MAX, GOAL_TEXT_MAX, GOVERNANCE_TASK_MAX, TODO_MAX, WORKFLOW_MAX } from './constants.js'
 import { arr, isReplacementEvent, num, rec, str } from './util.js'
 
-export function todoList(value: any) {
+export function todoList(value: unknown) {
   if (value === null || value === undefined) return null
   if (!Array.isArray(value)) return null
   return value
@@ -16,7 +16,7 @@ export function todoList(value: any) {
 }
 
 /** Sanitize the client-visible `goal` projection (GoalProjection | null). */
-export function goalView(value: any) {
+export function goalView(value: unknown) {
   const g = rec(value)
   if (!g) return null
   const goal = rec(g.goal)
@@ -36,7 +36,7 @@ export function goalView(value: any) {
 }
 
 /** Sanitize the client-visible `worktree` projection (WorktreeCreation[]). */
-export function worktreeList(value: any) {
+export function worktreeList(value: unknown) {
   if (!Array.isArray(value)) return []
   const out = []
   for (const item of value.slice(0, 8)) {
@@ -53,12 +53,22 @@ export function worktreeList(value: any) {
  * events: files announced by `deliverables/presented` and per-turn workspace
  * changes (`workspace/changes` events plus the host's workspaceChanges.summary()).
  */
-export function deliverablesView(raw: any) {
-  const out: any = { available: true, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
-  if (!raw || typeof raw !== 'object') return out
-  const files = []
-  const seen = new Set()
-  for (const item of arr(raw.files)) {
+export interface DeliverablesView {
+  available: boolean
+  files: { path: string; description: string }[]
+  changes: { seq: number; turn: number; total: number; added: number; deleted: number; files: { path: string; added: number; deleted: number }[] }[]
+  totalFiles: number
+  totalAdded: number
+  totalDeleted: number
+}
+
+export function deliverablesView(raw: unknown): DeliverablesView {
+  const out: DeliverablesView = { available: true, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
+  const rawRec = rec(raw)
+  if (!rawRec) return out
+  const files: DeliverablesView['files'] = []
+  const seen = new Set<string>()
+  for (const item of arr(rawRec.files)) {
     const r = rec(item)
     const p = str(r?.path, 320)
     if (!p) continue
@@ -69,8 +79,8 @@ export function deliverablesView(raw: any) {
   }
   out.files = files.slice(0, 20)
   out.totalFiles = files.length
-  const changes = []
-  for (const item of arr(raw.changes)) {
+  const changes: DeliverablesView['changes'] = []
+  for (const item of arr(rawRec.changes)) {
     const r = rec(item)
     if (!r) continue
     changes.push({
@@ -85,7 +95,7 @@ export function deliverablesView(raw: any) {
           const x = rec(f)
           return x ? { path: str(x.path, 320), added: num(x.added), deleted: num(x.deleted) } : null
         })
-        .filter(Boolean)
+        .filter((x): x is { path: string; added: number; deleted: number } => x !== null)
     })
   }
   out.changes = changes.slice(-8).reverse()
@@ -99,7 +109,7 @@ export function deliverablesView(raw: any) {
 }
 
 /** Per-session governance facts from the projection snapshot (wire views) + the event window. */
-export function governanceFor(values: any, events: any, hasProjections: any) {
+export function governanceFor(values: unknown, events: unknown, hasProjections: unknown) {
   const v = rec(values) || {}
   const missing = { available: false, reason: hasProjections ? 'projection-missing' : 'service-unavailable' }
   const planView = rec(v.plan)
@@ -141,9 +151,9 @@ export function governanceFor(values: any, events: any, hasProjections: any) {
       }
     : { ...missing, enabled: false, total: 0, pending: 0, inProgress: 0, completed: 0, tasks: [] }
   // Workflow and attachment facts have no projection: read the same bounded event window.
-  const runs = new Map()
-  const attachments = []
-  for (const raw of events) {
+  const runs = new Map<string, { id: string; name: string; status: string; members: number; phase: string }>()
+  const attachments: any[] = []
+  for (const raw of arr(events)) {
     const e = rec(raw)
     if (!e || isReplacementEvent(e)) continue
     const d = rec(e.data) || {}

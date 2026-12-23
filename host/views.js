@@ -44,17 +44,13 @@ export function worktreeList(value) {
   }
   return out
 }
-/**
- * Sanitize the read-only "deliverables" facts collected from the last READ_WINDOW
- * events: files announced by `deliverables/presented` and per-turn workspace
- * changes (`workspace/changes` events plus the host's workspaceChanges.summary()).
- */
 export function deliverablesView(raw) {
   const out = { available: true, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
-  if (!raw || typeof raw !== 'object') return out
+  const rawRec = rec(raw)
+  if (!rawRec) return out
   const files = []
   const seen = new Set()
-  for (const item of arr(raw.files)) {
+  for (const item of arr(rawRec.files)) {
     const r = rec(item)
     const p = str(r?.path, 320)
     if (!p) continue
@@ -66,7 +62,7 @@ export function deliverablesView(raw) {
   out.files = files.slice(0, 20)
   out.totalFiles = files.length
   const changes = []
-  for (const item of arr(raw.changes)) {
+  for (const item of arr(rawRec.changes)) {
     const r = rec(item)
     if (!r) continue
     changes.push({
@@ -81,7 +77,7 @@ export function deliverablesView(raw) {
           const x = rec(f)
           return x ? { path: str(x.path, 320), added: num(x.added), deleted: num(x.deleted) } : null
         })
-        .filter(Boolean)
+        .filter((x) => x !== null)
     })
   }
   out.changes = changes.slice(-8).reverse()
@@ -138,7 +134,7 @@ export function governanceFor(values, events, hasProjections) {
   // Workflow and attachment facts have no projection: read the same bounded event window.
   const runs = new Map()
   const attachments = []
-  for (const raw of events) {
+  for (const raw of arr(events)) {
     const e = rec(raw)
     if (!e || isReplacementEvent(e)) continue
     const d = rec(e.data) || {}

@@ -14,10 +14,11 @@ export function rec(value: unknown): any {
  * True for a compaction/surface rewrite copy: `surfaceOp.op === 'replace'`,
  * or any event that references earlier source events (sourceEventSeqs).
  */
-export function isReplacementEvent(event: any) {
-  const surface = rec(event?.surfaceOp)
+export function isReplacementEvent(event: unknown) {
+  const r = rec(event)
+  const surface = rec(r?.surfaceOp)
   if (surface && surface.op === 'replace') return true
-  const src = arr(event?.sourceEventSeqs)
+  const src = arr(r?.sourceEventSeqs)
   return src.length > 0
 }
 
@@ -29,7 +30,7 @@ export function num(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
 }
 
-export function textOfContent(content: any) {
+export function textOfContent(content: unknown) {
   if (typeof content === 'string') return str(content)
   if (!Array.isArray(content)) return ''
   const parts = []
@@ -40,7 +41,7 @@ export function textOfContent(content: any) {
   return str(parts.join(' '))
 }
 
-export function shortArgs(raw: any) {
+export function shortArgs(raw: unknown) {
   if (typeof raw !== 'string') return ''
   const s = raw.trim()
   if (!s) return ''
@@ -63,7 +64,7 @@ export function numOrNull(value: unknown): number | null {
 }
 
 /** Same argument summariser, but for events whose arguments are already objects. */
-export function shortArgsAny(raw: any) {
+export function shortArgsAny(raw: unknown) {
   if (raw === null || raw === undefined) return ''
   if (typeof raw === 'string') return shortArgs(raw)
   try {
@@ -96,19 +97,20 @@ export function copyUsage(u: unknown): Usage {
   }
 }
 
-export function addUsage(target: Usage | null | undefined, usage: any): Usage | null | undefined {
-  if (!target || !usage) return target
-  target.input += num(usage.input)
-  target.output += num(usage.output)
-  target.cacheRead += num(usage.cacheRead)
-  target.cacheWrite += num(usage.cacheWrite)
-  target.total += num(usage.total)
+export function addUsage(target: Usage | null | undefined, usage: unknown): Usage | null | undefined {
+  const u = rec(usage)
+  if (!target || !u) return target
+  target.input += num(u.input)
+  target.output += num(u.output)
+  target.cacheRead += num(u.cacheRead)
+  target.cacheWrite += num(u.cacheWrite)
+  target.total += num(u.total)
   return target
 }
 
 /** Token usage carried by one `assistant/message` event. */
-export function usageFromAssistant(data: any): Usage {
-  const u = rec(data?.usage) || {}
+export function usageFromAssistant(data: unknown): Usage {
+  const u = rec(rec(data)?.usage) || {}
   const out: Usage = {
     input: num(u.inputTokens),
     output: num(u.outputTokens),
@@ -121,7 +123,7 @@ export function usageFromAssistant(data: any): Usage {
   return out
 }
 
-export function rawTextOfContent(content: any) {
+export function rawTextOfContent(content: unknown) {
   if (typeof content === 'string') return content
   if (!Array.isArray(content)) return ''
   const parts = []
@@ -137,8 +139,8 @@ export function rawTextOfContent(content: any) {
  * count; runtime context, skill catalogs, time reminders and other injected
  * snapshots are skipped.
  */
-export function userPreviewFromEvent(event: any, previewMax: number = PREVIEW_MAX) {
-  const data = rec(event?.data)
+export function userPreviewFromEvent(event: unknown, previewMax: number = PREVIEW_MAX) {
+  const data = rec(rec(event)?.data)
   if (!data) return ''
   const kind = rec(data.source)?.kind
   const text = rawTextOfContent(data.content)
@@ -149,7 +151,7 @@ export function userPreviewFromEvent(event: any, previewMax: number = PREVIEW_MA
   return cleaned ? str(cleaned, previewMax) : ''
 }
 
-export function normalizeReason(raw: any) {
+export function normalizeReason(raw: unknown) {
   const r = rec(raw)
   if (!r) return null
   const out: { kind: string; detail?: string; message?: string } = { kind: str(r.kind, 40) || 'unknown' }
@@ -165,8 +167,8 @@ export function normalizeReason(raw: any) {
  * `reasoning-chunks` etc. carry `time0` plus per-token `dt`; plain
  * `chunk` entries carry an absolute `time`. Missing data yields nulls.
  */
-export function streamTiming(data: any, startedAt: any) {
-  const stream = arr(data?.stream)
+export function streamTiming(data: unknown, startedAt: unknown) {
+  const stream = arr(rec(data)?.stream)
   let firstAt = 0
   let lastAt = 0
   for (const raw of stream) {
@@ -185,7 +187,7 @@ export function streamTiming(data: any, startedAt: any) {
     if (endAt > lastAt) lastAt = endAt
   }
   if (!firstAt) return { ttftMs: null, streamStartAt: null, streamEndAt: null }
-  const ttftMs = startedAt !== null && startedAt !== undefined ? Math.max(0, firstAt - startedAt) : null
+  const ttftMs = typeof startedAt === 'number' ? Math.max(0, firstAt - startedAt) : null
   return { ttftMs, streamStartAt: firstAt, streamEndAt: lastAt || null }
 }
 
@@ -193,8 +195,10 @@ export function streamTiming(data: any, startedAt: any) {
  * Process / activity analytics (derived read-only from the event tail)
  * ------------------------------------------------------------------ */
 
-export function mergeIntervals(list: any) {
-  const xs = []
+export type Interval = [number, number]
+
+export function mergeIntervals(list: unknown): Interval[] {
+  const xs: Interval[] = []
   for (const raw of arr(list)) {
     if (!Array.isArray(raw)) continue
     const a = numOrNull(raw[0])
@@ -203,7 +207,7 @@ export function mergeIntervals(list: any) {
     xs.push([a, b])
   }
   xs.sort((x, y) => x[0] - y[0] || x[1] - y[1])
-  const out = []
+  const out: Interval[] = []
   for (const iv of xs) {
     const last = out[out.length - 1]
     if (last && iv[0] <= last[1]) {
@@ -215,21 +219,21 @@ export function mergeIntervals(list: any) {
   return out
 }
 
-export function clipIntervals(list: any, from: any, to: any) {
+export function clipIntervals(list: unknown, from: unknown, to: unknown): Interval[] {
   if (typeof from !== 'number' || typeof to !== 'number' || to <= from) return []
-  const out = []
-  for (const iv of list) {
+  const out: Interval[] = []
+  for (const iv of arr(list) as Interval[]) {
     const a = Math.max(iv[0], from)
     const b = Math.min(iv[1], to)
-    if (b > a) out.push([a, b])
+    if (b > a) out.push([a, b] as Interval)
   }
   return out
 }
 
-export function subtractIntervals(base: any, cuts: any) {
+export function subtractIntervals(base: unknown, cuts: unknown): Interval[] {
   let cur = mergeIntervals(base)
   for (const cut of mergeIntervals(cuts)) {
-    const next = []
+    const next: Interval[] = []
     for (const iv of cur) {
       if (cut[1] <= iv[0] || cut[0] >= iv[1]) {
         next.push(iv)
@@ -243,8 +247,8 @@ export function subtractIntervals(base: any, cuts: any) {
   return cur
 }
 
-export function sumIntervals(list: any) {
+export function sumIntervals(list: unknown) {
   let out = 0
-  for (const iv of list) out += Math.max(0, iv[1] - iv[0])
+  for (const iv of arr(list) as Interval[]) out += Math.max(0, iv[1] - iv[0])
   return out
 }
