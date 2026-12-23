@@ -5,7 +5,7 @@
 ## 数据边界
 
 - Host 注册两条需要 DSH 登录态的 exact fetch 路由（`cache-control: no-store`）：`GET /api/dsh-panorama/snapshot`（只读快照）与 `GET/POST /api/dsh-panorama/config`（DSH 配置）。
-- 配置写入只允许 `settings.describe({ redactSecrets: true })` 暴露的 volatile 字段（Host 二次校验类型 / 范围 / 枚举）；POST 拒绝 `sec-fetch-site: cross-site`、要求 `application/json`；`role('secret')` 字段不下发（只有 `secretSet` 状态），并按 `apiKey` / `token` / `password` / `authorization` 等键名兜底剔除；revision 冲突返回 409，不覆盖并发改动。
+- 配置写入只允许 `settings.describe({ redactSecrets: true })` 暴露的 volatile 字段（Host 二次校验类型 / 范围 / 枚举）；POST 拒绝 `sec-fetch-site: cross-site`、要求 `application/json`；`role('secret')` 字段不下发（只有 `secretSet` 状态），并按 `apiKey` / `token` / `password` / `authorization` 等精确键名与 `clientToken` / `authSecret` 等字符串后缀名兜底剔除（含嵌套对象与 base / default；数值 / 布尔计数器不误伤），命中的字段降为 `secretSet` 只读且不可写入；revision 冲突返回 409，不覆盖并发改动。
 - 配置读取只读当前 profile 的 `configEditor.configuration()`（不接受客户端路径）；`documentPath` / `profile` 为服务自带的事实，其余条目只展示 schema 脱敏摘要。
 - 快照会显示 live 会话的标题、用户输入 / 助手文本 / 工具参数摘要、cwd、模型、Token 与耗时。任何能访问该 DSH 的已认证用户都能看到这些内容（DSH 按单用户主机设计，没有按会话的 ACL）。
 - 不读取系统资源、凭据或其它插件私有数据；`automation` 不取 `prompt`，`mcp` 不取 `lastError`。

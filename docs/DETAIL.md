@@ -42,7 +42,7 @@
 - 默认每 10 秒自动刷新（可选 手动 / 10 / 30 / 60 秒；设置存浏览器 localStorage，键 `dsh-panorama.refreshMs`）；也可点「立即刷新」。选中会话记在 `dsh-panorama.session`；主题 / tab / 默认 tab / 密度记在 `dsh.panorama.*`。
 - 「此刻」点会话卡或「查看过程」→ 进入**会话** tab 并选中该会话；点会话标题或「打开会话 ↗」→ 跳原生 DSH 会话。
 - 边界：不写会话、不停任务、不审批、不发外网请求；唯一写路径是设置 tab 的「DSH 配置」→ `settings.mutate()`（仅 volatile 字段，revision 防并发）。全景显示偏好只写本机 `localStorage`。
-- DSH 配置的读取：`GET /api/dsh-panorama/config` 返回 `{available, writable, profile, documentPath, total, editableCount, forms, entries}`；`forms[].fields[]` 只含 schema 字段元数据（type / value / options / min / max / step / default / inherited / overridden / secretSet），不含任何 secret 值；`entries[]` 为全部条目的脱敏摘要。写入：`POST` 同路径，body `{ns, expectedRevision, ops:[{op:'set',path:[key],value}|{op:'unset',path:[key]}]}`；返回 `{ok:true, ns}` 或 `{ok:false,error:{code,message,...}}`（`conflict` 409）。
+- DSH 配置的读取：`GET /api/dsh-panorama/config` 返回 `{available, writable, profile, documentPath, total, editableCount, forms, entries}`；`forms[].fields[]` 只含 schema 字段元数据（type / value / options / min / max / step / default / inherited / overridden / secretSet），不含任何 secret 值（`role('secret')` 与键名兜底命中者均为 `type:'secret'`，只给 `secretSet`；被剔除的嵌套路径在 `forms[].hiddenFields`）；`entries[]` 为全部条目的脱敏摘要。写入：`POST` 同路径，body `{ns, expectedRevision, ops:[{op:'set',path:[key],value}|{op:'unset',path:[key]}]}`；返回 `{ok:true, ns}` 或 `{ok:false,error:{code,message,...}}`（`conflict` 409）。
 
 ## 键盘与可访问性
 

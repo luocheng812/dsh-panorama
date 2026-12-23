@@ -76,7 +76,7 @@ Host 读取量可以在插件行的 `config` 里调（不改代码、不写 prof
 - **能编辑什么**：`settings.describe()` 暴露的 `volatile` 字段（例如主题字号、聊天偏好、默认模型、MCP 服务器列表等，取决于当前加载了哪些插件）。普通（非 volatile）字段与复杂对象 / 数组只读展示，不提供编辑。
 - **写入路径**：`POST /api/dsh-panorama/config` → `ctx.get('settings').mutate(ns, ops, expectedRevision)`；由 DSH 的 `configEditor` 在 profile patch 层原子落盘并热重载，失败自动回滚。Panorama 自己**不直接改任何 YAML 文件**。
 - **并发**：读取时带上 `revision`，保存时原样回传；若期间被其它窗口 / 官方设置页改过，返回 `409 conflict`，页面提示重新读取，不会覆盖别人的改动。
-- **安全**：路由与快照一样只对 owner 的已登录请求开放（DSH exact fetch + 同源 `credentials: same-origin`）；POST 额外拒绝 `sec-fetch-site: cross-site`，只接受 `application/json`，只允许 `set` / `unset` 当前命名空间确实暴露的可编辑字段并校验类型 / 范围 / 枚举。`role('secret')` 字段在 Host 侧被 schema 脱敏，前端只收到 `secretSet` 布尔值；`apiKey` / `token` / `password` / `authorization` 等键名另做保守兜底剔除。
+- **安全**：路由与快照一样只对 owner 的已登录请求开放（DSH exact fetch + 同源 `credentials: same-origin`）；POST 额外拒绝 `sec-fetch-site: cross-site`，只接受 `application/json`，只允许 `set` / `unset` 当前命名空间确实暴露的可编辑字段并校验类型 / 范围 / 枚举。`role('secret')` 字段在 Host 侧被 schema 脱敏，前端只收到 `secretSet` 布尔值；`apiKey` / `token` / `password` / `authorization` 等精确键名，以及 `clientToken` / `authSecret` 这类后缀名（仅字符串/联合值，数值计数如 `promptToken` 不受影响）另做保守兜底：字段降为只读 `secretSet` 状态、禁止写入，`hiddenFields` 列出被剔除的嵌套路径。
 - **只读摘要**：`configEditor.configuration()` 里没有 volatile 字段的条目以 `<details>` 列表展示 schema 感知脱敏后的配置（单字段超过上限则标注 omitted），供核查。
 - **降级**：当前 profile 没挂 `settings` / `configEditor` 时，卡片如实显示「配置服务不可用」，页面其余部分不受影响。
 - **回滚**：改动写入的是标准 profile patch；可在 DSH 的官方配置界面改回，或删除 `~/.dsh/profiles/<profile>/cordis.patch.yml` 中对应行后重启（先备份）。
@@ -130,7 +130,7 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 - `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig）；`pnpm run build` 生成 `index.js` + `host/*.js`。`host/dshconfig.ts` 是 DSH 配置的读取、脱敏、请求校验与 `settings.mutate()` 调用。
 - `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，15 个片段共享一个浏览器全局作用域；`11-config.ts` 是设置 tab 的「DSH 配置」卡）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
 - 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
-- `test/` —— `node:test` 测试，随包发布：**145 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 21 条 + 客户端静态断言 + jsdom 运行时断言 6 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
+- `test/` —— `node:test` 测试，随包发布：**148 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 24 条 + 客户端静态断言 + jsdom 运行时断言 6 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`screens/`（v4 双主题实拍）。
 - `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。
 
@@ -159,7 +159,7 @@ dsh-panorama/
 ├── locale/{zh,en}.json meta.title / meta.description
 ├── icon.svg            36×36 应用图标
 ├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens/
-├── test/               node:test 测试（145 用例）
+├── test/               node:test 测试（148 用例）
 ├── scripts/            build / check / verify / release-manifest
 └── .github/workflows/  ci.yml
 ```

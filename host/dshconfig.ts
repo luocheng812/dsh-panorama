@@ -35,6 +35,19 @@ const PHASES: Record<number, string> = { 0: 'pending', 1: 'loading', 2: 'active'
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const SECRET_KEY =
   /^(api[-_]?key|token|secret|password|passwd|authorization|cookie|credential|credentials|private[-_]?key|access[-_]?key|client[-_]?secret|refresh[-_]?token|access[-_]?token|bearer)$/i
+/** Compound string names such as clientToken / authSecret are secrets too. */
+const SECRET_SUFFIX = /(api[-_]?key|token|secret|password|passwd|authorization|cookie|credential|private[-_]?key|access[-_]?key)$/i
+/**
+ * Exact secret names always match. A compound suffix only counts for values
+ * that can hold text, so numeric counters such as promptToken are not hidden
+ * by mistake.
+ */
+function isSecretKeyName(key: string, textLike = true): boolean {
+  return SECRET_KEY.test(key) || (textLike && SECRET_SUFFIX.test(key))
+}
+function couldHoldText(value: unknown): boolean {
+  return typeof value !== 'number' && typeof value !== 'boolean'
+}
 
 function safeGet(ctx: any, name: string) {
   try {
@@ -92,7 +105,7 @@ function scrubSecrets(value: unknown, path: string[] = [], hidden: string[] = []
   if (Array.isArray(value)) return value.map((item, index) => scrubSecrets(item, [...path, String(index)], hidden, depth + 1))
   const out: Record<string, unknown> = {}
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (SECRET_KEY.test(key)) {
+    if (isSecretKeyName(key, couldHoldText(child))) {
       hidden.push([...path, key].join('.'))
       continue
     }
@@ -211,7 +224,7 @@ function readEntries(ctx: any): any[] {
 }
 
 /** Build the structured field list for one settings descriptor from its JSON schema. */
-function buildFields(descriptor: any): any[] {
+function buildFields(descriptor: any, hidden: string[]): any[] {
   const schema = rec(descriptor.schema)
   const refs = schema ? rec(schema.refs) : null
   const rootUid = schema && typeof schema.uid === 'number' ? schema.uid : null
@@ -232,7 +245,10 @@ function buildFields(descriptor: any): any[] {
     const node = rec(refs[Number(uid)])
     if (!node) continue
     const meta = rec(node.meta) || {}
-    const secret = meta.role === 'secret'
+    // Schema-declared secrets are stripped by DSH before this reaches us.
+    // A key that only *looks* secret (apiKey, token, ...) is a second line of
+    // defence: it is masked here too and never made editable.
+    const secret = meta.role === 'secret' || isSecretKeyName(key, node.type !== 'number' && node.type !== 'boolean')
     const field: any = {
       key,
       path: [key],
@@ -243,7 +259,7 @@ function buildFields(descriptor: any): any[] {
     if (secret) {
       field.type = 'secret'
       field.secret = true
-      field.secretSet = secretSet.get(key) === true
+      field.secretSet = secretSet.get(key) === true || value[key] !== undefined || base[key] !== undefined
       fields.push(field)
       continue
     }
@@ -271,10 +287,11 @@ function buildFields(descriptor: any): any[] {
     } else {
       field.type = 'complex'
     }
-    if (node.type === 'union' && field.type === 'select') field.value = value[key]
-    else field.value = value[key]
-    if (base[key] !== undefined) field.inherited = base[key]
-    if ('default' in meta && meta.default !== undefined) field.default = meta.default
+    // Complex objects may embed secret-looking keys though the schema did not
+    // mark them; scrub every value before it enters the browser payload.
+    field.value = scrubSecrets(plain(value[key]), [key], hidden)
+    if (base[key] !== undefined) field.inherited = scrubSecrets(plain(base[key]), [key], hidden)
+    if ('default' in meta && meta.default !== undefined) field.default = scrubSecrets(plain(meta.default), [key], hidden)
     fields.push(field)
   }
   return fields
@@ -305,12 +322,14 @@ export function describeDshConfig(ctx: any) {
         const ns = str(d.ns, MAX_NS)
         if (!ns) continue
         const hidden: string[] = []
-        scrubSecrets(plain(d.value), [], hidden)
-        forms.push({
+        const fields = buildFields(d, hidden)
+        const form: any = {
           ns,
           revision: typeof d.revision === 'number' && Number.isFinite(d.revision) ? d.revision : 0,
-          fields: buildFields(d)
-        })
+          fields
+        }
+        if (hidden.length) form.hiddenFields = hidden.slice(0, 40)
+        forms.push(form)
       }
     }
   } catch {}

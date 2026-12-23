@@ -45,7 +45,7 @@ client.js  fetch → normalize (04*-data.js) → 一套骨架的四个 tab：此
 ## 4. 安全边界
 
 - 两条 exact fetch 路由，均需 DSH 登录态（owner-only 由 exact fetch 默认保证）：`GET` snapshot（只读）与 `GET/POST` config（DSH 配置）；都 `cache-control: no-store`。
-- 配置写入只走 `ctx.get('settings').mutate(ns, ops, expectedRevision)`：只允许 `settings.describe({ redactSecrets: true })` 暴露的 volatile 字段；Host 二次校验类型 / 范围 / 枚举；POST 拒绝 `sec-fetch-site: cross-site`、要求 `application/json`；`role('secret')` 字段不下发（只有 `secretSet`），并按键名兜底剔除 `apiKey` / `token` / `password` / `authorization` 等；conflict 返回 409 + expected/actual，不覆盖并发改动。
+- 配置写入只走 `ctx.get('settings').mutate(ns, ops, expectedRevision)`：只允许 `settings.describe({ redactSecrets: true })` 暴露的 volatile 字段；Host 二次校验类型 / 范围 / 枚举；POST 拒绝 `sec-fetch-site: cross-site`、要求 `application/json`；`role('secret')` 字段不下发（只有 `secretSet`），并按键名兜底剔除 `apiKey` / `token` / `password` / `authorization` 等精确名与 `clientToken` / `authSecret` 等字符串后缀名（含嵌套值，数值/布尔计数器不误伤）；命中的字段为只读 `secret`，`validateDshConfigOps` 拒绝写入；conflict 返回 409 + expected/actual，不覆盖并发改动。
 - `dshconfig.ts` 只读当前 profile 的 `configEditor.configuration()`，不接受客户端传路径；非 volatile 条目仅展示脱敏摘要（>20k 字符折叠为 omitted）。
 - 快照只含读字段：标题、文本 / 工具参数摘要（160–220 字）、cwd、模型、Token、耗时；不取 `prompt` / `lastError`。
 - `automation` / `plugins` / `mcp` 三域对 missing service 或抛错返回 `available:false`（不是 0）。
@@ -63,7 +63,7 @@ cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行
 locale/zh.json, en.json  meta.title / meta.description
 icon.svg                 36×36 应用图标（屏中脉）
 docs/                    ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens
-test/                    145 个 node:test 用例（host-*.test.mjs + client-static.test.mjs + host-dshconfig.test.mjs）
+test/                    148 个 node:test 用例（host-*.test.mjs + client-static.test.mjs + host-dshconfig.test.mjs）
 scripts/                 build-host · build-client · check-syntax · verify-package · release-manifest
 .github/workflows/ci.yml Node 20/22 × ubuntu/windows
 ```
@@ -79,7 +79,7 @@ scripts/                 build-host · build-client · check-syntax · verify-pa
 
 ## 7. 测试与规范
 
-- `pnpm test`：145 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言）。
+- `pnpm test`：148 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema / 键名兜底脱敏、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言）。
 - `pnpm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
 - `pnpm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
 - CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）跑 `pnpm run check + pnpm pack --dry-run`（check 内含 build:check → format:check → typecheck → lint → test → verify:pack）。

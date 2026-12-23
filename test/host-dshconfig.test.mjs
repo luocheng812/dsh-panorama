@@ -498,3 +498,100 @@ test('handleDshConfig catches unexpected transport failures and provider read er
   assert.equal(bad.status, 400)
   assert.equal((await bad.json()).error.message, 'unknown configuration namespace')
 })
+
+test('describeDshConfig masks key-named secret fields and nested values without a schema role', () => {
+  const plain = Schema.object({
+    apiKey: Schema.string().default('').volatile(),
+    clientToken: Schema.string().default('').volatile(),
+    title: Schema.string().default('x').volatile(),
+    limits: Schema.object({ token: Schema.string().default(''), label: Schema.string().default('ok') })
+      .default({})
+      .volatile(),
+    promptToken: Schema.number().default(1200).volatile(),
+    authToken: Schema.union(['a', 'b']).default('a').volatile(),
+    fixed: Schema.const('only').volatile()
+  }).toJSON()
+  const settings = {
+    mutate: async () => {},
+    describe: () => [
+      {
+        ns: 'llm-plain',
+        schema: plain,
+        value: { apiKey: 'SK-REAL-SECRET', clientToken: 'TOKEN-2', title: 'demo', limits: { token: 'NESTED-TOKEN', label: 'ok' }, promptToken: 1200, fixed: 'only' },
+        base: { limits: { token: 'BASE-TOKEN', label: 'base' } },
+        user: {},
+        revision: 3,
+        secrets: []
+      }
+    ]
+  }
+  const view = describeDshConfig({ get: (n) => (n === 'settings' ? settings : undefined) })
+  const form = view.forms[0]
+  const byKey = Object.fromEntries(form.fields.map((f) => [f.key, f]))
+  assert.equal(byKey.apiKey.type, 'secret')
+  assert.equal(byKey.apiKey.secretSet, true)
+  assert.equal('value' in byKey.apiKey, false)
+  assert.equal(byKey.clientToken.type, 'secret')
+  assert.equal(byKey.title.type, 'string')
+  assert.equal(byKey.limits.type, 'complex')
+  assert.deepEqual(byKey.limits.value, { label: 'ok' })
+  assert.deepEqual(byKey.limits.inherited, { label: 'base' })
+  assert.equal(byKey.fixed.type, 'select')
+  assert.deepEqual(byKey.fixed.options, [{ value: 'only' }])
+  assert.equal(byKey.promptToken.type, 'number', 'a numeric token counter stays editable')
+  assert.equal(byKey.promptToken.value, 1200)
+  assert.equal(byKey.authToken.type, 'secret', 'a union named like a credential is masked too')
+  for (const leaked of ['SK-REAL-SECRET', 'TOKEN-2', 'NESTED-TOKEN', 'BASE-TOKEN']) assert.equal(JSON.stringify(view).includes(leaked), false, leaked + ' must not leave the Host')
+  assert.ok(form.hiddenFields.includes('limits.token'))
+  // A key-named secret is not editable, so a forged write cannot set it either.
+  assert.equal(validateDshConfigOps(view, { ns: 'llm-plain', expectedRevision: 3, ops: [{ op: 'set', path: ['apiKey'], value: 'x' }] }), 'field is not editable: apiKey')
+})
+
+test('describeDshConfig applies schema-aware redaction with a live schemastery Config instance', () => {
+  // Real entries carry the live Schema instance (not toJSON() output); DSH calls
+  // its toJSON() to obtain refs/uid. This exercises the walk() path for nested
+  // objects, arrays and dicts, whose values may embed secret-role fields.
+  const live = Schema.object({
+    endpoint: Schema.string().default('https://x'),
+    auth: Schema.object({ token: Schema.string().role('secret'), region: Schema.string().default('cn') }).default({}),
+    items: Schema.array(Schema.object({ password: Schema.string().role('secret'), name: Schema.string() })).default([]),
+    accounts: Schema.dict(Schema.object({ secret: Schema.string().role('secret'), label: Schema.string() })).default({})
+  })
+  const entry = {
+    options: { id: 'llm-live', name: '@x/llm-live' },
+    fiber: {
+      state: 2,
+      runtime: { Config: live },
+      effectiveConfig: {
+        endpoint: 'https://x',
+        auth: { token: 'AUTH-SECRET', region: 'cn' },
+        items: [{ password: 'ITEM-SECRET', name: 'a' }, { name: 'b' }],
+        accounts: { main: { secret: 'DICT-SECRET', label: 'm' } }
+      }
+    }
+  }
+  const ctx = { get: (n) => (n === 'configEditor' ? { configuration: () => [{ entry }] } : undefined) }
+  const view = describeDshConfig(ctx)
+  const config = view.entries[0].config
+  assert.equal(config.endpoint, 'https://x')
+  assert.deepEqual(config.auth, { region: 'cn' })
+  assert.deepEqual(config.items, [{ name: 'a' }, { name: 'b' }])
+  assert.deepEqual(config.accounts, { main: { label: 'm' } })
+  for (const leaked of ['AUTH-SECRET', 'ITEM-SECRET', 'DICT-SECRET']) assert.equal(JSON.stringify(view).includes(leaked), false, leaked + ' must not leave the Host')
+})
+
+test('handleDshConfig maps an unexpected transport failure to a JSON 500, not an unhandled rejection', async () => {
+  const { services } = makeServices()
+  // describeDshConfig swallows provider read errors itself (see the 400 above);
+  // this exercises the outer guard for anything that still escapes the handler.
+  const broken = {
+    get method() {
+      throw new Error('transport exploded')
+    }
+  }
+  const res = await handleDshConfig(services, broken)
+  assert.equal(res.status, 500)
+  const body = await res.json()
+  assert.equal(body.ok, false)
+  assert.equal(body.error.code, 'error')
+})
