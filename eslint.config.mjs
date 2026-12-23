@@ -3,15 +3,15 @@ import globals from 'globals'
 
 /**
  * Lint the hand-written host, generated browser client, tests and scripts.
- * TypeScript sources (index.ts, src/*.ts) are checked by `tsc --strict`
+ * TypeScript sources (index.ts, host/*.ts, src/*.ts) are checked by `tsc --strict`
  * (see tsconfig.json); ESLint lints the generated runtime artifacts
- * (index.js, client.js), tests and scripts.
+ * (index.js, host/*.js, client.js), tests and scripts.
  */
 export default [
   { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'docs/screens/**', 'src/**'] },
   js.configs.recommended,
   {
-    files: ['index.js'],
+    files: ['index.js', 'host/*.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } },
     rules: {
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],

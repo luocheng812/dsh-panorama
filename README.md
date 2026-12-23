@@ -76,7 +76,7 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.1.0.tgz
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build      # tsc 严格 emit：index.ts → index.js；src/*.ts（14 片段）→ client.js
+pnpm run build      # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（14 片段）→ client.js
 pnpm run check      # build:check → format:check → typecheck → lint → test → verify:pack
 pnpm test           # node --test test/ —— Host 边界 / 真实日志回归 + 客户端静态断言
 pnpm run verify:pack # 元数据 / 导出 / locale / icon / 文档完整性检查
@@ -84,9 +84,9 @@ pnpm run pack:dist  # pnpm pack --pack-destination dist
 pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包内）
 ```
 
-- `index.ts` —— Host 半部分源码（严格 TypeScript，ES module）：只读路由 + 事件日志 → 快照推导；`pnpm run build` 生成同目录 `index.js`。
+- `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（constants / util / views / process / session / overview）；`pnpm run build` 生成 `index.js` + `host/*.js`。
 - `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，14 个片段共享一个浏览器全局作用域）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
-- 产物 `index.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
+- 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
 - `test/` —— `node:test` 测试，随包发布：**104 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言含 10 条 v4 断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`screens/`（v4 双主题实拍）。
 - `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。
@@ -94,8 +94,8 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 ```sh
 pnpm run lint        # ESLint 9（flat config）—— 0 error / 0 warning 门槛
 pnpm run format:check # Prettier 3 格式检查
-pnpm run typecheck   # tsc -p tsconfig.json（strict）覆盖 index.ts + src/*.ts；tsconfig.tests.json 覆盖 scripts/test 的 .mjs（checkJs）
-pnpm run build:host  # 仅重建 index.js（index.ts → tsc → prettier）
+pnpm run typecheck   # tsc -p tsconfig.json（strict）覆盖 index.ts + host/*.ts + src/*.ts；tsconfig.tests.json 覆盖 scripts/test 的 .mjs（checkJs）
+pnpm run build:host  # 仅重建 index.js + host/*.js（TS → tsc → prettier）
 pnpm run build:client # 仅重建 client.js（src/*.ts → tsc → IIFE 包装 → prettier）
 ```
 
@@ -105,7 +105,9 @@ pnpm run build:client # 仅重建 client.js（src/*.ts → tsc → IIFE 包装 �
 
 ```
 dsh-panorama/
-├── index.ts            Host 源码（严格 TS，ESM）
+├── index.ts            Host 入口（严格 TS，ESM）：name/inject/apply + 再导出 collectOverview
+├── host/*.ts           Host 实现 6 模块：constants / util / views / process / session / overview
+├── host/*.js           生成物：host/*.ts 经 tsc 编译 + prettier（勿手改）
 ├── index.js            生成物：index.ts 经 tsc 编译 + prettier（勿手改）
 ├── client.js           生成物：src/*.ts 14 片段经 tsc → IIFE 包装 → prettier（勿手改）
 ├── src/*.ts            Client 源码 14 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面）+ globals.d.ts

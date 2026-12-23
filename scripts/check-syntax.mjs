@@ -1,14 +1,19 @@
 // Syntax + build reproducibility check for the package.
 // Usage: node scripts/check-syntax.mjs
-// Verifies the generated artifacts (index.js, client.js) are syntactically valid
-// and up to date with their TypeScript sources (index.ts, src/*.ts).
+// Verifies the generated artifacts (index.js, host/*.js, client.js) are syntactically
+// valid and up to date with their TypeScript sources (index.ts, host/*.ts, src/*.ts).
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const targets = ['index.js', 'client.js']
+const hostJs = fs
+  .readdirSync(path.join(root, 'host'))
+  .filter((f) => f.endsWith('.js'))
+  .sort()
+  .map((f) => path.join('host', f))
+const targets = ['index.js', 'client.js', ...hostJs]
 const extraDirs = ['scripts', 'test']
 for (const dir of extraDirs) {
   const full = path.join(root, dir)
@@ -44,6 +49,15 @@ if (parts.length !== 14) {
   failed++
   console.error('FAIL expected 14 src/*.ts parts, found ' + parts.length)
 } else console.log('ok   src has', parts.length, 'TS parts + globals.d.ts')
+// Host TS modules (entry + 6 modules) stay explicit too.
+const hostTs = fs
+  .readdirSync(path.join(root, 'host'))
+  .filter((f) => f.endsWith('.ts'))
+  .sort()
+if (hostTs.length !== 6) {
+  failed++
+  console.error('FAIL expected 6 host/*.ts modules, found ' + hostTs.length)
+} else console.log('ok   host has', hostTs.length, 'TS modules + index.ts entry')
 
 if (failed) {
   console.error(failed + ' check(s) failed')

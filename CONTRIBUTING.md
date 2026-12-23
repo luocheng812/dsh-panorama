@@ -11,15 +11,15 @@
 
 ```sh
 pnpm install --frozen-lockfile   # 开发依赖：eslint / prettier / typescript / @types/node（运行时不需要）
-pnpm run build        # tsc 严格 emit：index.ts → index.js；src/*.ts（14 片段）→ client.js
+pnpm run build        # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（14 片段）→ client.js
 pnpm run check        # build:check → format:check → typecheck → lint → test → verify:pack（等价于 CI）
-pnpm run typecheck    # tsc -p tsconfig.json（strict：index.ts + src/*.ts）+ tsconfig.tests.json（scripts/test .mjs）
+pnpm run typecheck    # tsc -p tsconfig.json（strict：index.ts + host/*.ts + src/*.ts）+ tsconfig.tests.json（scripts/test .mjs）
 pnpm test             # node --test test/ → 104 用例
 ```
 
 ## 约定
 
-- 改 `src/*.ts` 或 `index.ts` 后必须 `pnpm run build`；**不要手改 `client.js` / `index.js`**（都是生成物）。
+- 改 `src/*.ts`、`host/*.ts` 或 `index.ts` 后必须 `pnpm run build`；**不要手改 `client.js` / `index.js` / `host/*.js`**（都是生成物）。
 - 新的行为加测试；UI 行为在真实 DSH 中核对（1440×900 首屏预算、键盘、亮/暗）。
 - UI 文案走 `src/01-i18n.ts` 的 zh/en 双字典；`meta.title` / `meta.description` 走 `locale/*.json`。
 - 版本：**0.1.0 原型线**。当前唯一的发布版本是 0.1.0；正式发布前只在 `CHANGELOG.md` 的 `[Unreleased]` 记改动（见 docs/PUBLISHING.md §版本策略）。

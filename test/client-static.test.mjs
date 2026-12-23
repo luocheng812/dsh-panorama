@@ -15,6 +15,12 @@ const parts = fs
 const read = (f) => fs.readFileSync(path.join(srcDir, f), 'utf8')
 const src = parts.map(read).join('\n\n')
 const client = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
+const hostModules = fs
+  .readdirSync(path.join(root, 'host'))
+  .filter((f) => f.endsWith('.js'))
+  .sort()
+  .map((f) => fs.readFileSync(path.join(root, 'host', f), 'utf8'))
+const hostSource = [fs.readFileSync(path.join(root, 'index.js'), 'utf8'), ...hostModules].join('\n')
 const css = read('03-css.ts')
 const i18n = read('01-i18n.ts')
 const charts = read('05-charts.ts')
@@ -322,7 +328,7 @@ test('theme colours are token-only: no hex fallbacks, no sub-12px font sizes', (
 })
 
 test('host snapshot carries schemaVersion and a local-day today roll-up', () => {
-  const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
+  const host = hostSource
   assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 3/)
   assert.match(host, /schemaVersion: SNAPSHOT_SCHEMA_VERSION,/)
   assert.match(host, /function emptyToday\([^)]*\)/)
@@ -554,7 +560,7 @@ test('governance i18n keys exist in both locales', () => {
 })
 
 test('host snapshot declares schemaVersion 3 governance domains', () => {
-  const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
+  const host = hostSource
   assert.match(host, /const SNAPSHOT_SCHEMA_VERSION = 3/)
   for (const k of ['permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
     assert.ok(host.includes('    ' + k + '\n') || host.includes('    ' + k + ','), 'returned domain ' + k)

@@ -1,0 +1,220 @@
+import { MAX_TEXT, PREVIEW_MAX } from './constants.js'
+export function str(value, max = MAX_TEXT) {
+  if (typeof value !== 'string') return ''
+  const trimmed = value.replace(/\s+/g, ' ').trim()
+  return trimmed.length > max ? trimmed.slice(0, max - 1) + '…' : trimmed
+}
+export function rec(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : null
+}
+/**
+ * True for a compaction/surface rewrite copy: `surfaceOp.op === 'replace'`,
+ * or any event that references earlier source events (sourceEventSeqs).
+ */
+export function isReplacementEvent(event) {
+  const surface = rec(event?.surfaceOp)
+  if (surface && surface.op === 'replace') return true
+  const src = arr(event?.sourceEventSeqs)
+  return src.length > 0
+}
+export function arr(value) {
+  return Array.isArray(value) ? value : []
+}
+export function num(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
+export function textOfContent(content) {
+  if (typeof content === 'string') return str(content)
+  if (!Array.isArray(content)) return ''
+  const parts = []
+  for (const block of content) {
+    const b = rec(block)
+    if (b && b.type === 'text' && typeof b.text === 'string') parts.push(b.text)
+  }
+  return str(parts.join(' '))
+}
+export function shortArgs(raw) {
+  if (typeof raw !== 'string') return ''
+  const s = raw.trim()
+  if (!s) return ''
+  try {
+    const parsed = JSON.parse(s)
+    const r = rec(parsed)
+    if (r) {
+      for (const key of ['description', 'path', 'file_path', 'command', 'query', 'url', 'name']) {
+        if (typeof r[key] === 'string' && r[key].trim()) return str(r[key], 140)
+      }
+      const keys = Object.keys(r)
+      if (keys.length > 0) return str(keys.slice(0, 5).join(', '), 140)
+    }
+  } catch {}
+  return str(s, 140)
+}
+export function numOrNull(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+/** Same argument summariser, but for events whose arguments are already objects. */
+export function shortArgsAny(raw) {
+  if (raw === null || raw === undefined) return ''
+  if (typeof raw === 'string') return shortArgs(raw)
+  try {
+    return shortArgs(JSON.stringify(raw))
+  } catch {
+    return ''
+  }
+}
+export function zeroUsage() {
+  return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
+}
+export function copyUsage(u) {
+  const r = rec(u) || {}
+  return {
+    input: num(r.input),
+    output: num(r.output),
+    cacheRead: num(r.cacheRead),
+    cacheWrite: num(r.cacheWrite),
+    total: num(r.total)
+  }
+}
+export function addUsage(target, usage) {
+  if (!target || !usage) return target
+  target.input += num(usage.input)
+  target.output += num(usage.output)
+  target.cacheRead += num(usage.cacheRead)
+  target.cacheWrite += num(usage.cacheWrite)
+  target.total += num(usage.total)
+  return target
+}
+/** Token usage carried by one `assistant/message` event. */
+export function usageFromAssistant(data) {
+  const u = rec(data?.usage) || {}
+  const out = {
+    input: num(u.inputTokens),
+    output: num(u.outputTokens),
+    cacheRead: num(u.cacheReadTokens),
+    cacheWrite: num(u.cacheWriteTokens),
+    total: 0
+  }
+  out.total = out.input + out.output + out.cacheRead + out.cacheWrite
+  if (out.total === 0) out.total = num(u.totalTokens)
+  return out
+}
+export function rawTextOfContent(content) {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  const parts = []
+  for (const block of content) {
+    const b = rec(block)
+    if (b && b.type === 'text' && typeof b.text === 'string') parts.push(b.text)
+  }
+  return parts.join('\n')
+}
+/**
+ * A user-facing prompt preview for a turn. Only actual user / agent messages
+ * count; runtime context, skill catalogs, time reminders and other injected
+ * snapshots are skipped.
+ */
+export function userPreviewFromEvent(event) {
+  const data = rec(event?.data)
+  if (!data) return ''
+  const kind = rec(data.source)?.kind
+  const text = rawTextOfContent(data.content)
+  if (!text) return ''
+  if (kind === 'user' || kind === 'agent-message') return str(text, PREVIEW_MAX)
+  if (typeof kind === 'string' && kind) return ''
+  const cleaned = text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ').trim()
+  return cleaned ? str(cleaned, PREVIEW_MAX) : ''
+}
+export function normalizeReason(raw) {
+  const r = rec(raw)
+  if (!r) return null
+  const out = { kind: str(r.kind, 40) || 'unknown' }
+  const nested = rec(r.reason)
+  if (nested && typeof nested.kind === 'string') out.detail = str(nested.kind, 80)
+  else if (typeof r.reason === 'string') out.detail = str(r.reason, 80)
+  if (typeof r.message === 'string') out.message = str(r.message, 160)
+  return out
+}
+/**
+ * Derive TTFT / stream bounds from `assistant/message.data.stream`.
+ * `reasoning-chunks` etc. carry `time0` plus per-token `dt`; plain
+ * `chunk` entries carry an absolute `time`. Missing data yields nulls.
+ */
+export function streamTiming(data, startedAt) {
+  const stream = arr(data?.stream)
+  let firstAt = 0
+  let lastAt = 0
+  for (const raw of stream) {
+    const s = rec(raw)
+    if (!s) continue
+    let at = num(s.time) || num(s.time0)
+    if (!at) continue
+    if (!firstAt || at < firstAt) firstAt = at
+    let endAt = at
+    if (Array.isArray(s.dt)) {
+      let sum = 0
+      for (const v of s.dt) sum += num(v)
+      endAt = at + sum
+    }
+    if (s.type === 'chunk') endAt = num(s.time) || at
+    if (endAt > lastAt) lastAt = endAt
+  }
+  if (!firstAt) return { ttftMs: null, streamStartAt: null, streamEndAt: null }
+  const ttftMs = startedAt !== null && startedAt !== undefined ? Math.max(0, firstAt - startedAt) : null
+  return { ttftMs, streamStartAt: firstAt, streamEndAt: lastAt || null }
+}
+/* ------------------------------------------------------------------ *
+ * Process / activity analytics (derived read-only from the event tail)
+ * ------------------------------------------------------------------ */
+export function mergeIntervals(list) {
+  const xs = []
+  for (const raw of arr(list)) {
+    if (!Array.isArray(raw)) continue
+    const a = numOrNull(raw[0])
+    const b = numOrNull(raw[1])
+    if (a === null || b === null || b <= a) continue
+    xs.push([a, b])
+  }
+  xs.sort((x, y) => x[0] - y[0] || x[1] - y[1])
+  const out = []
+  for (const iv of xs) {
+    const last = out[out.length - 1]
+    if (last && iv[0] <= last[1]) {
+      if (iv[1] > last[1]) last[1] = iv[1]
+    } else {
+      out.push([iv[0], iv[1]])
+    }
+  }
+  return out
+}
+export function clipIntervals(list, from, to) {
+  if (typeof from !== 'number' || typeof to !== 'number' || to <= from) return []
+  const out = []
+  for (const iv of list) {
+    const a = Math.max(iv[0], from)
+    const b = Math.min(iv[1], to)
+    if (b > a) out.push([a, b])
+  }
+  return out
+}
+export function subtractIntervals(base, cuts) {
+  let cur = mergeIntervals(base)
+  for (const cut of mergeIntervals(cuts)) {
+    const next = []
+    for (const iv of cur) {
+      if (cut[1] <= iv[0] || cut[0] >= iv[1]) {
+        next.push(iv)
+        continue
+      }
+      if (iv[0] < cut[0]) next.push([iv[0], cut[0]])
+      if (cut[1] < iv[1]) next.push([cut[1], iv[1]])
+    }
+    cur = next
+  }
+  return cur
+}
+export function sumIntervals(list) {
+  let out = 0
+  for (const iv of list) out += Math.max(0, iv[1] - iv[0])
+  return out
+}

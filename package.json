@@ -32,6 +32,7 @@
     "client.js",
     "cordis.patch.yml",
     "src",
+    "host",
     "scripts",
     "locale/*.json",
     "docs",
@@ -59,8 +60,8 @@
     "manifest": "node scripts/release-manifest.mjs",
     "pack:dist": "pnpm pack --pack-destination dist",
     "prepublishOnly": "pnpm run check",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-lines=90",
-    "coverage:report": "node --test --experimental-test-coverage --test-coverage-include=index.js"
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-include=host/*.js --test-coverage-lines=90",
+    "coverage:report": "node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-include=host/*.js"
   },
   "engines": {
     "node": ">=20",

@@ -1,6 +1,6 @@
-// Build index.js from index.ts (strict TypeScript host, ESM).
+// Build index.js + host/*.js from the strict TypeScript host (ESM).
 // Usage: node scripts/build-host.mjs   (run from the package root)
-//        node scripts/build-host.mjs --check   (verify index.js is up to date)
+//        node scripts/build-host.mjs --check   (verify generated host JS is up to date)
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -17,7 +17,7 @@ fs.writeFileSync(
   JSON.stringify({
     extends: path.join(root, 'tsconfig.json'),
     compilerOptions: { noEmit: false, outDir: path.join(tmp, 'out'), rootDir: root, declaration: false, typeRoots: [path.join(root, 'node_modules', '@types')] },
-    include: [path.join(root, 'index.ts')]
+    include: [path.join(root, 'index.ts'), path.join(root, 'host', '**', '*.ts')]
   }),
   'utf8'
 )
@@ -28,20 +28,35 @@ try {
     console.error(tsc.stderr || '')
     process.exit(tsc.status || 1)
   }
-  const emitted = fs.readFileSync(path.join(tmp, 'out', 'index.js'), 'utf8')
   const config = JSON.parse(fs.readFileSync(path.join(root, '.prettierrc.json'), 'utf8'))
-  const formatted = await prettier.format(emitted, { ...config, parser: 'babel' })
-  const target = path.join(root, 'index.js')
-  if (check) {
-    const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : ''
-    if (current !== formatted) {
-      console.error('FAIL index.js differs from index.ts — run `pnpm run build`')
-      process.exit(1)
+  const outDir = path.join(tmp, 'out')
+  const hostSrcDir = path.join(outDir, 'host')
+  const hostMods = fs.existsSync(hostSrcDir)
+    ? fs
+        .readdirSync(hostSrcDir)
+        .filter((f) => f.endsWith('.js'))
+        .sort()
+    : []
+  const pairs = [[path.join(outDir, 'index.js'), path.join(root, 'index.js')], ...hostMods.map((f) => [path.join(hostSrcDir, f), path.join(root, 'host', f)])]
+  let stale = 0
+  for (const [src, target] of pairs) {
+    const emitted = fs.readFileSync(src, 'utf8')
+    const formatted = await prettier.format(emitted, { ...config, parser: 'babel' })
+    if (check) {
+      const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : ''
+      if (current !== formatted) {
+        console.error('FAIL ' + path.relative(root, target) + ' differs from its TS source — run `pnpm run build`')
+        stale++
+      }
+    } else {
+      fs.mkdirSync(path.dirname(target), { recursive: true })
+      fs.writeFileSync(target, formatted, 'utf8')
+      console.log('built ' + path.relative(root, target).replace(/\\/g, '/') + ':', Buffer.byteLength(formatted, 'utf8'), 'bytes')
     }
-    console.log('ok   index.js matches index.ts')
-  } else {
-    fs.writeFileSync(target, formatted, 'utf8')
-    console.log('built index.js from index.ts:', Buffer.byteLength(formatted, 'utf8'), 'bytes')
+  }
+  if (check) {
+    if (stale) process.exit(1)
+    console.log('ok   ' + pairs.length + ' host JS files match their TS sources')
   }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true })

@@ -45,7 +45,7 @@ const requiredFiles = [
 for (const f of requiredFiles) ok(exists(f), 'file exists: ' + f)
 ok(Array.isArray(pkg.files), 'files is an array')
 const files = pkg.files || []
-for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/*.json', 'docs', 'test', 'scripts', 'src', 'icon.svg', 'README.md', 'CHANGELOG.md', 'LICENSE']) {
+for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/*.json', 'docs', 'test', 'scripts', 'src', 'host', 'icon.svg', 'README.md', 'CHANGELOG.md', 'LICENSE']) {
   ok(files.includes(f), 'files includes ' + f)
 }
 ok(fs.existsSync(path.join(root, 'test')) && fs.readdirSync(path.join(root, 'test')).some((f) => f.endsWith('.mjs')), 'test/ contains tests (shipped in the tarball)')
@@ -53,9 +53,13 @@ ok(
   fs.existsSync(path.join(root, 'src')) && fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).length === 14,
   'src/ contains 14 TS client parts (client.js is reproducible)'
 )
-ok(exists('index.ts'), 'file exists: index.ts (host TypeScript source)')
+ok(exists('index.ts'), 'file exists: index.ts (host TypeScript entry)')
 ok(exists('tsconfig.json') && exists('tsconfig.tests.json'), 'tsconfig files exist (strict host+client + tests)')
 ok(exists('src/globals.d.ts'), 'file exists: src/globals.d.ts (browser global declarations)')
+ok(
+  exists('host') && fs.readdirSync(path.join(root, 'host')).filter((f) => f.endsWith('.ts')).length === 6,
+  'host/ contains 6 TS host modules (constants/util/views/process/session/overview)'
+)
 
 for (const [exp, target] of [
   ['.', './index.js'],

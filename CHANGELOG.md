@@ -6,6 +6,12 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Changed — Host 模块化（2026-12-23）
+
+- **Host 入口瘦身**：2,877 行的单文件 Host 拆成入口 + 6 个严格 TS 模块 —— `index.ts`（53 行，装配：`name` / `inject` / `apply` / 再导出 `collectOverview`）与 `host/constants.ts`（26）、`host/util.ts`（251）、`host/views.ts`（177）、`host/process.ts`（1,006）、`host/session.ts`（477）、`host/overview.ts`（932）。对外导出、路由、schemaVersion 3 与 0.1.0 版本均不变；`collectOverview` 语义与输出不变（104/104 tests）。
+- **构建链**：`scripts/build-host.mjs` 一次 emit `index.js` + `host/*.js`（`--check` 校验 7 个产物）；`check-syntax` 增查 `host/*.js` 语法与 6 个 `host/*.ts` 模块数；`eslint` 的 `index.js` 规则扩到 `host/*.js`；`coverage` 门禁改为 `index.js + host/*.js`（line 92.54% ≥ 90%）；`package.json` 的 `files` 增补 `host`。
+- **测试**：`client-static` 的 2 条 host 源断言改为聚合读取 `index.js` + `host/*.js`（同一条断言、同一语义）。
+
 ### Changed — TypeScript 迁移（2026-12-23）
 
 - **Host 与 Client 全面 TypeScript（strict）**：`index.js` → `index.ts`（2,850+ 行，strict 0 error）；`src/*.js` 14 个片段 → `src/*.ts` + `src/globals.d.ts`（共享浏览器全局作用域，strict 0 error；事件/投影/React props 等外部数据边界显式标注 `any`，内部累加器、返回值与表项均已显式建模）。
