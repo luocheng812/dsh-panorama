@@ -71,7 +71,22 @@
     var td = toolDuration(tool, now)
     var name = String(tool.name || 'tool')
     var summary = String(tool.summary || '')
+    var children = arrOf(tool.children)
+    var childErrors = 0
+    for (var ci = 0; ci < children.length; ci++) if (children[ci] && children[ci].isError) childErrors++
     var detailRows = []
+    if (children.length) {
+      detailRows.push(h('div', { key: 'kids', className: 'dshpano-toolchildren' },
+        h('div', { className: 'dshpano-toolchildren-head' },
+          h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.children', { n: children.length })),
+          childErrors ? h('span', { className: 'dshpano-toolchild-err' }, tr(t, 'process.childrenErr', { n: childErrors })) : null),
+        children.map(function (c: any, i: number) {
+          return h('div', { key: 'kid' + i, className: 'dshpano-toolchild' + (c && c.isError ? ' is-error' : '') },
+            h('span', { className: 'dshpano-toolchild-name is-mono' }, String((c && c.name) || 'tool')),
+            h('span', { className: 'dshpano-toolchild-sum' }, String((c && c.summary) || '')),
+            h('span', { className: 'dshpano-toolchild-dur' }, c && c.durationMs != null ? fmtMs(c.durationMs, t) : (c && c.endedAt != null ? '—' : tr(t, 'process.toolRunning', { time: fmtWatch(0) }))))
+        })))
+    }
     if (summary) detailRows.push(h('div', { key: 'sum', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.fullSummary')), h('span', { className: 'dshpano-detail-val' }, summary)))
     if (tool.callId) detailRows.push(h('div', { key: 'id', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.callId')), h('span', { className: 'dshpano-detail-val' }, String(tool.callId))))
     if (tool.startedAt != null) detailRows.push(h('div', { key: 'span', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.startEnd')), h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(tool.startedAt) + ' → ' + (tool.endedAt != null ? fmtClock(tool.endedAt) : (running ? tr(t, 'process.inProgress') : '—')))))
@@ -90,6 +105,7 @@
           onClick: onToggle, 'aria-expanded': open ? 'true' : 'false', 'aria-label': name + ' ' + (open ? '−' : '+'),
         }, h(Glyph, { name: 'chevronRight', size: 13 }))),
       h('div', { className: 'dshpano-stepcard-summary', title: summary }, summary || tr(t, 'process.toolSummaryEmpty')),
+      children.length ? h('span', { className: 'dshpano-stepcard-kids' }, tr(t, 'process.childrenShort', { n: children.length })) : null,
       open ? h('div', { className: 'dshpano-stepcard-detail' }, detailRows) : null)
   }
 

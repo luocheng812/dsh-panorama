@@ -447,6 +447,15 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-stepcard-summary { margin-top: 3px; font-family: var(--pano-mono); font-size: 12px; line-height: 18px; color: var(--pano-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dshpano-stepcard-detail { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--pano-well); font-size: 12px; line-height: 18px; color: var(--pano-text-2); }
 .dshpano-detail-line { display: flex; gap: 8px; min-width: 0; }
+.dshpano-toolchildren { margin-top: 2px; padding-top: 6px; border-top: 1px dashed var(--pano-line); display: flex; flex-direction: column; gap: 3px; }
+.dshpano-toolchildren-head { display: flex; gap: 8px; align-items: baseline; }
+.dshpano-toolchild { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 2px 0; min-width: 0; }
+.dshpano-toolchild.is-error .dshpano-toolchild-name { color: var(--pano-err); }
+.dshpano-toolchild-name { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.dshpano-toolchild-sum { grid-column: 1 / 2; font-size: 12px; color: var(--pano-text-2); overflow-wrap: anywhere; }
+.dshpano-toolchild-dur { grid-column: 2; grid-row: 1; font-variant-numeric: tabular-nums; color: var(--pano-text-3); font-size: 12px; }
+.dshpano-toolchild-err { color: var(--pano-err); }
+.dshpano-stepcard-kids { display: inline-block; margin: 4px 0 0 2px; padding: 1px 6px; border-radius: 999px; background: var(--pano-well); color: var(--pano-text-2); font-size: 12px; }
 .dshpano-detail-key { flex: 0 0 74px; color: var(--pano-text-2); }
 .dshpano-detail-val { flex: 1 1 auto; min-width: 0; color: var(--pano-text); overflow-wrap: anywhere; white-space: pre-wrap; word-break: break-word; font-family: var(--pano-mono); }
 .dshpano-detail-val.is-plain { font-family: inherit; }

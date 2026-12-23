@@ -728,3 +728,15 @@ test('v4 CSS keeps the visual rules: 12px floor, 12px radii on cards, responsive
   assert.match(css, /\.dshpano-v4-nowgrid \{ display: grid; grid-template-columns: minmax\(0, 1fr\) 312px; gap: 18px;/)
   assert.match(css, /\.dshpano-process\.dshpano-v4-process \{ display: grid; grid-template-columns: 250px minmax\(0, 1fr\) 296px; gap: 16px;/)
 })
+
+test('tool step card renders nested PTC child calls (children[]) with count and error state', () => {
+  assert.match(processJs, /var children = arrOf\(tool\.children\)/)
+  assert.match(processJs, /dshpano-toolchildren/)
+  assert.match(processJs, /dshpano-toolchild-name/)
+  assert.match(processJs, /process\.childrenShort/)
+  assert.match(processJs, /process\.childrenErr/)
+  assert.match(css, /\.dshpano-toolchildren \{/)
+  assert.match(css, /\.dshpano-toolchild-err \{/)
+  assert.ok(i18n.includes("'process.children': '嵌套子调用 · {n}'"), 'zh children key')
+  assert.ok(i18n.includes("'process.children': 'Nested calls · {n}'"), 'en children key')
+})

@@ -57,7 +57,7 @@
 - 只覆盖当前 DSH 进程内存中已加载的会话（含子智能体）；未加载的历史会话不出现。**v4 起空闲会话和子智能体在「此刻」的会话列表里仍然可见**（不再折叠进页尾）。不是整个 DSH 的状态：系统资源与成本不在范围内。
 - 快照的只读覆盖域：`automation`、`plugins`（含 diagnostics≤10）、`mcp`（state 计数 / tools / items≤10，不取 lastError）、`skills`、`models`、`permissions`、`team`、`workflows`、`terminals`、`telemetry`、`credentials`（只列 key 名 + configured，绝不读值）；每会话 `todos` / `goal` / `subagents` / `boundaries` / `governance` / `deliverables`。缺 service 时返回 `available:false`（不是 0）。
 - 过程数据取自每个会话最近 1600 条事件，最多 40 步；轮次窗口默认最近 **2** 轮，可继续加载更早轮次；**每轮默认展示最后 8 步**，其余可点开；截断时界面会标注「窗口前 N」。
-- 工具调用 `tool.children[]`（run_code 内部的嵌套子调用）保留在快照中，目前过程带与步骤卡只展示主调用。
+- 工具调用 `tool.children[]`（run_code 内部的嵌套子调用，最多 `maxToolChildren` 个）会在步骤卡上显示「子调用 n」徽标；展开工具卡后列出每个子调用的 name / 摘要 / 耗时 / 失败标记（错误会标红）。
 - 阶段（正在思考 / 执行工具 / 等待你处理 …）为实时状态推导的展示值，并非持久化业务状态。
 - 耗时的口径：步内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟窗口内步骤耗时是**墙钟并集**（不会把跨会话重叠的毫秒相加），全局耗时合计 ≤ 60000ms/分钟。详见包内 `src/04c-data.ts` 的 deriveView 与 `host/overview.ts` 的 collectOverview。
 - 缺失字段一律优雅回退旧版字段。
