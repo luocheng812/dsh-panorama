@@ -1,6 +1,6 @@
 {
   "name": "dsh-panorama",
-  "version": "4.0.0",
+  "version": "0.1.0",
   "description": "全景（Panorama）：DSH 的只读跨会话值班台 —— 一套骨架 · 浅/深两主题 · 四个 tab（此刻 / 会话 / 系统 / 设置）。此刻谁在跑、谁在等你、卡在哪；逐会话步骤时间线、治理与待办、系统扩展分组与本地偏好。只读，不改会话。",
   "license": "MIT",
   "author": {
@@ -92,5 +92,6 @@
   "bugs": {
     "url": "https://github.com/luocheng812/dsh-panorama/issues"
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "pnpm@12.18.0",
+  "private": true
 }

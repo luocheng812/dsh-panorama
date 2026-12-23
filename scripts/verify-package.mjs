@@ -17,7 +17,8 @@ ok(pkg.name === 'dsh-panorama', 'package name is dsh-panorama: ' + pkg.name)
 ok(pkg.repository && String(pkg.repository.url).includes('github.com/luocheng812/dsh-panorama'), 'repository points at the public GitHub repo')
 ok(pkg.homepage && String(pkg.homepage).includes('github.com/luocheng812/dsh-panorama'), 'homepage points at the repo readme')
 ok(pkg.bugs && String(pkg.bugs.url).includes('/issues'), 'bugs points at the issue tracker')
-ok(pkg.version === '4.0.0', 'version is 4.0.0: ' + pkg.version)
+ok(pkg.version === '0.1.0', 'version is the 0.1.0 prototype line: ' + pkg.version)
+ok(pkg.private === true, 'prototype: package is private (not published to npm yet)')
 ok(pkg.license === 'MIT', 'license is MIT')
 ok(Boolean(pkg.description) && pkg.description.includes('全景'), 'description describes the v2 product')
 ok(Boolean(pkg.author), 'author is set')
@@ -82,21 +83,10 @@ ok(fs.statSync(path.join(root, 'icon.svg')).size <= 256 * 1024, 'icon.svg <= 256
 ok(svg.includes('dshpano-deck-ink'), 'icon.svg uses unique local gradient ids')
 
 const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8')
-ok(
-  changelog.includes('## [4.0.0]') &&
-    changelog.includes('## [3.4.0]') &&
-    changelog.includes('## [3.3.0]') &&
-    changelog.includes('## [3.2.1]') &&
-    changelog.includes('## [3.2.0]') &&
-    changelog.includes('## [3.1.0]') &&
-    changelog.includes('## [3.0.0]') &&
-    changelog.includes('## [2.1.0]') &&
-    changelog.includes('## [2.0.0]'),
-  'CHANGELOG records 4.0.0, 3.4.0, 3.3.0, 3.2.1, 3.2.0, 3.1.0, 3.0.0 and the 2.x history'
-)
+ok(changelog.includes('## [' + pkg.version + ']') && changelog.includes('## [Unreleased]'), 'CHANGELOG records the current version (' + pkg.version + ') and an Unreleased section')
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
 ok(readme.includes('docs/INSTALL.md') && readme.includes('engines.dsh'), 'README points to INSTALL and the DSH compatibility range')
-ok(readme.includes('4.0.0'), 'README mentions the current version')
+ok(readme.includes(pkg.version), 'README mentions the current version')
 ok(fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').startsWith('MIT License'), 'LICENSE is the MIT license text')
 
 if (errors.length) {

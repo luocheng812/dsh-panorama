@@ -1,16 +1,24 @@
 # 上架 DSH 插件平台（发布清单）
 
-> 截至 v3.0.0：**公开身份 + 仓库 + 工程化已就位**（包名 `dsh-panorama`、GitHub 公开仓库、CI、ESLint/Prettier）；**仍差最后一步：npm publish / 索引**（需要发布账号的 npm 登录态，本机 `npm whoami` 未登录）。
+> **当前是 0.1.0 原型**：公开身份 + 仓库 + 工程化已就位（包名 `dsh-panorama`、GitHub 公开仓库、CI、ESLint/Prettier）；**尚未发布到 npm registry**（`package.json` 临时标了 `private: true` 防止误发）。
+>
+> ## 版本策略（2026-12-23 起）
+>
+> - **当前唯一的版本号 = 0.1.0**（原型）。此前 1.0.0 → 4.0.0 各工作标签只是原型迭代标记，没有正式发版，已全部并入 0.1.0。
+> - 不发版就不升版本号：改动写在 `CHANGELOG.md` 的 `[Unreleased]`；不每轮 bump，不打 tag，不建 Release，不重打 tarball。
+> - 正式发布必须由用户确认；届时才从 `0.1.0` 起按 SemVer 慢慢走（patch 修缺陷 / minor 功能 / major 极少）。
+> - 已作废的旧 tag（v2.3.0–v4.0.0）本轮已删除；`git tag` 只剩 `v0.1.0`。
+> - 版本号唯一源是 `package.json#version`；`scripts/verify-package.mjs` 用 `pkg.version` 动态校验 CHANGELOG / README，不再硬编码。
 
-## 现状（已就绪，3.0.0 实测）
+## 现状（已就绪，0.1.0 实测）
 
 - 包名 `dsh-panorama`（不再用本机 `@dsh-local/…` 临时名）；`cordis.patch.yml` 的 row id / name、client `PACKAGE` 同步。
-- `package.json`：`repository` / `homepage` / `bugs` / 结构化 `author`；`engines.dsh ^0.3.0-rc.4`、`engines.node >=20`；MIT；`keywords` 含 `dsh-plugin`；不设 `private`。
+- `package.json`：`repository` / `homepage` / `bugs` / 结构化 `author`；`engines.dsh ^0.3.0-rc.4`、`engines.node >=20`；MIT；`keywords` 含 `dsh-plugin`。**原型期 `private: true`**（真正发布到 npm 时再移除）。
 - `dsh.bundle.patch` + `dsh.client`；`locale/{zh,en}.json` 有 `meta.title`/`meta.description`，`meta.detail` 省略 → 详情页回退 README（符合 dsh-doc「detail 只能是单图」）。
 - 图标 `icon.svg`（36×36 v4 实底屏+白脉+live 点）；README 截图 `docs/screens/*.png`；`docs/ARCHITECTURE.md`、`DETAIL.md`、`INSTALL.md`。
 - 规范：ESLint 9（0 error / 0 warning）、Prettier 3、`.editorconfig`；`pnpm run check` / `pnpm run lint` / `pnpm run format:check` / `pnpm test`（104/104）/ `pnpm run verify` 全绿。
 - CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）。
-- git：仓库 `D:\Projects\dsh-plugins\dsh-panorama`，远端 `https://github.com/luocheng812/dsh-panorama.git`，tag `v3.0.0`。
+- git：仓库 `D:\Projects\dsh-plugins\dsh-panorama`，远端 `https://github.com/luocheng812/dsh-panorama.git`，tag `v0.1.0`。
 
 ## 还差（需要发布账号的 npm 登录态）
 

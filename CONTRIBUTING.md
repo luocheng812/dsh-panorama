@@ -22,7 +22,7 @@ pnpm test             # node --test test/ → 104 用例
 - 改 `src/*.js` 后必须 `pnpm run build`；**不要手改 `client.js`**。
 - 新的行为加测试；UI 行为在真实 DSH 中核对（1440×900 首屏预算、键盘、亮/暗）。
 - UI 文案走 `src/01-i18n.js` 的 zh/en 双字典；`meta.title` / `meta.description` 走 `locale/*.json`。
-- 版本：语义化版本 + `CHANGELOG.md`（Unreleased / 版本段）。
+- 版本：**0.1.0 原型线**。当前唯一的发布版本是 0.1.0；正式发布前只在 `CHANGELOG.md` 的 `[Unreleased]` 记改动（见 docs/PUBLISHING.md §版本策略）。
 - 只读：不新增写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`。
 - 提交前跑一遍 `pnpm run check`（等价于 CI）。
 

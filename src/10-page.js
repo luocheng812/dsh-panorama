@@ -230,7 +230,7 @@
         row('v4.settings.defaultTab', 'v4.settings.defaultTabDesc', [['now', 'v4.tab.now'], ['sessions', 'v4.tab.sessions'], ['system', 'v4.tab.system']], props.defaultTab, props.onDefaultTab),
         row('v4.settings.density', 'v4.settings.densityDesc', [['comfortable', 'v4.settings.densityComfortable'], ['compact', 'v4.settings.densityCompact']], props.density, props.onDensity)),
       h('div', { className: 'dshpano-v4-about' },
-        h('span', null, 'dsh-panorama 4.0.0 · ' + tr(t, 'v4.settings.foot')),
+        h('span', null, 'dsh-panorama 0.1.0 · ' + tr(t, 'v4.settings.foot')),
         h('span', null, tr(t, 'v4.foot.shortcut'))))
   }
 

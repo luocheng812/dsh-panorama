@@ -1,19 +1,19 @@
 # 安装、升级、停用、卸载与回滚
 
-适用版本：**全景 3.2.1**（包名 `dsh-panorama`）· DSH `^0.3.0-rc.4`。
+适用版本：**全景 0.1.0**（包名 `dsh-panorama`）· DSH `^0.3.0-rc.4`。
 
 > 本插件是 profile 级 bundle：安装进某个 DSH profile（`desktop` 为桌面版默认 profile），只对该 profile 生效。它不改动任何会话数据；所有操作都可以通过「插件」页完成，或（Windows 上需先**完全退出 DSH**）通过 `dsh plugin --profile <name> …` CLI 完成。
 
 ## 0. 准备
 
 - 已安装 DeepSeek Harness **0.3.0-rc.4 或 0.3.x 的后续版本**。DSH 版本不在 `engines.dsh`（`^0.3.0-rc.4`）范围内时，安装/启用会被拒绝并报 `incompatible-version`（带 `runtimeVersion` 与未满足的 `requirements`）。**不要**用 `dsh plugin … allow-version` 绕过——插件的事件解析依赖该版本的事件形状，越过护栏只会在运行时静默错值。
-- 发布物：仓库根部的 `dist/dsh-panorama-3.2.1.tgz`（`pnpm pack` 产物，解包后的 `package/` 目录即 bundle 根目录，里面有 `package.json`、`cordis.patch.yml`、`index.js`、`client.js` 等）。
+- 发布物：仓库根部的 `dist/dsh-panorama-0.1.0.tgz`（`pnpm pack` 产物，解包后的 `package/` 目录即 bundle 根目录，里面有 `package.json`、`cordis.patch.yml`、`index.js`、`client.js` 等）。
 - 不需要 `pnpm install`，插件运行时**零第三方依赖**。
 
 安装前自检（可选，推荐做一次）：
 
 ```sh
-tar -tzf dsh-panorama-3.2.1.tgz | head -40
+tar -tzf dsh-panorama-0.1.0.tgz | head -40
 # 应包含 package/index.js、package/client.js、package/cordis.patch.yml、package/locale/*.json、package/docs/、package/test/、package/icon.svg
 ```
 
@@ -25,7 +25,7 @@ tar -tzf dsh-panorama-3.2.1.tgz | head -40
 
    ```powershell
    New-Item -ItemType Directory -Force C:\dsh-plugins | Out-Null
-   tar -xzf .\dist\dsh-panorama-3.2.1.tgz -C C:\dsh-plugins
+   tar -xzf .\dist\dsh-panorama-0.1.0.tgz -C C:\dsh-plugins
    # 得到 C:\dsh-plugins\package\ —— 之后不要移动或删除这个目录
    ```
 
@@ -43,7 +43,7 @@ tar -tzf dsh-panorama-3.2.1.tgz | head -40
 先**完全退出 DSH**（托盘退出，不留后台进程），然后在终端执行：
 
 ```powershell
-dsh plugin --profile desktop add C:\path\to\dsh-panorama-3.2.1.tgz
+dsh plugin --profile desktop add C:\path\to\dsh-panorama-0.1.0.tgz
 ```
 
 再启动 DSH。非桌面 profile 把 `desktop` 换成目标 profile 名即可（例如 `web`、`demo`）。桌面 profile 的 `dsh plugin` 要求 profile 已由应用初始化过，并且退出 DSH 后再运行。
@@ -57,30 +57,19 @@ dsh plugin --profile desktop add C:\dsh-plugins\package
 ### 安装后确认
 
 - 侧栏 → **插件** → 已安装插件中出现 **全景**，图标是 36×36 的「屏中脉 v4」：实心渐变圆角屏（#4A86F0→#2E58D6）+ 白色脉搏线 + 右上 live 白点。
-- 点开插件详情：标题「全景」、说明为 v2.2 能力介绍（此刻条 / 活动脉搏 / 会话卡 / 过程 / 折叠的用量与编队）、下方可见 `docs/DETAIL.md` 的详细文档。英文界面下标题为「Panorama」。
-- 左侧栏入口 **全景** 打开后：标题「全景」、两个 tab「总览 / 过程」；顶部「此刻」摘要条、「活动脉搏」、按工作区的会话卡，页尾可展开「用量、编队与最近活动」。
+- 点开插件详情：标题「全景」、说明指向 0.1.0 原型（四个 tab + 双主题），下方可见 `docs/DETAIL.md` 的详细文档。英文界面下标题为「Panorama」。
+- 左侧栏入口 **全景** 打开后：标题「全景」、四个 tab「此刻 / 会话 / 系统 / 设置」（默认此刻）；顶部有主题切换（跟随系统 / 浅色 / 深色）与立即刷新。
 - 若刚重启过且 `engines.dsh` 不匹配，插件页会显示不兼容信息而不是页面空白。
 
-## 1.1 从 2.x（dsh-run-desk / 运行台）迁移到 3.0.0（dsh-panorama / 全景）
+## 1.1 历史版本说明
 
-3.0.0 是 **breaking 改名**：包名 `dsh-run-desk` → `dsh-panorama`，Host/client 身份、路由、CSS 前缀、storage 前缀一并统一（详见 CHANGELOG `[3.0.0]`）。旧 tarball / 旧目录保留不动即可回滚。
-
-1. 备份当前 profile：`Copy-Item C:\Users\Administrator\.dsh\profiles\desktop\package.json <备份目录>`（以及 `cordis.patch.yml`、`pnpm-lock.yaml`）。
-2. 在 DSH **插件页** → 已安装插件 → **运行台** → 卸载（或在完全退出 DSH 后 `dsh plugin --profile desktop remove dsh-run-desk`）。
-3. 按 §1 安装新包（解压 `dist/dsh-panorama-3.2.1.tgz` 后用「添加插件」指向目录，或 `dsh plugin --profile desktop add <tgz>`）。
-4. **整 App 退出并重启 DSH**（改名会换掉 Host/Client 模块名，须重启才全部生效）。确认：插件详情里版本 **3.2.1**、侧栏出现「全景」→ 总览正常。
-5. UI 偏好：3.0.0 的 storage 键改为 `dsh-panorama.*`，并**一次性回退读取**旧的 `dsh.view-overview.*`（刷新间隔 / 当前视图 / 选中会话）；保存时会写新键，不丢偏好。
-6. 旧路由 `/api/dsh-view-overview/snapshot` 不再提供（只被旧 client 使用，书签无影响）；新路由 `/api/dsh-panorama/snapshot`。
-
-## 1.2 从旧本机名（@dsh-local/view-…）迁到公开名 dsh-panorama
-
-（如果你还在 2.4.x 及更早，请先按 2.5.0 CHANGELOG 迁到 `dsh-run-desk`，再按上节迁到 `dsh-panorama`。）
+本插件 2026-12-20 → 12-22 曾以 2.x / 3.x / 4.x 等工作标签迭代原型（改过名、拆过界面）；**2026-12-23 起统一为一个原型版本 `0.1.0`**，那些工作标签从未正式发版，也不再作为安装/升级目标。旧 tarball / 旧 tag 已清理；当前只需按 §1 安装 `dist/dsh-panorama-0.1.0.tgz`。若本机已装旧的 link 目录，直接覆盖 / 重装覆盖即可（storage 键仍兼容 `.dsh-panorama.refreshMs` / `.session` 与 `dsh.panorama.*`）。
 
 ## 2. 升级
 
-升级前先记下当前版本（插件详情里显示版本号；或看 `package.json` 的 `version`），并保留旧 tarball 以便回滚。**v3.0.0 的相对路径、storage key 与 v1.0.0 / v2 预览版完全一致**（`dsh-panorama.refreshMs` / `.view` / `.session`），会话与设置不会迁移也不会丢。
+当前唯一的版本号是 **0.1.0**（原型）。升级指「用新 tarball 覆盖 / 重装」：记下插件详情里的版本号，保留旧 tarball 以便回滚。storage 键跨原型迭代保持不变（`dsh-panorama.refreshMs` / `.session`、`dsh.panorama.*`），会话与设置不会迁移也不会丢。
 
-### 2.1 从目录（link）安装升级到 3.0.0
+### 2.1 从目录（link）安装升级
 
 如果旧版是以 `link:`（本地目录）方式安装的，按任一方式替换：
 
@@ -89,7 +78,7 @@ dsh plugin --profile desktop add C:\dsh-plugins\package
 
 把 `link:` 安装换成 tarball 安装属于「换安装位置」：插件管理器要求在安装新位置之前先卸载旧包（否则会报 _An installed package now resolves to another directory…_）。
 
-### 2.2 从 tarball 升到更新版本（3.x → 3.x）
+### 2.2 用新 tarball 升级
 
 1. 确认新 tarball 的 `version` 更新，且其 `engines.dsh` 接受当前 DSH 版本。
 2. 插件页 → **全景** → **卸载**（见 §4）。
@@ -135,9 +124,9 @@ dsh plugin --profile desktop remove dsh-panorama
 
 ## 5. 回滚
 
-### 5.1 回滚到上一个 2.x 版本
+### 5.1 回滚到上一个 tarball
 
-保留旧 tarball（例如 `…-3.0.0.tgz`）。按 §4 卸载当前版本 → 按 §1 安装旧 tarball（解包目录或 CLI add）→ 重启 / 重新启用。UI 偏好键不变，无需迁移。
+保留旧 tarball（如需回滚到上一个原型快照）。按 §4 卸载当前版本 → 按 §1 安装旧 tarball（解包目录或 CLI add）→ 重启 / 重新启用。UI 偏好键不变，无需迁移。
 
 ### 5.2 回滚到更早版本
 
@@ -158,5 +147,5 @@ dsh plugin --profile desktop remove dsh-panorama
 | 页面打开是空白 / 401                                             | 页面由 DSH 登录态保护；确认用同一 DSH 实例的地址访问。刷新页面；看 DSH 日志里 `dsh-panorama` 的加载错误。                        |
 | 页面有数据但某个区块为空                                         | 该数据段在宿主不可用或快照尚未产生：例如没有任何 live 会话时总览为空态。空闲会话默认不混在「正在发生」里，点筛选「空闲」查看。   |
 | 过程视图只有 8 步                                                | 这是默认值：每轮默认展开最后 8 步，点「显示更早步骤」继续；上限为最近 4 轮 / 40 步（界面会标注截断）。                           |
-| 升级后界面看起来没变                                             | 确认实际加载的是新版：插件详情里的版本号应为 `3.2.1`；若用本地目录覆盖安装，需重启 DSH 或重新开关 bundle 以重载 Host 与 Client。 |
+| 升级后界面看起来没变                                             | 确认实际加载的是新版：插件详情里的版本号应为 `0.1.0`；若用本地目录覆盖安装，需重启 DSH 或重新开关 bundle 以重载 Host 与 Client。 |
 | 卸载后想彻底清理                                                 | 删除解压目录 / 旧 link 目录，以及浏览器 localStorage 的 `dsh-panorama.*` 三个键（见 §4「卸载后的残留」）。                       |

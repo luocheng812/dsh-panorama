@@ -2,9 +2,9 @@
 
 左侧栏的「全景」入口打开一个只读的实时值班台，回答三个问题：**此刻谁在跑、谁在等你、卡在哪一步？** 以及 **每个会话是怎么一步步走到现在的？** 它只覆盖当前 DSH 进程的 live 会话，不是整个 DSH 状态。
 
-> v4.0.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
+> v0.1.0（原型）· 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
 
-## v4.0.0 的四个 tab
+## 四个 tab（v0.1.0 原型）
 
 一个骨架、两套主题 token、四个 tab；默认打开「此刻」。「上一个 tab」与主题 / 密度 / 默认 tab 都存本机 `localStorage`（`dsh.panorama.theme` / `.tab` / `.defaultTab` / `.density`）；hash 路由 `#now | #sessions | #system | #settings`、`#sessions/<id>`。
 
@@ -48,8 +48,8 @@
 - 活动脉搏是 `role=img` 的可聚焦图表（Tab 可到达）：聚焦即显示最近一分钟明细，←/→ 逐分钟、Home/End 跳首尾、Esc 清除；`prefers-reduced-motion` 下关闭动效。
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 
-- **v4.0.0**：UI 重设计（四 tab、双主题、密度、hash、本机偏好）；v3 的页尾折叠、Token 环图 / 编队树 / 时间线、L2 返回条与专属统计 / Token / 上下文 / 子代理 / 产出 / 统计检查器全部退役；右栏只留「治理与协作 → 待办 → 目标 → 边界与压缩」。
-- 数据契约仍是 schemaVersion 3：v3.4 的治理域（`governance` + 6 个顶层域）与 v3.3 的 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js line ≥90%）继续是门禁。
+- **v0.1.0 原型**：本次唯一的界面版本 —— 四 tab、双主题、密度、hash、本机偏好；v3 时代的页尾折叠、Token 环图 / 编队树 / 时间线、L2 返回条与专属统计 / Token / 上下文 / 子代理 / 产出 / 统计检查器全部退役；右栏只留「治理与协作 → 待办 → 目标 → 边界与压缩」。
+- 数据契约仍是 schemaVersion 3：治理域（`governance` + 6 个顶层域）与 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js line ≥90%）继续是门禁。
 - DSH 官方 Settings 壳里的「全景」设置页（`settings.section` + `settings.section.icon`）仍保留，与页内「设置」tab 共享刷新间隔等本机偏好。
 
 ## 数据范围与限制

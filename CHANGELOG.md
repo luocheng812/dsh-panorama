@@ -2,16 +2,15 @@
 
 All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
-> 2.5.0 及以前叫「运行台 / Run desk」(`dsh-run-desk`)；**3.0.0 起改名「全景 / Panorama」** (`dsh-panorama`，仓库 `luocheng812/dsh-panorama`)。历史版本条目里的旧名是当时的真实记录，保留不改。
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+> **版本策略（2026-12-23 起）**：当前是 **0.1.0 原型**，这是唯一的发布版本号。此前 2026-12-20 → 12-22 的 1.0.0–4.0.0 标记只是原型迭代的工作标签，从未正式发版；本轮全部并入 `0.1.0`，不再单独打 tag / Release / 发 tarball。下一次真正发布前只在 `[Unreleased]` 记改动。
 
 ## [Unreleased]
 
 - 暂无。
 
-## [4.0.0] — 2026-12-23
+## [0.1.0] — 2026-12-23
 
-**重设计：一套骨架 · 浅 / 深两主题 · 四个 tab。** 这是界面层的 breaking change：旧的「页尾 5 折叠 + 系统二级页 + L2 返回条」整体退场，换成一个带标签栏的骨架；数据契约（schemaVersion 3）与只读边界不变。
+**原型定版：一套骨架 · 浅 / 深两主题 · 四个 tab。** 前几轮的原型探索（见文末「原型迭代」）一并收进这一个版本；数据契约（schemaVersion 3）与只读边界不变。
 
 ### Added — 四个 tab（默认「此刻」）
 
@@ -26,21 +25,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `data-density="comfortable" | "compact"`：紧凑 = 更多行（会话卡 / 轨道 / 设置行 / 系统组 / 此刻格）。
 - 本机偏好键：`dsh.panorama.theme`、`dsh.panorama.tab`、`dsh.panorama.defaultTab`、`dsh.panorama.density`；刷新间隔仍为 `dsh-panorama.refreshMs`，选中会话仍为 `dsh-panorama.session`。hash 路由 `#now | #sessions | #system | #settings` 与 `#sessions/<id>`，`hashchange` 同步。
 - 标签栏 `role=tablist` + `role=tab` + `role=tabpanel`（`aria-selected` / `aria-controls` / roving tabindex）；←/→ 切换并移动焦点；主题分段 `aria-pressed`；搜索框 `type=search` 带 label；系统组是原生 `<details>`。
-- 动效只留 3 种（脉搏点、新条目 160ms 淡入、hover）；`prefers-reduced-motion` 下全关。字号下限仍 12px；zh / en 新增 **67 + 7 = 74** 个 `v4.*` 键（两 locale 键集合相等）。
+- 动效只留 3 种（脉搏点、新条目 160ms 淡入、hover）；`prefers-reduced-motion` 下全关。字号下限仍 12px；zh / en 新增 74 个 `v4.*` key（两 locale 键集合相等）。
 
 ### Changed
 
 - 旧「过程」drill-down / `dshpano-l2back` / `dsh-panorama.view` / `#process` 全部退场；从此刻点会话卡（或「查看过程」）→ 进入「会话」tab 并选中该会话；「打开会话 ↗」仍跳原生 DSH 会话。
 - 会话卡更紧凑：阶段一行、上下文水位条、后台 / 待办 / 子代理 / 工具失败 / 模型一行；点卡进会话 tab，点标题/打开按钮进原生。
 - 刷新间隔选项改为 0 / 10 / 30 / 60 秒（移除 5 秒）；默认仍 10 秒。
-- 退役 v3 大块：Footer Fold（5 个）、FleetCard / JobsCard / CoverageCard / Timeline / TokenDonut / TokenCard / ContextCard / PendingBlock、InspectorTokenCard / InspectorContextCard / InspectorSubagentsCard / InspectorDeliverablesCard / InspectorStatsCard（右栏 7 卡 → 4 卡）。
+- 退役旧大块：Footer Fold（5 个）、FleetCard / JobsCard / CoverageCard / Timeline / TokenDonut / TokenCard / ContextCard / PendingBlock、InspectorTokenCard / InspectorContextCard / InspectorSubagentsCard / InspectorDeliverablesCard / InspectorStatsCard（右栏 7 卡 → 4 卡）。
 - 系统页从 12 张并列卡改成 4 组；目标（goal）汇总不再有独立折叠，只在治理组摘要里给「计划模式 n 开」，会话目标仍在右栏。
-- **修复**：`modelCount` 曾在其 `bodyEl` 之后的块里取值（暂时性死区），v4 统一移到渲染前计算。
-- 文档：README / DETAIL / ARCHITECTURE / CONTRIBUTING 更新到 4.0.0；截图换为 v4 实拍（`docs/screens/v4-*.png`）。
-- 测试 **95 → 104**（client-static +10 条 v4 断言，改 8 条旧断言为 v4 契约；host 用例未动）。
+- **修复**：`modelCount` 曾在其 `bodyEl` 之后的块里取值（暂时性死区），统一移到渲染前计算。
+- 文档：README / DETAIL / ARCHITECTURE / CONTRIBUTING 更新到 0.1.0；截图 `docs/screens/v4-*.png` 为本次实拍。
+- 测试 **104** 条全绿（客户端静态新增 10 条四 tab 断言，改 8 条旧断言为当前契约，host 用例未动）。
 
+### 原型迭代（2026-12-20 → 12-22，未发布，已并入 0.1.0）
 
-## [3.4.0] — 2026-12-22
+以下按时间顺序保留工作记录；其中的旧版本号只是当时的工作标签，不是发布版本。
+
+### 原型迭代 · 2026-12-22（原 3.4.0 工作标记）
 
 P2 治理域收口（剩余审计项）+ 覆盖率门禁。**schemaVersion 3**（追加式，旧读取者不受影响）。
 
@@ -69,7 +71,7 @@ P2 治理域收口（剩余审计项）+ 覆盖率门禁。**schemaVersion 3**�
 - `SNAPSHOT_SCHEMA_VERSION = 3`（v2 字段全部保留）。
 - README / DETAIL / ARCHITECTURE 更新至 3.4.0，用例 87 → 95。
 
-## [3.3.0] — 2026-12-22
+### 原型迭代 · 2026-12-22（原 3.3.0 工作标记）
 
 Phase 3.5 / 4.6：补齐 P1 缺口（deliverables + settings.section），修文档漂移，扩 typecheck 覆盖。
 
@@ -97,7 +99,7 @@ Phase 3.5 / 4.6：补齐 P1 缺口（deliverables + settings.section），修文
 - `pnpm run check` 全绿；CI 见推送 run。
 
 
-## [3.2.1] — 2026-12-22
+### 原型迭代 · 2026-12-22（原 3.2.1 工作标记）
 
 修复：会话面板「全景」窄条里的「在全景中查看」在桌面版点击无效果。
 
@@ -117,7 +119,7 @@ Phase 3.5 / 4.6：补齐 P1 缺口（deliverables + settings.section），修文
 
 - 此前`Known — 需重启才生效`的说法不准确：桌面版 client bundle 由 `dsh-client-hmr` 发布；用 `plugin_manager set_plugin` 把 `include:dsh-panorama:overview` 关→开（触发重新发布）后，页面即可加载新的 `client.js`，**无需整 App 重启**（18:43 实测：窄条「在全景中查看」→ L2 成功）。F5 单独不重读文件系统 bundle。
 
-## [3.2.0] — 2026-12-22
+### 原型迭代 · 2026-12-22（原 3.2.0 工作标记）
 
 Phase 3 · 新视野 + Phase 4 收口：系统与扩展二级页、L2 检查器的 todo / goal / 边界、原生会话面板「全景」窄条、schema v2 数据层。
 
@@ -161,7 +163,7 @@ Phase 3 · 新视野 + Phase 4 收口：系统与扩展二级页、L2 检查器�
 
 - 68 → **81**：新增 `test/host-v2.test.mjs`（7 个：projection 清洗 / null 语义 / compaction 去重 + 边界 / 子代理树上限 / skills、models 的 available:false 与错误隔离 / 注入服务不解 `ctx.get`），`client-static.test.mjs` +6（系统页、不可用域、检查组顺序、session panel 只读注册、goal 折叠、derive 回退）。
 
-## [3.1.0] — 2026-12-22
+### 原型迭代 · 2026-12-22（原 3.1.0 工作标记）
 
 Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无破坏性 API 变更；快照新增字段均为追加。
 
@@ -190,7 +192,7 @@ Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无
 
 - 61 → **68 个用例**（新增 Host「本地日 today 口径」1 个 + Client 静态契约 6 个：六块首屏 + 5 折叠、NeedsYou 条件与 3 行上限、Today 诚实口径、单列固定排序、token-only + 字号下限、schemaVersion + today）。
 
-## [3.0.0] — 2026-12-22
+### 原型迭代 · 2026-12-22（原 3.0.0 工作标记）
 
 改名 **全景 / Panorama**，统一五套身份；工程基线与蓝图对齐（用户拍板「dsh-panorama，继续推进」）。
 
@@ -212,7 +214,7 @@ Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无
 
 - 2.5.0 改名遗留：`dsh-view-overview` / `dshViewOverview` / `dshov-` / `--ov-` / `dsh.view-overview.*` 全部归一到新名（历史 CHANGELOG 除外）。
 
-## [2.5.0] — 2026-12-21
+### 原型迭代 · 2026-12-21（原 2.5.0 工作标记）
 
 公开身份 + 仓库工程化（用户要求「作为一个插件弄个 git 仓库，并严格按 dsh-plugins 要求规范化：代码规范 lint、代码设计、文档」）。
 
@@ -239,7 +241,7 @@ Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无
 - 本机 profile 里旧 bundle 条目需改用新包名（uninstall 旧 `@dsh-local/…` → install `dsh-run-desk`）；旧 bundle 删除前不删用户 UI 偏好键（storage key 未变）。
 
 
-## [2.4.0] — 2026-12-20
+### 原型迭代 · 2026-12-20（原 2.4.0 工作标记）
 
 图标真正换面（用户反馈 v2.3 的屏中脉仍像旧图）：从「细线描边屏框」改为**实底屏 + 白色脉搏 + 右上 live 点**（v4）。
 
@@ -250,7 +252,7 @@ Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无
 - 取舍：从「轻描边、克制」改为「实底、识别快」——与邻居（多为彩色实底）同级音量，18px 下轮廓一眼可辨。
 
 
-## [2.3.0] — 2026-12-20
+### 原型迭代 · 2026-12-20（原 2.3.0 工作标记）
 
 发布就绪（Sprint 3）：清完 v2.2 遗留，精修图标，并按 DSH 插件规范补齐工程化与可上架材料。
 
@@ -282,7 +284,7 @@ Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无
 - README 新增 2 张界面截图 `docs/screens/{overview,process}.png`；文档轮次上限改 4 轮（与 Host `PROCESS_MAX_TURNS` 一致）、用例数改 53；
 - git：commit `7522730` + tag `v2.3.0`；`.github/workflows/ci.yml`、`CONTRIBUTING.md`、`SECURITY.md`。
 
-## [2.2.0] — 2026-12-20
+### 原型迭代 · 2026-12-20（原 2.2.0 工作标记）
 
 品牌、信息架构与状态覆盖：由品牌 / IA / 覆盖审计三位专家梳理后落地（研究报告见工作区 sprint/s2-brand、sprint/s2-ia、sprint/s2-coverage）。
 
@@ -307,7 +309,7 @@ Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无
 - 新域仅在真实 DSH 运行中的 Host 可用；本地离线 validate 的 mock ctx 没有这三个 service，因此那里是 available:false（需重启 DSH 生效）。
 - 仍未覆盖：系统资源、成本金额、provider 健康、历史/归档会话、PTC 子调用 UI。
 
-## [2.1.0] — 2026-12-20
+### 原型迭代 · 2026-12-20（原 2.1.0 工作标记）
 
 首个**打包发布**的版本：v2「Run desk」重设计（作为 2.0.0 基线）+ Sprint 1 的数据可信度修复、交互与可访问性修复、产品化外壳。
 
@@ -358,7 +360,7 @@ Phase 2 · L1 全景首屏重做（12 块 → 6 块）+ L2 会话工作区。无
 - 无服务端缓存 / ETag / 增量，每次请求全量重算；100+ live 会话时 payload 与计算开销会上升。
 - 仅 zh/en 两个语言；仅 Windows 实测；未发布 npm registry（以 tarball 分发）。
 
-## [2.0.0] — 2026-12-20
+### 原型迭代 · 2026-12-20（原 2.0.0 工作标记）
 
 v2「**Run desk**」重设计基线（先于发布物完成；未单独打包发布）。
 
@@ -374,6 +376,6 @@ v2「**Run desk**」重设计基线（先于发布物完成；未单独打包发
 - 整体重写浏览器端：`src/*.js` 13 个源码片段拼接为单文件 `client.js`（纯 `React.createElement` + 内联 CSS + 手写 SVG，零第三方图表库）。
 - 告警、加载骨架、错误重试、stale 横幅、空态等状态文案与样式统一。
 
-## [1.0.0] — 2026-12-20
+### 原型迭代 · 2026-12-20（原 1.0.0 工作标记）
 
 初始内部版本：只读跨会话总览（会话 / 子智能体 / 后台任务 / 待处理 / 最近活动时间线），本机 `link:` 安装，未打包。
