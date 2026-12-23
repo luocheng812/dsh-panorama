@@ -52,15 +52,15 @@ for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/*.json', '
 }
 ok(fs.existsSync(path.join(root, 'test')) && fs.readdirSync(path.join(root, 'test')).some((f) => f.endsWith('.mjs')), 'test/ contains tests (shipped in the tarball)')
 ok(
-  fs.existsSync(path.join(root, 'src')) && fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).length === 14,
-  'src/ contains 14 TS client parts (client.js is reproducible)'
+  fs.existsSync(path.join(root, 'src')) && fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).length === 15,
+  'src/ contains 15 TS client parts (client.js is reproducible)'
 )
 ok(exists('index.ts'), 'file exists: index.ts (host TypeScript entry)')
 ok(exists('tsconfig.json') && exists('tsconfig.tests.json'), 'tsconfig files exist (strict host+client + tests)')
 ok(exists('src/globals.d.ts'), 'file exists: src/globals.d.ts (browser global declarations)')
 ok(
-  exists('host') && fs.readdirSync(path.join(root, 'host')).filter((f) => f.endsWith('.ts')).length === 11,
-  'host/ contains 11 TS host modules (config/activity/domains/types/constants/util/views/process/process-finalize/session/overview)'
+  exists('host') && fs.readdirSync(path.join(root, 'host')).filter((f) => f.endsWith('.ts')).length === 12,
+  'host/ contains 12 TS host modules (config/activity/domains/types/constants/util/views/process/process-finalize/session/overview/dshconfig)'
 )
 
 for (const [exp, target] of [

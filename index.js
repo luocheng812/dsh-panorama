@@ -1,13 +1,18 @@
 /**
  * 全景 (Panorama) — Host half.
  *
- * Read-only cross-session overview. This module registers one authenticated,
- * exact Fetch route on the DSH Connection service. It reads live DSH state on
- * demand; it never appends to a session, mutates a job, or changes profile or
- * plugin configuration. All effect-scoped registrations unwind on unload.
+ * A read-mostly cross-session overview. This module registers two
+ * authenticated, exact Fetch routes on the DSH Connection service:
+ *  - GET /api/dsh-panorama/snapshot — live read-only overview
+ *  - GET/POST /api/dsh-panorama/config — DSH live-config describe + edit
+ * The snapshot never appends to a session, mutates a job, or changes
+ * configuration. The config route only edits schema-declared volatile fields
+ * through DSH's own `settings.mutate()` (revision-fenced, auto-rollback).
+ * All effect-scoped registrations unwind on unload.
  */
 import { collectOverview } from './host/overview.js'
 import { Config, resolveConfig } from './host/config.js'
+import { CONFIG_PATH, handleDshConfig } from './host/dshconfig.js'
 export const name = 'dsh-panorama'
 export const inject = ['connection']
 const ROUTE = '/api/dsh-panorama/snapshot'
@@ -43,6 +48,16 @@ export function apply(ctx, rawConfig) {
         }
       }),
     'dsh-panorama: read-only snapshot route'
+  )
+  ctx.effect(
+    () =>
+      connection.fetch.register({
+        path: CONFIG_PATH,
+        methods: ['GET', 'POST'],
+        requestBody: 'buffered',
+        fetch: (request) => handleDshConfig(ctx, request)
+      }),
+    'dsh-panorama: live DSH config route'
   )
 }
 export { Config, collectOverview }

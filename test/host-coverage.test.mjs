@@ -13,7 +13,7 @@ function makeSnapshotCtx(services = {}) {
         return {
           fetch: {
             register(route) {
-              handler = route.fetch
+              if (route.path === '/api/dsh-panorama/snapshot') handler = route.fetch
             }
           }
         }

@@ -11,7 +11,8 @@
 - **此刻**：4 格此刻条（待你处理 / 运行中 / 今天完成 / 异常）→ 仅阻塞时出现的「现在需要你」→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills）→ 右栏活动脉搏 / 今天 / 主线之外。会话卡一行阶段，一行上下文水位条 + 后台 / 待办 / 子代理 / 工具失败 / 模型。点卡或「查看过程」进入**会话** tab；点标题进原生 DSH 会话。
 - **会话**：三栏 —— 左「会话轨道」（搜索 + 全部 / 运行中 / 空闲，点行就地切换）；中「本会话」（标题 + 状态 / 模型 / 轮次·步骤 / 上下文；轮次窗口默认最近 **2** 轮，「加载更早」+2 轮，最近一轮默认展开；每轮默认最近 8 步可再展开）；右「检查器」四卡 —— **治理与协作 → 待办 → 目标 → 边界与压缩**。无数据的卡显示一行提示而不是消失。
 - **系统**：12 个只读域收进 4 个可折叠组 —— **扩展**（插件 / MCP / 技能 / 模型）、**自动化**（定时 / 工作流）、**治理**（权限预设 / 团队任务 / 凭据状态）、**运行时**（终端 / 遥测 / 占座）。`summary` 一行汇总；首组默认展开。
-- **设置**：主题（跟随系统 / 浅色 / 深色）、刷新间隔（10 / 30 / 60 秒）、默认 tab（此刻 / 会话 / 系统）、密度（舒适 / 紧凑）。只写本机，不改 DSH 配置。
+- **设置**：上半卡是全景自己的显示偏好（主题 / 刷新间隔 / 默认 tab / 密度，只写本机 `localStorage`）；下半卡是「DSH 配置」（见下节）。
+- **DSH 配置（设置 tab）**：读取当前 profile 的 `settings.describe()`，把每个插件被 schema 声明为 `volatile` 的字段渲染成表单（下拉 / 数字 / 布尔 / 文本框）；改动先暂存，点「保存到 DSH」才提交 `{ns, expectedRevision, ops}` 给 `POST /api/dsh-panorama/config`，由 DSH 官方 `settings.mutate()` 原子落盘并热应用。冲突（其它窗口已改）会提示重新读取；密钥字段只显示「已配置 / 未配置」。「查看全部 N 个条目的配置摘要」折叠列出其余条目经 schema 脱敏的配置。服务缺失时显示不可用，不影响其余页面。
 - **原生会话面板窄条**：`conversation.session.panel.section`（order 30）；「在全景中查看」进入**会话** tab 并选中该会话（内存事件 + `dsh-panorama.pendingView` 兜底）。
 - **DSH 官方 Settings 壳的「全景」页**：`settings.section` + `settings.section.icon`，与页内「设置」tab 共用本机偏好。
 
@@ -40,7 +41,8 @@
 - Host 半部分在 DSH Connection 服务上注册只读路由 `GET /api/dsh-panorama/snapshot`，由 DSH 自身事件日志（turn / step / tool / usage / job / approval 等）实时推导过程、耗时、Token 与活动分桶。
 - 默认每 10 秒自动刷新（可选 手动 / 10 / 30 / 60 秒；设置存浏览器 localStorage，键 `dsh-panorama.refreshMs`）；也可点「立即刷新」。选中会话记在 `dsh-panorama.session`；主题 / tab / 默认 tab / 密度记在 `dsh.panorama.*`。
 - 「此刻」点会话卡或「查看过程」→ 进入**会话** tab 并选中该会话；点会话标题或「打开会话 ↗」→ 跳原生 DSH 会话。
-- 只读：不写会话、不停任务、不改任何插件或 profile 设置；设置 tab 不发任何请求。
+- 边界：不写会话、不停任务、不审批、不发外网请求；唯一写路径是设置 tab 的「DSH 配置」→ `settings.mutate()`（仅 volatile 字段，revision 防并发）。全景显示偏好只写本机 `localStorage`。
+- DSH 配置的读取：`GET /api/dsh-panorama/config` 返回 `{available, writable, profile, documentPath, total, editableCount, forms, entries}`；`forms[].fields[]` 只含 schema 字段元数据（type / value / options / min / max / step / default / inherited / overridden / secretSet），不含任何 secret 值；`entries[]` 为全部条目的脱敏摘要。写入：`POST` 同路径，body `{ns, expectedRevision, ops:[{op:'set',path:[key],value}|{op:'unset',path:[key]}]}`；返回 `{ok:true, ns}` 或 `{ok:false,error:{code,message,...}}`（`conflict` 409）。
 
 ## 键盘与可访问性
 
@@ -48,8 +50,9 @@
 - 活动脉搏是 `role=img` 的可聚焦图表（Tab 可到达）：聚焦即显示最近一分钟明细，←/→ 逐分钟、Home/End 跳首尾、Esc 清除；`prefers-reduced-motion` 下关闭动效。
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 
-- **v0.1.0 原型**：本次唯一的界面版本 —— 四 tab、双主题、密度、hash、本机偏好；v3 时代的页尾折叠、Token 环图 / 编队树 / 时间线、L2 返回条与专属统计 / Token / 上下文 / 子代理 / 产出 / 统计检查器全部退役；右栏只留「治理与协作 → 待办 → 目标 → 边界与压缩」。
-- 数据契约仍是 schemaVersion 3：治理域（`governance` + 6 个顶层域）与 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js + host/*.js line ≥90%，当前 93.43%）继续是门禁。
+- **v0.1.0 原型**：四 tab、双主题、密度、hash、本机偏好；v3 时代的页尾折叠、Token 环图 / 编队树 / 时间线、L2 返回条与专属统计 / Token / 上下文 / 子代理 / 产出 / 统计检查器全部退役；右栏只留「治理与协作 → 待办 → 目标 → 边界与压缩」。设置 tab 新增「DSH 配置」，只通过 DSH 官方 `settings.mutate()` 写入 volatile 字段。
+- 数据契约仍是 schemaVersion 3：治理域（`governance` + 6 个顶层域）与 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js + host/*.js line ≥90%）继续是门禁。
+- 整个 DSH 配置能力边界：只读 `settings.describe({ redactSecrets: true })` 与 `configEditor.configuration()`；不改 `cordis.patch.yml` / `cordis.yml` 原文，不新增 / 删除 / 停用插件行，不切插件。
 - DSH 官方 Settings 壳里的「全景」设置页（`settings.section` + `settings.section.icon`）仍保留，与页内「设置」tab 共享刷新间隔等本机偏好。
 
 ## 数据范围与限制
@@ -68,7 +71,7 @@
 
 ## 设计与实现
 
-- 实现：`index.ts`（Host 入口，strict TS）+ `host/*.ts`（Host 实现 11 模块：config / constants / types / util / views / activity / process / process-finalize / session / overview / domains）+ `src/*.ts` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 读取量由 `Config` 可调（见 README「Host Config」），默认行为不变。Host 数据契约（schemaVersion 3，追加式、向后兼容）在快照字段与 `04c-data.ts` 中体现。
+- 实现：`index.ts`（Host 入口，strict TS）+ `host/*.ts`（Host 实现 12 模块：config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig）+ `src/*.ts` → `client.js`（浏览器，纯 React.createElement + CSS + 手写 SVG，无外部图表库）。Host 读取量由 `Config` 可调（见 README「Host Config」），默认行为不变。Host 数据契约（schemaVersion 3，追加式、向后兼容）在快照字段与 `04c-data.ts` 中体现。
 - 颜色：v4 在两个根 token 块（`[data-theme=light]` / `[data-theme=dark]`）里覆盖 `--pano-*` 变量并继承 DSH `--dsw-alias-*` 兜底；组件两主题共用同一套类名。v4 段无 hex；对比度按 WCAG AA 校过。
 - 构建与测试：`pnpm run build`（`tsc` 严格编译 `index.ts` + `host/*.ts` + `src/*.ts`，`scripts/build-host.mjs` + `scripts/build-client.mjs` 生成 `index.js` + `host/*.js` / `client.js`）；`pnpm run check`；`pnpm test`（`test/` 内 `node:test` 用例随包发布）；`pnpm run verify`（元数据 / 导出 / locale / icon / 文档检查）；`pnpm run pack:dist` 产出 `dist/*.tgz`。
 - 发布用回归测试在 `test/`（`node --test test/`）。

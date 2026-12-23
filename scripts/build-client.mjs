@@ -14,8 +14,8 @@ const parts = fs
   .readdirSync(srcDir)
   .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
   .sort()
-if (parts.length !== 14) {
-  console.error('expected 14 src/*.ts fragments, found ' + parts.length)
+if (parts.length !== 15) {
+  console.error('expected 15 src/*.ts fragments, found ' + parts.length)
   process.exit(1)
 }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-panorama-build-'))

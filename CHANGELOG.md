@@ -6,6 +6,16 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Added — 设置 tab 的「DSH 配置」：只读查看 + volatile 字段热更新（2026-12-24）
+
+- **Host 配置面**：新增 `host/dshconfig.ts`（+ `host/dshconfig.js`）与 `GET/POST /api/dsh-panorama/config` 路由。`GET` 用 DSH 官方 `settings.describe({ redactSecrets: true })` 拿 volatile 字段的 schema / value / base / user / revision，并用 `configEditor.configuration()` 补齐不可配置条目的摘要；`POST` 只调用 `ctx.get('settings').mutate(ns, ops, expectedRevision)`，由 DSH `configEditor` 原子写入当前 profile patch 并热重载，失败自动回滚。
+- **安全与并发**：只允许 schema 暴露的 volatile 字段（Host 再校验 type / min / max / 枚举）；`role('secret')` 字段不下发，只给 `secretSet` 状态，另按 `apiKey` / `token` / `password` / `authorization` 等键名兜底剔除；POST 拒绝 `sec-fetch-site: cross-site`、要求 `application/json`；revision 冲突返回 `409 {code:'conflict', expected, actual}`，不覆盖并发改动；缺 `settings` 时 `available:false`，POST 返回 503。
+- **Client**：新增 `src/11-config.ts`（`.dshpano-cfg-*` 样式 + 中英 `dshcfg.*` 文案），设置 tab 在原有 4 行本机偏好卡下多出「DSH 配置」卡：字段表单（select / number / boolean / string、无效值提示、必填、已自定义标记）、暂存 / 放弃 / 保存 / 重新读取、冲突与保存失败提示、`<details>` 全部条目脱敏摘要；secret 字段仅显示「已配置 / 未配置」。卡片独立加载，不阻塞快照或其它 tab。
+- **测试**：新增 `test/host-dshconfig.test.mjs` 21 条（描述 / 脱敏 / 嵌套 schema（dict/array/union/transform）/ 降级 / 请求校验 / 冲突 / 提供方错误映射）；`host-apply.test.mjs` 扩到 5 条（两条路由的注册 / 释放 / GET 降级 / POST 503）；`client-static.test.mjs` +6 条 DSH 配置卡断言；新增 `test/client-runtime.test.mjs` 6 条（jsdom + React 19 加载真实 `client.js`：settings 渲染、草稿保存的 POST 形状、无效草稿禁用保存、409 冲突、不可用空态、无多余写入）；全量 **145** 用例，`pnpm run coverage` 92.21% line / 81.09% branch。
+- **开发依赖**：新增 `react` / `react-dom` / `jsdom` 仅用于 `test/client-runtime.test.mjs`（devDependencies，运行时 0 第三方依赖不变；`pnpm-lock.yaml` 更新）。
+- **文档**：README 新增「DSH 配置」章节与边界说明；ARCHITECTURE / DETAIL / INSTALL / SECURITY / CONTRIBUTING / PUBLISHING 同步（路由 / 模块数 11→12、片段数 14→15、用例数 104→145、slot 注册点 5 个、schemaVersion 3、移除过时的 `ownerAuthenticated` 描述与「不改任何配置 / 无 fetch」措辞）。
+- **清理**：删除临时探针 `.tmp-probe/`、空目录 `NVIDIA Corporation/umdlogs`、失效的旧身份产物 `dist/_pre-3.0.0/`；未重新打包、未 bump 版本。
+
 ### Changed — host 边界类型收紧（2026-12-23）
 
 - `host/util.ts`（20→2 个 any）：`isReplacementEvent` / `textOfContent` / `shortArgs` / `shortArgsAny` / `addUsage` / `usageFromAssistant` / `rawTextOfContent` / `userPreviewFromEvent` / `normalizeReason` / `streamTiming` 入参 `any → unknown`（内部 `rec()` 收窄）；新增 `Interval = [number, number]`，`mergeIntervals` / `clipIntervals` / `subtractIntervals` / `sumIntervals` 入参 `unknown`、返回 `Interval[]`。

@@ -4,7 +4,7 @@
 
 `dsh-panorama` · **v0.1.0**（原型）· DSH `^0.3.0-rc.4` · MIT
 
-全景是 DeepSeek Harness（DSH）的一个只读插件：把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一个**一套骨架 · 浅 / 深两主题 · 四个 tab** 的值班台。它**只读**——不会审批、停止、继续或修改任何会话。
+全景是 DeepSeek Harness（DSH）的一个只读观测插件：把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一个**一套骨架 · 浅 / 深两主题 · 四个 tab** 的值班台。会话与系统域始终**只读**——不会审批、停止、继续或修改任何会话；设置 tab 额外提供一块「DSH 配置」面板，只通过 DSH 官方 `settings` 服务热更新插件 schema 声明为 `volatile` 的字段（详见下文）。
 
 ## 界面
 
@@ -22,12 +22,14 @@
 | -------------------------------------------- | ------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
 | ![此刻 · 深色](docs/screens/v4-dark-now.png) | ![会话 · 深色](docs/screens/v4-dark-sessions.png) | ![系统 · 深色](docs/screens/v4-dark-system.png) | ![设置 · 深色](docs/screens/v4-dark-settings.png) |
 
+> 截图摄于 2026-12-23（v4 界面，早于「DSH 配置」卡落地）；设置 tab 现已在偏好卡下方多出「DSH 配置」卡，界面以当前版本为准。
+
 ## 四个 tab
 
 - **此刻（Now）**：4 格「此刻条」（待你处理 / 运行中 / 今天完成 / 异常）→ 只有阻塞的审批 / 提问才出现的「现在需要你」→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills；固定排序 需要你 → 运行中 → 后台 → 空闲）→ 右栏活动脉搏 / 今天 / 主线之外。会话卡一条含：状态点、标题、阶段、**上下文水位条**、后台 / 待办 / 子代理 / 工具失败数、模型、本轮耗时。点卡或「查看过程」进入**会话** tab 并选中该会话；点标题（或会话页的「打开会话 ↗」）才跳原生 DSH 会话。
 - **会话（Sessions）**：三栏工作区。左「会话轨道」：搜索框 + 全部 / 运行中 / 空闲过滤，点行就地切换。中「本会话」：标题 + 状态 / 模型 / 轮次·步骤 / 上下文 + 轮次窗口（**默认最近 2 轮**，「加载更早」每次 +2 轮；最近一轮默认展开，步骤默认最近 8 步可展开更早；截断时脚注写清已读事件 / 窗口前 N）。右「检查器」固定四卡：**治理与协作 → 待办 → 目标 → 边界与压缩**（无数据时显示一行「这个会话还没有这项数据」）。
 - **系统（System）**：12 个只读域收进 4 个可折叠组：**扩展**（插件 / MCP / 技能 / 模型）、**自动化**（定时 / 工作流）、**治理**（权限预设 / 团队任务 / 凭据状态）、**运行时**（终端 / 遥测 / 占座）。每组 `summary` 一行汇总（如「插件 282（255 启用 · 1 失败）· MCP 4/5 已连」），首组默认展开，其余点开。服务不可用时如实标注，不伪装成 0。
-- **设置（Settings）**：主题（跟随系统 / 浅色 / 深色）、刷新间隔（10 / 30 / 60 秒；手动刷新随时可用）、默认 tab（此刻 / 会话 / 系统）、密度（舒适 / 紧凑）。只写本机 `localStorage`，**不改 DSH 配置**，页面无 fetch、无写请求。
+- **设置（Settings）**：上半卡是全景自己的显示偏好（主题、刷新间隔、默认 tab、密度，只写本机 `localStorage`）；下半卡是**「DSH 配置」**：列出当前 profile 中所有可热更新插件的 volatile 字段（下拉 / 数字 / 布尔 / 文本），改动先暂存、点「保存到 DSH」才由 DSH 官方 `settings` 服务原子写入并热应用；其余条目折叠展示脱敏后的配置摘要。密钥字段只显示「已配置 / 未配置」，永不进入浏览器。
 
 页头常驻：主题分段（跟随系统 / 浅色 / 深色）、立即刷新、更新时间；标签栏右侧一行当前 tab 的说明；页脚写只读来源与刷新状态。
 
@@ -67,9 +69,22 @@ Host 读取量可以在插件行的 `config` 里调（不改代码、不写 prof
 
 另：设置页里的主题 / 刷新间隔 / 默认 tab / 密度仍是 **Client 本机偏好**（localStorage，只影响显示），不是 Host Config。
 
+## DSH 配置（设置 tab）
+
+设置 tab 的「DSH 配置」卡让你直接查看并修改当前 profile 里被插件作者声明为**可热更新**的配置，而不是让用户手改 YAML：
+
+- **能编辑什么**：`settings.describe()` 暴露的 `volatile` 字段（例如主题字号、聊天偏好、默认模型、MCP 服务器列表等，取决于当前加载了哪些插件）。普通（非 volatile）字段与复杂对象 / 数组只读展示，不提供编辑。
+- **写入路径**：`POST /api/dsh-panorama/config` → `ctx.get('settings').mutate(ns, ops, expectedRevision)`；由 DSH 的 `configEditor` 在 profile patch 层原子落盘并热重载，失败自动回滚。Panorama 自己**不直接改任何 YAML 文件**。
+- **并发**：读取时带上 `revision`，保存时原样回传；若期间被其它窗口 / 官方设置页改过，返回 `409 conflict`，页面提示重新读取，不会覆盖别人的改动。
+- **安全**：路由与快照一样只对 owner 的已登录请求开放（DSH exact fetch + 同源 `credentials: same-origin`）；POST 额外拒绝 `sec-fetch-site: cross-site`，只接受 `application/json`，只允许 `set` / `unset` 当前命名空间确实暴露的可编辑字段并校验类型 / 范围 / 枚举。`role('secret')` 字段在 Host 侧被 schema 脱敏，前端只收到 `secretSet` 布尔值；`apiKey` / `token` / `password` / `authorization` 等键名另做保守兜底剔除。
+- **只读摘要**：`configEditor.configuration()` 里没有 volatile 字段的条目以 `<details>` 列表展示 schema 感知脱敏后的配置（单字段超过上限则标注 omitted），供核查。
+- **降级**：当前 profile 没挂 `settings` / `configEditor` 时，卡片如实显示「配置服务不可用」，页面其余部分不受影响。
+- **回滚**：改动写入的是标准 profile patch；可在 DSH 的官方配置界面改回，或删除 `~/.dsh/profiles/<profile>/cordis.patch.yml` 中对应行后重启（先备份）。
+
 ## 数据与边界
 
-- **只读**：Host 只注册一条需要 DSH 登录态的 `GET /api/dsh-panorama/snapshot` 路由（`cache-control: no-store`），只调用读 API；不写会话、不停任务、不改 profile 设置，无外网请求。
+- **只读 + 可热更新的 DSH 配置**：Host 注册两条需要 DSH 登录态的 exact fetch 路由——`GET /api/dsh-panorama/snapshot`（只调用读 API）与 `GET/POST /api/dsh-panorama/config`（唯一写入口，只经 DSH `settings.mutate()` 改 volatile 字段，见上节）。两条都 `cache-control: no-store`；不写会话、不停任务、不审批、无外网请求。
+- **配置范围**：只读当前 profile 的插件配置；`role('secret')` 字段及 secret 类键名不回传，只有 `secretSet`；非 volatile 字段不可通过本插件写入。
 - **数据范围**：只覆盖当前 DSH 进程内存中已加载的 live 会话（含子智能体）；重启即清空；未加载的历史会话不出现。快照 `schemaVersion` 为 3：每会话含 `todos` / `goal` / `subagents` / `boundaries` / `governance` / `deliverables`；顶层含 `automation` / `plugins` / `mcp` / `skills` / `models` / `permissions` / `team` / `workflows` / `terminals` / `telemetry` / `credentials`（凭据只列 key 名 + 是否 configured，绝不读值）。缺 service 时 `available:false`。
 - **过程数据**：默认来自每个会话最近 1600 条事件（`readWindow` 可配）；轮次窗口默认最近 2 轮，可继续加载；每轮步骤默认最近 8 步；截断在界面标注。
 - **隐私**：页面会显示会话标题、用户输入 / 助手文本 / 工具参数的前 160–220 字摘要、cwd 绝对路径、模型与耗时；任何能访问该 DSH 的已认证用户都能看到所有 live 会话（DSH 按单用户主机设计）。详见 [docs/DETAIL.md](docs/DETAIL.md)。
@@ -88,23 +103,23 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.1.0.tgz
 
 安装后侧栏出现「全景」入口（zh）/「Panorama」（en）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
 
-原生会话面板里还有一个只读「全景」窄条（`conversation.session.panel.section`，order 30）：上下文水位、待办完成数、子代理计数、目标状态；「在全景中查看」跳到全景的**会话** tab 并打开该会话。DSH 官方 Settings 壳里另有「全景」设置页（`settings.section` + `settings.section.icon`），与页内设置共用本机偏好。
+原生会话面板里还有一个只读「全景」窄条（`conversation.session.panel.section`，order 30）：上下文水位、待办完成数、子代理计数、目标状态；「在全景中查看」跳到全景的**会话** tab 并打开该会话。DSH 官方 Settings 壳里另有「全景」设置页（`settings.section` + `settings.section.icon`），与页内设置共用本机偏好；「DSH 配置」卡目前只在全景自己的「设置」tab 内提供。
 
 ## 兼容性与版本
 
-| 项目     | 值                                                                                   |
-| -------- | ------------------------------------------------------------------------------------ |
-| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                           |
-| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下    |
-| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测                |
-| 依赖     | 运行时 0 第三方依赖；开发依赖仅 eslint / prettier / typescript / @types/node（≥ 20） |
-| 语言     | 简体中文、English                                                                    |
+| 项目     | 值                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                                                                                       |
+| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                |
+| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测                                                                            |
+| 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom |
+| 语言     | 简体中文、English                                                                                                                                |
 
 ## 开发
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build      # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（14 片段）→ client.js
+pnpm run build      # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（15 片段）→ client.js
 pnpm run check      # build:check → format:check → typecheck → lint → test → verify:pack
 pnpm test           # node --test test/ —— Host 边界 / 真实日志回归 + 客户端静态断言
 pnpm run verify:pack # 元数据 / 导出 / locale / icon / 文档完整性检查
@@ -112,10 +127,10 @@ pnpm run pack:dist  # pnpm pack --pack-destination dist
 pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包内）
 ```
 
-- `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains）；`pnpm run build` 生成 `index.js` + `host/*.js`。
-- `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，14 个片段共享一个浏览器全局作用域）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
+- `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig）；`pnpm run build` 生成 `index.js` + `host/*.js`。`host/dshconfig.ts` 是 DSH 配置的读取、脱敏、请求校验与 `settings.mutate()` 调用。
+- `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，15 个片段共享一个浏览器全局作用域；`11-config.ts` 是设置 tab 的「DSH 配置」卡）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
 - 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
-- `test/` —— `node:test` 测试，随包发布：**104 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 + 客户端静态断言含 10 条 v4 断言 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。
+- `test/` —— `node:test` 测试，随包发布：**145 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 21 条 + 客户端静态断言 + jsdom 运行时断言 6 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`screens/`（v4 双主题实拍）。
 - `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。
 
@@ -134,17 +149,17 @@ pnpm run build:client # 仅重建 client.js（src/*.ts → tsc → IIFE 包装 �
 ```
 dsh-panorama/
 ├── index.ts            Host 入口（严格 TS，ESM）：name/inject/apply + 再导出 collectOverview
-├── host/*.ts           Host 实现 11 模块：config / constants / types / util / views / activity / process / process-finalize / session / overview / domains
+├── host/*.ts           Host 实现 12 模块：config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig
 ├── host/*.js           生成物：host/*.ts 经 tsc 编译 + prettier（勿手改）
 ├── index.js            生成物：index.ts 经 tsc 编译 + prettier（勿手改）
-├── client.js           生成物：src/*.ts 14 片段经 tsc → IIFE 包装 → prettier（勿手改）
-├── src/*.ts            Client 源码 14 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面）+ globals.d.ts
+├── client.js           生成物：src/*.ts 15 片段经 tsc → IIFE 包装 → prettier（勿手改）
+├── src/*.ts            Client 源码 15 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面 / DSH 配置）+ globals.d.ts
 ├── tsconfig*.json      严格类型检查（host+client）与 tests（.mjs checkJs）配置
 ├── cordis.patch.yml    bundle patch（dsh-panorama:overview）
 ├── locale/{zh,en}.json meta.title / meta.description
 ├── icon.svg            36×36 应用图标
 ├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens/
-├── test/               node:test 测试（104 用例）
+├── test/               node:test 测试（145 用例）
 ├── scripts/            build / check / verify / release-manifest
 └── .github/workflows/  ci.yml
 ```

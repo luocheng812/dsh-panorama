@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 全景 — browser half (v2.2 · Panorama).
  *
  * Adds one sidebar entry and one keyed main page. The page is a read-only
@@ -21,6 +21,7 @@
   var PANEL_ID = 'dsh-panorama'
   var NS = 'dshPanorama'
   var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'
+  var CONFIG_URL = 'api/dsh-panorama/config'
   var DEFAULT_REFRESH_MS = 10000
   var REFRESH_OPTIONS = [0, 10000, 30000, 60000]
   var V4_TABS = ['now', 'sessions', 'system', 'settings']

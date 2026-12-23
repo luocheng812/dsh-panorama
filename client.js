@@ -22,6 +22,7 @@
   var PANEL_ID = 'dsh-panorama'
   var NS = 'dshPanorama'
   var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'
+  var CONFIG_URL = 'api/dsh-panorama/config'
   var DEFAULT_REFRESH_MS = 10000
   var REFRESH_OPTIONS = [0, 10000, 30000, 60000]
   var V4_TABS = ['now', 'sessions', 'system', 'settings']
@@ -536,7 +537,7 @@
     'settings.metricsBody': 'Token 来自会话日志的 usage 之和，不是账单金额；耗时是步骤内模型 / 工具 / 等待 / 其他互斥求和；全局 30 分钟耗时是墙钟并集，不把跨会话重叠的毫秒相加。',
     'settings.scopeTitle': '覆盖范围',
     'settings.scopeBody': '只覆盖当前 DSH 进程里已加载的 live 会话（含子智能体）；历史 / 归档会话不出现。系统资源、成本金额与 provider 健康不看。',
-    'settings.readonlyNote': '本页只读：不写会话、不停任务、不改任何插件或 profile 设置。',
+    'settings.readonlyNote': '本页只改本机刷新间隔：不写会话、不停任务；DSH 配置请到全景「设置」tab 的「DSH 配置」卡（走官方 settings 服务）。',
     'settings.refreshSaved': '已保存刷新间隔：{label}',
     'settings.off': '关闭',
     'settings.sec': '{n} 秒',
@@ -612,8 +613,42 @@
     'v4.system.runtime.terminals': '终端 {live} 个运行',
     'v4.system.runtime.telemetry': '遥测 {mode}',
     'v4.system.runtime.slots': '占座 {n}',
+    'dshcfg.title': 'DSH 配置',
+    'dshcfg.sub': '当前 profile 的活跃插件 · 只编辑被声明为可热更新的字段',
+    'dshcfg.loading': '正在读取 DSH 配置…',
+    'dshcfg.loadFailed': '读取 DSH 配置失败：{message}',
+    'dshcfg.unavailable': '当前 profile 未提供配置服务（{reason}）。快照与其他页面仍可使用。',
+    'dshcfg.reload': '重新读取',
+    'dshcfg.count': '{n} 个可编辑插件 · 共 {total} 个条目',
+    'dshcfg.profile': 'profile {name}',
+    'dshcfg.intro': '只列出 schema 声明为 volatile（可热更新）的字段；保存由 DSH 的 settings 服务原子写入当前 profile 的 patch 并自动回滚失败。',
+    'dshcfg.readonly': '当前 DSH 配置服务不可写，以下内容只读。',
+    'dshcfg.readonlyHint': '其余条目只展示脱敏后的配置摘要，不提供编辑。密钥类字段不会离开 Host。',
+    'dshcfg.noEditable': '当前 profile 没有可热更新的可编辑字段。',
+    'dshcfg.noFields': '该命名空间没有可编辑字段。',
+    'dshcfg.revision': '修订 {n}',
+    'dshcfg.required': '必填',
+    'dshcfg.overridden': '已自定义',
+    'dshcfg.default': '默认',
+    'dshcfg.invalid': '值无效：请检查类型与取值范围。',
+    'dshcfg.complex': '复杂值（对象/数组），此处只读展示。',
+    'dshcfg.save': '保存到 DSH',
+    'dshcfg.saving': '保存中…',
+    'dshcfg.discard': '放弃改动',
+    'dshcfg.saved': '已保存，DSH 已热应用。',
+    'dshcfg.conflict': '配置已被其他窗口修改（期望修订 {expected}，当前 {actual}）。请重新读取后再改。',
+    'dshcfg.saveFailed': '保存失败。',
+    'dshcfg.live': '可热更新',
+    'dshcfg.readonlyTag': '只读摘要',
+    'dshcfg.liveHint': '该条目有可热更新字段，请在上方表单编辑。',
+    'dshcfg.allEntries': '查看全部 {n} 个条目的配置摘要（脱敏）',
+    'dshcfg.secretSet': '已配置',
+    'dshcfg.secretUnset': '未配置',
+    'dshcfg.secretNote': '密钥不入浏览器，此处只读状态；请在官方设置或凭据界面修改。',
     'v4.settings.title': '设置',
-    'v4.settings.sub': '偏好 · 只影响全景的显示，不改 DSH 配置',
+    'v4.settings.sub': '偏好 · 只影响全景的显示；DSH 配置可在此直接查看与热更新',
+    'v4.settings.foot': '偏好仅存本机 · DSH 配置写入由官方服务原子完成',
+    'v4.foot.readonly': '会话快照只读 · 来自本机 DSH 实时数据',
     'v4.settings.theme': '主题',
     'v4.settings.themeDesc': '浅色 / 深色 / 跟随系统 —— 同一骨架的两套 token',
     'v4.settings.sec10': '10 秒',
@@ -627,8 +662,6 @@
     'v4.settings.densityDesc': '舒适 = 更多留白；紧凑 = 更多行',
     'v4.settings.densityComfortable': '舒适',
     'v4.settings.densityCompact': '紧凑',
-    'v4.settings.foot': '只读快照 · 偏好仅存本机',
-    'v4.foot.readonly': '只读 · 来自本机 DSH 实时快照',
     'v4.foot.shortcut': 'tab 可用键盘 ← / → 切换'
   }
   var en = {
@@ -1136,7 +1169,8 @@
     'settings.scopeTitle': 'Coverage',
     'settings.scopeBody':
       'Live sessions loaded in this DSH process only (including subagents); history / archived sessions are absent. No system resources, cost or provider health.',
-    'settings.readonlyNote': 'Read-only: never writes sessions, stops jobs, or changes any plugin or profile setting.',
+    'settings.readonlyNote':
+      'This page only changes the local refresh interval: it never writes sessions or stops jobs. For DSH config use the Panorama Settings tab → DSH config card (official settings service).',
     'settings.refreshSaved': 'Saved refresh interval: {label}',
     'settings.off': 'Off',
     'settings.sec': '{n}s',
@@ -1212,8 +1246,43 @@
     'v4.system.runtime.terminals': 'Terminals running {live}',
     'v4.system.runtime.telemetry': 'Telemetry {mode}',
     'v4.system.runtime.slots': 'Slots {n}',
+    'dshcfg.title': 'DSH config',
+    'dshcfg.sub': 'Active plugins in this profile · only fields declared live are editable',
+    'dshcfg.loading': 'Reading DSH configuration…',
+    'dshcfg.loadFailed': 'Could not read DSH configuration: {message}',
+    'dshcfg.unavailable': 'This profile exposes no configuration service ({reason}). Snapshot and other views still work.',
+    'dshcfg.reload': 'Reload',
+    'dshcfg.count': '{n} editable plugin(s) · {total} entries',
+    'dshcfg.profile': 'profile {name}',
+    'dshcfg.intro':
+      "Only schema-declared volatile (live) fields are listed. Saving is an atomic write to this profile patch by DSH's own settings service, with automatic rollback on failure.",
+    'dshcfg.readonly': 'The DSH settings service is not writable; everything below is read-only.',
+    'dshcfg.readonlyHint': 'Other entries show a redacted config summary only — no editing. Secret fields never leave the Host.',
+    'dshcfg.noEditable': 'This profile has no live-editable fields.',
+    'dshcfg.noFields': 'This namespace has no editable fields.',
+    'dshcfg.revision': 'rev {n}',
+    'dshcfg.required': 'required',
+    'dshcfg.overridden': 'customized',
+    'dshcfg.default': 'default',
+    'dshcfg.invalid': 'Invalid value: check the type and range.',
+    'dshcfg.complex': 'Complex value (object/array); shown read-only here.',
+    'dshcfg.save': 'Save to DSH',
+    'dshcfg.saving': 'Saving…',
+    'dshcfg.discard': 'Discard',
+    'dshcfg.saved': 'Saved — DSH applied it live.',
+    'dshcfg.conflict': 'Configuration changed elsewhere (expected rev {expected}, now {actual}). Reload before editing.',
+    'dshcfg.saveFailed': 'Save failed.',
+    'dshcfg.live': 'live-editable',
+    'dshcfg.readonlyTag': 'read-only summary',
+    'dshcfg.liveHint': 'This entry has live-editable fields; use the form above.',
+    'dshcfg.allEntries': 'Show redacted config summaries for all {n} entries',
+    'dshcfg.secretSet': 'configured',
+    'dshcfg.secretUnset': 'not set',
+    'dshcfg.secretNote': 'Secrets never reach the browser; only their status is shown here. Edit them in the official settings or credentials UI.',
     'v4.settings.title': 'Settings',
-    'v4.settings.sub': 'Preferences · affect Panorama display only, never DSH config',
+    'v4.settings.sub': 'Preferences · display only; DSH config is viewable and live-editable here',
+    'v4.settings.foot': 'Preferences stay local · DSH config writes go through the official service',
+    'v4.foot.readonly': 'Session snapshot is read-only · live data from local DSH',
     'v4.settings.theme': 'Theme',
     'v4.settings.themeDesc': 'Light / Dark / System — two token sets over one skeleton',
     'v4.settings.sec10': '10s',
@@ -1227,8 +1296,6 @@
     'v4.settings.densityDesc': 'Comfortable = more air; Compact = more rows',
     'v4.settings.densityComfortable': 'Comfortable',
     'v4.settings.densityCompact': 'Compact',
-    'v4.settings.foot': 'Read-only snapshot · preferences stay on this machine',
-    'v4.foot.readonly': 'Read-only · live snapshot from local DSH',
     'v4.foot.shortcut': 'Switch tabs with ← / →'
   }
 
@@ -2541,6 +2608,47 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-v4-opt[aria-pressed="true"] { border-color: var(--pano-accent); color: var(--pano-accent); background: var(--pano-accent-weak); font-weight: 600; }
 .dshpano-v4-about { margin-top: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; line-height: 18px; color: var(--pano-text-3); }
 
+/* ── 设置 · DSH 配置 ─────────────────────────────────────────────────── */
+.dshpano-cfg { margin-top: 18px; }
+.dshpano-cfg-headline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dshpano-cfg-shell { padding: 16px 18px; }
+.dshpano-cfg-topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.dshpano-cfg-count { font-size: 13px; font-weight: 600; color: var(--pano-text); }
+.dshpano-cfg-profile { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 18px; color: var(--pano-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshpano-cfg-card { background: var(--pano-surface); border: 1px solid var(--pano-line); border-radius: 12px; box-shadow: var(--pano-shadow); padding: 14px 16px 12px; margin-top: 10px; }
+.dshpano-cfg-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.dshpano-cfg-titlewrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; }
+.dshpano-cfg-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 650; color: var(--pano-text); }
+.dshpano-cfg-ns { font-size: 12px; line-height: 18px; color: var(--pano-text-3); background: var(--pano-hover); border-radius: 6px; padding: 1px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.dshpano-cfg-rev { font-size: 12px; line-height: 18px; color: var(--pano-text-3); flex: none; }
+.dshpano-cfg-field { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--pano-line); }
+.dshpano-cfg-field:first-of-type { border-top: 0; }
+.dshpano-cfg-label { font-size: 13px; line-height: 19px; font-weight: 550; color: var(--pano-text); }
+.dshpano-cfg-input { width: 100%; max-width: 420px; height: 30px; padding: 0 8px; border: 1px solid var(--pano-line); border-radius: 8px; background: var(--pano-surface); color: var(--pano-text); font-size: 13px; font-family: inherit; box-sizing: border-box; }
+.dshpano-cfg-input:focus { outline: 2px solid var(--pano-accent-line); outline-offset: 1px; border-color: var(--pano-accent); }
+.dshpano-cfg-input:disabled { opacity: .65; cursor: default; }
+.dshpano-cfg-check { width: 16px; height: 16px; accent-color: var(--pano-accent); align-self: flex-start; }
+.dshpano-cfg-meta { font-size: 12px; line-height: 18px; color: var(--pano-text-3); }
+.dshpano-cfg-invalid { font-size: 12px; line-height: 18px; color: var(--pano-err); }
+.dshpano-cfg-note { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--pano-text-3); }
+.dshpano-cfg-err { margin: 0 0 8px; font-size: 13px; line-height: 19px; color: var(--pano-err); }
+.dshpano-cfg-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.dshpano-cfg-msg { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--pano-text-2); }
+.dshpano-cfg-msg.is-error { color: var(--pano-err); }
+.dshpano-cfg-secretstate { align-self: flex-start; font-size: 12px; line-height: 18px; color: var(--pano-text-2); border: 1px solid var(--pano-line); border-radius: 6px; padding: 1px 8px; }
+.dshpano-cfg-json { display: block; max-height: 220px; overflow: auto; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--pano-hover); font-size: 12px; line-height: 18px; color: var(--pano-text-2); white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.dshpano-cfg-all { margin-top: 12px; background: var(--pano-surface); border: 1px solid var(--pano-line); border-radius: 12px; overflow: hidden; }
+.dshpano-cfg-allsummary { cursor: pointer; padding: 12px 16px; font-size: 13px; line-height: 19px; font-weight: 600; color: var(--pano-text-2); list-style: none; }
+.dshpano-cfg-allsummary::-webkit-details-marker { display: none; }
+.dshpano-cfg-allsummary:hover { color: var(--pano-accent); }
+.dshpano-cfg-allbody { border-top: 1px solid var(--pano-line); padding: 8px 16px 14px; }
+.dshpano-cfg-entry { border-top: 1px solid var(--pano-line); }
+.dshpano-cfg-entry:first-child { border-top: 0; }
+.dshpano-cfg-summary { cursor: pointer; padding: 8px 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12px; line-height: 18px; }
+.dshpano-cfg-entryid { font-weight: 600; color: var(--pano-text); }
+.dshpano-cfg-entryname { color: var(--pano-text-3); overflow-wrap: anywhere; }
+.dshpano-cfg-entrytag { margin-left: auto; flex: none; font-size: 12px; color: var(--pano-text-3); border: 1px solid var(--pano-line); border-radius: 6px; padding: 0 6px; }
+.dshpano-cfg-pre { margin: 0 0 8px; max-height: 200px; overflow: auto; padding: 8px 10px; border-radius: 8px; background: var(--pano-hover); font-size: 12px; line-height: 18px; color: var(--pano-text-2); white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 /* density: compact = more rows, less air */
 .dshpano-root[data-density="compact"] .dshpano-v4-sess { padding: 6px 12px 5px; border-radius: 9px; }
 .dshpano-root[data-density="compact"] .dshpano-ws-body { gap: 5px; }
@@ -2598,6 +2706,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   .dshpano-v4-feed .dshpano-feed-head { align-items: flex-start; }
   .dshpano-v4-sess-model { max-width: 130px; }
   .dshpano-v4-about { flex-direction: column; }
+  .dshpano-cfg-card { padding: 12px 12px 10px; }
+  .dshpano-cfg-input { max-width: none; }
+  .dshpano-cfg-profile { white-space: normal; }
 }
 
 `
@@ -6154,6 +6265,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           props.onDensity
         )
       ),
+      h(DshConfigCard, { t: t }),
       h('div', { className: 'dshpano-v4-about' }, h('span', null, 'dsh-panorama 0.1.0 · ' + tr(t, 'v4.settings.foot')), h('span', null, tr(t, 'v4.foot.shortcut')))
     )
   }
@@ -6859,4 +6971,550 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     id: PACKAGE,
     factory: factory
   })
+
+  // ── v4 · DSH live config card (settings tab) ─────────────────────────────
+  // The Host exposes only schema-declared volatile fields via DSH's own
+  // settings service. Each namespace is a small staged form: edits stay local
+  // until Save, and a stale revision surfaces as a conflict the user can
+  // reload. Secrets are never sent to the browser (only a configured flag).
+  function dshConfigGet() {
+    return fetch(CONFIG_URL, {
+      method: 'GET',
+      headers: { accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'same-origin'
+    }).then(function (res) {
+      return res
+        .json()
+        .catch(function () {
+          return null
+        })
+        .then(function (body) {
+          if (!res.ok) {
+            var error = new Error((body && body.error && body.error.message) || 'HTTP ' + res.status)
+            error.code = body && body.error && body.error.code
+            error.status = res.status
+            throw error
+          }
+          return body
+        })
+    })
+  }
+  function dshConfigPost(payload) {
+    return fetch(CONFIG_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res
+        .json()
+        .catch(function () {
+          return null
+        })
+        .then(function (body) {
+          if (!res.ok || !body || body.ok !== true) {
+            var error = new Error((body && body.error && body.error.message) || 'HTTP ' + res.status)
+            error.code = body && body.error && body.error.code
+            error.status = res.status
+            error.expected = body && body.error && body.error.expected
+            error.actual = body && body.error && body.error.actual
+            throw error
+          }
+          return body
+        })
+    })
+  }
+  /** Draft text for one field, bounded for the DOM. */
+  function dshFieldDraft(field) {
+    if (field.type === 'select') return field.value === undefined ? '' : String(field.value)
+    if (field.type === 'boolean') return field.value === true ? 'true' : 'false'
+    if (field.value === undefined || field.value === null) return ''
+    if (typeof field.value === 'object') {
+      try {
+        return JSON.stringify(field.value, null, 2)
+      } catch (err) {
+        return ''
+      }
+    }
+    return String(field.value)
+  }
+  /** Parse a text draft into a JSON value, or return undefined when invalid. */
+  function dshParseText(field, text) {
+    var raw = String(text == null ? '' : text)
+    if (field.type === 'number') {
+      if (raw.trim() === '') return undefined
+      var n = Number(raw)
+      if (!isFinite(n)) return undefined
+      if (typeof field.min === 'number' && n < field.min) return undefined
+      if (typeof field.max === 'number' && n > field.max) return undefined
+      return n
+    }
+    if (field.type === 'boolean') return raw === 'true'
+    if (field.type === 'string') {
+      if (field.required && raw === '') return undefined
+      return raw
+    }
+    if (field.type === 'select') {
+      var options = arrOf(field.options)
+      for (var i = 0; i < options.length; i++) {
+        if (String(options[i] && options[i].value) === raw) return options[i].value
+      }
+      return undefined
+    }
+    if (field.type === 'complex') {
+      try {
+        return JSON.parse(raw)
+      } catch (err) {
+        return undefined
+      }
+    }
+    return undefined
+  }
+  function dshFieldKey(field) {
+    return arrOf(field.path).join('.') || String(field.key || '')
+  }
+  function dshFieldLabel(field) {
+    var key = dshFieldKey(field)
+    return field.title || field.description || field.label || key
+  }
+  function DshConfigField(props) {
+    var field = props.field
+    var t = props.t
+    var id = 'dshpano-cfg-' + props.ns.replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + dshFieldKey(field).replace(/[^a-zA-Z0-9_-]/g, '_')
+    var value = props.draft
+    var onChange = props.onChange
+    var control
+    if (field.type === 'select') {
+      control = h(
+        'select',
+        {
+          id: id,
+          className: 'dshpano-cfg-input',
+          value: value,
+          disabled: props.disabled,
+          onChange: function (event) {
+            onChange(event.target.value)
+          }
+        },
+        arrOf(field.options).map(function (option) {
+          return h('option', { key: String(option.value), value: String(option.value) }, String(option.value))
+        })
+      )
+    } else if (field.type === 'boolean') {
+      control = h('input', {
+        id: id,
+        type: 'checkbox',
+        className: 'dshpano-cfg-check',
+        checked: value === 'true',
+        disabled: props.disabled,
+        onChange: function (event) {
+          onChange(event.target.checked ? 'true' : 'false')
+        }
+      })
+    } else {
+      control = h('input', {
+        id: id,
+        type: field.type === 'number' ? 'number' : 'text',
+        className: 'dshpano-cfg-input',
+        value: value,
+        disabled: props.disabled,
+        min: field.type === 'number' ? field.min : undefined,
+        max: field.type === 'number' ? field.max : undefined,
+        step: field.type === 'number' ? field.step : undefined,
+        inputMode: field.type === 'number' ? 'decimal' : undefined,
+        spellCheck: false,
+        autoComplete: 'off',
+        placeholder: field.type === 'string' && field.required ? tr(t, 'dshcfg.required') : '',
+        onChange: function (event) {
+          onChange(event.target.value)
+        }
+      })
+    }
+    var meta = []
+    if (field.overridden) meta.push(tr(t, 'dshcfg.overridden'))
+    if (field.type === 'string' && field.default !== undefined) meta.push(tr(t, 'dshcfg.default') + ' ' + (field.default === '' ? '∅' : String(field.default)))
+    return h(
+      'div',
+      { className: 'dshpano-cfg-field' + (props.invalid ? ' is-invalid' : '') },
+      h('label', { className: 'dshpano-cfg-label', htmlFor: id }, dshFieldLabel(field)),
+      control,
+      meta.length ? h('span', { className: 'dshpano-cfg-meta' }, meta.join(' · ')) : null,
+      props.invalid ? h('span', { className: 'dshpano-cfg-invalid', role: 'alert' }, tr(t, 'dshcfg.invalid')) : null
+    )
+  }
+  function DshConfigForm(props) {
+    var t = props.t
+    var form = props.form
+    var state = props.state
+    var writable = props.writable === true
+    var allFields = arrOf(form.fields)
+    var fields = allFields.filter(function (field) {
+      return field.type !== 'secret'
+    })
+    var secretFields = allFields.filter(function (field) {
+      return field.type === 'secret'
+    })
+    var dirty = state.dirty === true
+    var saving = state.saving === true
+    var message = state.message || ''
+    var status = state.status || ''
+    var editableFields = fields.filter(function (field) {
+      return field.type !== 'complex'
+    })
+    var hasInvalid = false
+    editableFields.forEach(function (field) {
+      var k = dshFieldKey(field)
+      if (!state.drafts || !Object.prototype.hasOwnProperty.call(state.drafts, k)) return
+      if (dshParseText(field, state.drafts[k]) === undefined) hasInvalid = true
+    })
+    var blockReason = ''
+    if (!writable) blockReason = tr(t, 'dshcfg.readonly')
+    else if (editableFields.length === 0) blockReason = tr(t, 'dshcfg.noEditable')
+    var canSave = writable && editableFields.length > 0 && dirty && !saving && !hasInvalid
+    return h(
+      'section',
+      { className: 'dshpano-cfg-card', 'aria-label': form.name || form.ns },
+      h(
+        'div',
+        { className: 'dshpano-cfg-head' },
+        h('div', { className: 'dshpano-cfg-titlewrap' }, h('h3', { className: 'dshpano-cfg-title' }, form.name || form.ns), h('code', { className: 'dshpano-cfg-ns' }, form.ns)),
+        h('span', { className: 'dshpano-cfg-rev' }, tr(t, 'dshcfg.revision', { n: form.revision }))
+      ),
+      fields.length === 0 && secretFields.length === 0 ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noFields')) : null,
+      secretFields.map(function (field) {
+        return h(
+          'div',
+          { className: 'dshpano-cfg-field dshpano-cfg-secret', key: dshFieldKey(field) },
+          h('span', { className: 'dshpano-cfg-label' }, dshFieldLabel(field)),
+          h('span', { className: 'dshpano-cfg-secretstate' }, field.secretSet ? tr(t, 'dshcfg.secretSet') : tr(t, 'dshcfg.secretUnset')),
+          h('span', { className: 'dshpano-cfg-meta' }, tr(t, 'dshcfg.secretNote'))
+        )
+      }),
+      fields.map(function (field) {
+        if (field.type === 'complex') {
+          return h(
+            'div',
+            { className: 'dshpano-cfg-field dshpano-cfg-complex', key: dshFieldKey(field) },
+            h('span', { className: 'dshpano-cfg-label' }, dshFieldLabel(field)),
+            h(
+              'code',
+              { className: 'dshpano-cfg-json' },
+              (function () {
+                try {
+                  return JSON.stringify(field.value, null, 2)
+                } catch (err) {
+                  return ''
+                }
+              })()
+            ),
+            h('span', { className: 'dshpano-cfg-meta' }, tr(t, 'dshcfg.complex'))
+          )
+        }
+        var key = dshFieldKey(field)
+        var draft = state.drafts && Object.prototype.hasOwnProperty.call(state.drafts, key) ? state.drafts[key] : dshFieldDraft(field)
+        var parsed = dshParseText(field, draft)
+        return h(DshConfigField, {
+          key: key,
+          field: field,
+          ns: form.ns,
+          t: t,
+          draft: draft,
+          disabled: !writable || saving,
+          invalid: draft !== dshFieldDraft(field) && parsed === undefined,
+          onChange: function (next) {
+            props.onDraft(form.ns, key, next)
+          }
+        })
+      }),
+      hasInvalid ? h('p', { className: 'dshpano-cfg-invalid', role: 'alert' }, tr(t, 'dshcfg.invalid')) : null,
+      blockReason ? h('p', { className: 'dshpano-cfg-note' }, blockReason) : null,
+      h(
+        'div',
+        { className: 'dshpano-cfg-actions' },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'dshpano-btn dshpano-btn-primary',
+            disabled: !canSave,
+            onClick: function () {
+              props.onSave(form)
+            }
+          },
+          saving ? tr(t, 'dshcfg.saving') : tr(t, 'dshcfg.save')
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'dshpano-btn dshpano-btn-ghost',
+            disabled: !dirty || saving,
+            onClick: function () {
+              props.onDiscard(form.ns)
+            }
+          },
+          tr(t, 'dshcfg.discard')
+        )
+      ),
+      message ? h('p', { className: 'dshpano-cfg-msg' + (status === 'error' || status === 'conflict' ? ' is-error' : ''), role: 'status' }, message) : null
+    )
+  }
+  function DshConfigReadonlyEntry(props) {
+    var entry = props.entry
+    var t = props.t
+    var configText = ''
+    try {
+      configText = JSON.stringify(entry.config == null ? null : entry.config, null, 2)
+    } catch (err) {
+      configText = ''
+    }
+    var configurable = entry.configurable === true
+    return h(
+      'details',
+      { className: 'dshpano-cfg-entry' },
+      h(
+        'summary',
+        { className: 'dshpano-cfg-summary' },
+        h('span', { className: 'dshpano-cfg-entryid' }, entry.id),
+        h('span', { className: 'dshpano-cfg-entryname' }, entry.name),
+        h('span', { className: 'dshpano-cfg-entrytag' }, configurable ? tr(t, 'dshcfg.live') : tr(t, 'dshcfg.readonlyTag'))
+      ),
+      configurable ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.liveHint')) : h('pre', { className: 'dshpano-cfg-pre' }, configText || '{}')
+    )
+  }
+  function DshConfigCard(props) {
+    var t = props.t
+    var tuple = React.useState(function () {
+      return { loading: true, data: null, error: '', drafts: {}, messages: {}, saving: {}, dirty: {} }
+    })
+    var state = tuple[0]
+    var setState = tuple[1]
+    var aliveRef = React.useRef(true)
+    var load = React.useCallback(function () {
+      setState(function (prev) {
+        return Object.assign({}, prev, { loading: true, error: '' })
+      })
+      dshConfigGet().then(
+        function (data) {
+          if (!aliveRef.current) return
+          setState(function (prev) {
+            return Object.assign({}, prev, { loading: false, data: data, error: '', drafts: {}, dirty: {} })
+          })
+        },
+        function (err) {
+          if (!aliveRef.current) return
+          setState(function (prev) {
+            return Object.assign({}, prev, { loading: false, error: err && err.message ? err.message : 'network' })
+          })
+        }
+      )
+    }, [])
+    React.useEffect(
+      function () {
+        aliveRef.current = true
+        load()
+        return function () {
+          aliveRef.current = false
+        }
+      },
+      [load]
+    )
+    var data = state.data
+    var forms = data ? arrOf(data.forms) : []
+    var entries = data ? arrOf(data.entries) : []
+    var onDraft = React.useCallback(function (ns, key, value) {
+      setState(function (prev) {
+        var drafts = Object.assign({}, prev.drafts)
+        var own = Object.assign({}, drafts[ns] || {})
+        own[key] = value
+        drafts[ns] = own
+        var dirty = Object.assign({}, prev.dirty)
+        dirty[ns] = true
+        var messages = Object.assign({}, prev.messages)
+        delete messages[ns]
+        return Object.assign({}, prev, { drafts: drafts, dirty: dirty, messages: messages })
+      })
+    }, [])
+    var onDiscard = React.useCallback(function (ns) {
+      setState(function (prev) {
+        var drafts = Object.assign({}, prev.drafts)
+        delete drafts[ns]
+        var dirty = Object.assign({}, prev.dirty)
+        delete dirty[ns]
+        var messages = Object.assign({}, prev.messages)
+        delete messages[ns]
+        return Object.assign({}, prev, { drafts: drafts, dirty: dirty, messages: messages })
+      })
+    }, [])
+    var onSave = React.useCallback(
+      function (form) {
+        var snapshot = state
+        var ownDrafts = (snapshot.drafts && snapshot.drafts[form.ns]) || {}
+        var byPath = {}
+        for (var i = 0; i < arrOf(form.fields).length; i++) {
+          var field = form.fields[i]
+          if (field.type === 'secret' || field.type === 'complex') continue
+          byPath[dshFieldKey(field)] = field
+        }
+        var ops = []
+        var bad = false
+        Object.keys(ownDrafts).forEach(function (key) {
+          var field = byPath[key]
+          if (!field) return
+          var parsed = dshParseText(field, ownDrafts[key])
+          if (parsed === undefined) {
+            bad = true
+            return
+          }
+          ops.push({ op: 'set', path: [key], value: parsed })
+        })
+        if (bad || ops.length === 0) {
+          var messages = Object.assign({}, snapshot.messages)
+          messages[form.ns] = { status: 'error', text: tr(t, 'dshcfg.invalid') }
+          setState(function (prev) {
+            return Object.assign({}, prev, { messages: messages })
+          })
+          return
+        }
+        setState(function (prev) {
+          var saving = Object.assign({}, prev.saving)
+          saving[form.ns] = true
+          var messages = Object.assign({}, prev.messages)
+          messages[form.ns] = { status: 'saving', text: tr(t, 'dshcfg.saving') }
+          return Object.assign({}, prev, { saving: saving, messages: messages })
+        })
+        dshConfigPost({ ns: form.ns, expectedRevision: form.revision, ops: ops }).then(
+          function () {
+            if (!aliveRef.current) return
+            setState(function (prev) {
+              var saving = Object.assign({}, prev.saving)
+              delete saving[form.ns]
+              var dirty = Object.assign({}, prev.dirty)
+              delete dirty[form.ns]
+              var drafts = Object.assign({}, prev.drafts)
+              delete drafts[form.ns]
+              var messages = Object.assign({}, prev.messages)
+              messages[form.ns] = { status: 'ok', text: tr(t, 'dshcfg.saved') }
+              return Object.assign({}, prev, { saving: saving, dirty: dirty, drafts: drafts, messages: messages })
+            })
+            dshConfigGet().then(
+              function (fresh) {
+                if (!aliveRef.current) return
+                setState(function (prev) {
+                  var messages = Object.assign({}, prev.messages)
+                  messages[form.ns] = { status: 'ok', text: tr(t, 'dshcfg.saved') }
+                  return Object.assign({}, prev, { loading: false, data: fresh, error: '', messages: messages })
+                })
+              },
+              function () {}
+            )
+          },
+          function (err) {
+            if (!aliveRef.current) return
+            var status = err && err.code === 'conflict' ? 'conflict' : 'error'
+            var text = status === 'conflict' ? tr(t, 'dshcfg.conflict', { expected: err.expected, actual: err.actual }) : (err && err.message) || tr(t, 'dshcfg.saveFailed')
+            setState(function (prev) {
+              var saving = Object.assign({}, prev.saving)
+              delete saving[form.ns]
+              var messages = Object.assign({}, prev.messages)
+              messages[form.ns] = { status: status, text: text }
+              return Object.assign({}, prev, { saving: saving, messages: messages })
+            })
+          }
+        )
+      },
+      [state, t]
+    )
+    var onRefresh = React.useCallback(
+      function () {
+        load()
+      },
+      [load]
+    )
+    if (state.loading && !data)
+      return h('div', { className: 'dshpano-card dshpano-cfg-shell', 'aria-busy': 'true' }, h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.loading')))
+    if (state.error && !data) {
+      return h(
+        'div',
+        { className: 'dshpano-card dshpano-cfg-shell' },
+        h('p', { className: 'dshpano-cfg-err', role: 'alert' }, tr(t, 'dshcfg.loadFailed', { message: state.error })),
+        h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'dshcfg.reload'))
+      )
+    }
+    if (!data) return null
+    var head = !data.available
+      ? h(
+          'div',
+          { className: 'dshpano-card dshpano-cfg-shell' },
+          h('p', { className: 'dshpano-cfg-err' }, tr(t, 'dshcfg.unavailable', { reason: data.reason || 'service-unavailable' })),
+          h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'dshcfg.reload'))
+        )
+      : h(
+          'div',
+          null,
+          h(
+            'div',
+            { className: 'dshpano-cfg-topbar' },
+            h('span', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.count', { n: data.editableCount || 0, total: data.total || 0 })),
+            h(
+              'span',
+              { className: 'dshpano-cfg-profile' },
+              (data.profile ? tr(t, 'dshcfg.profile', { name: data.profile }) : '') + (data.documentPath ? ' · ' + data.documentPath : '')
+            ),
+            h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onRefresh }, tr(t, 'dshcfg.reload'))
+          ),
+          data.writable === false ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonly')) : null,
+          h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.intro')),
+          forms.length === 0
+            ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noEditable'))
+            : forms.map(function (form) {
+                var message = state.messages && state.messages[form.ns]
+                var formState = {
+                  drafts: (state.drafts && state.drafts[form.ns]) || {},
+                  dirty: Boolean(state.dirty && state.dirty[form.ns]),
+                  saving: Boolean(state.saving && state.saving[form.ns]),
+                  message: message ? message.text : '',
+                  status: message ? message.status : ''
+                }
+                return h(DshConfigForm, {
+                  key: form.ns,
+                  t: t,
+                  form: form,
+                  state: formState,
+                  writable: data.writable === true,
+                  onDraft: onDraft,
+                  onDiscard: onDiscard,
+                  onSave: onSave
+                })
+              }),
+          entries.length
+            ? h(
+                'details',
+                { className: 'dshpano-cfg-all' },
+                h('summary', { className: 'dshpano-cfg-allsummary' }, tr(t, 'dshcfg.allEntries', { n: entries.length })),
+                h(
+                  'div',
+                  { className: 'dshpano-cfg-allbody' },
+                  entries.map(function (entry) {
+                    return h(DshConfigReadonlyEntry, { key: entry.id, entry: entry, t: t })
+                  }),
+                  h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonlyHint'))
+                )
+              )
+            : null
+        )
+    return h(
+      'div',
+      { className: 'dshpano-cfg' },
+      h(
+        'div',
+        { className: 'dshpano-cfg-headline' },
+        h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'dshcfg.title')),
+        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'dshcfg.sub'))
+      ),
+      head
+    )
+  }
 })()

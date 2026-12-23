@@ -4,20 +4,20 @@
 
 ## 1. 一句话
 
-**一个 DSH 原生「单包双端」插件**：`index.ts` + 11 个 `host/*.ts` → `index.js` + `host/*.js`（Host，ESM）向 DSH Connection 注册一条只读、需登录态的 `GET /api/dsh-panorama/snapshot` 路由；`client.js`（浏览器）由 14 个 `src/*.ts` 片段经严格 TS 编译后确定性拼装而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist`、`main`、`conversation.session.panel.section`、`settings.section` + `settings.section.icon` 四个 slot 类型。全程只读：不写会话、不审批、不改 profile 设置、无外网请求。
+**一个 DSH 原生「单包双端」插件**：`index.ts` + 12 个 `host/*.ts` → `index.js` + `host/*.js`（Host，ESM）向 DSH Connection 注册两条需登录态的 exact fetch 路由：只读的 `GET /api/dsh-panorama/snapshot` 与 `GET/POST /api/dsh-panorama/config`（只通过 DSH 官方 `settings.mutate()` 修改 schema 声明为 volatile 的字段）；`client.js`（浏览器）由 15 个 `src/*.ts` 片段经严格 TS 编译后确定性拼装而成，通过 DSH Client ModuleLoader 注册，占用 `sidebar.panellist`、`main`、`conversation.session.panel.section`、`settings.section` + `settings.section.icon` 五个 slot 注册点（3 个 slot 类型 + 2 个 settings 子槽）。会话 / 系统数据全程只读：不写会话、不审批、不停任务、无外网请求。
 
 ## 2. 分层
 
-| 层          | 文件                                                                             | 职责                                                                                                                                                                         |
-| ----------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Host        | `index.ts` + `host/*.ts` → `index.js` + `host/*.js`（生成物）                    | `apply(ctx)` 注册/释放路由；读取 live 会话事件、summary/usage/上下文/子智能体/后台任务；追加 `automation` / `plugins` / `mcp` 只读域                                         |
-| 路由        | `index.ts` → `index.js`（生成物）                                                | 一条 `connection.fetch.register({ kind: 'exact', path: ROUTE, ownerAuthenticated: true, fetch })`；`cache-control: no-store`                                                 |
-| Client 入口 | `src/10-page.ts`                                                                 | `window.__ModuleLoader__.load({ id: 'dsh-panorama', factory })`；`apply(ctx)` 注册 locale、2 个 slot，返回 disposer                                                          |
-| 数据归一    | `src/04a-data.ts` `04b-data.ts` `04c-data.ts`                                    | 事件 → 会话摘要、阶段、Token、上下文、活动桶、过程轮次                                                                                                                       |
-| 组件        | `src/05-charts.ts` `07-session.ts` `08-sidebars.ts` `09-process.ts` `10-page.ts` | 此刻条、需要你、今天/主线之外、脉搏、会话卡、会话轨道 + 时间线 + 四张检查器、四个 tab 的页骨架；`06-sidecards.ts` 在 0.1.0 起已退役（仅注释）                                |
-| 样式        | `src/03-css.ts`                                                                  | 内联 CSS；0.1.0 在根上以 `[data-theme=light                                                                                                                                  | dark]`覆盖`--pano-*`（无 hex）+ `[data-density=compact]`，含 `prefers-reduced-motion` 与 4 档响应式 |
-| i18n        | `src/01-i18n.ts` `locale/{zh,en}.json`                                           | UI 双语字典；locale 的 `meta.*` 供插件页展示                                                                                                                                 |
-| 构建        | `scripts/build-host.mjs` + `scripts/build-client.mjs`                            | `tsc` 严格 emit → Prettier：`index.ts` + 11 个 `host/*.ts` → `index.js` + `host/*.js`；14 个 `src/*.ts` 片段（含 00-header/10-page 的 IIFE 外壳）→ `client.js`（不手改产物） |
+| 层          | 文件                                                                                            | 职责                                                                                                                                                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host        | `index.ts` + `host/*.ts` → `index.js` + `host/*.js`（生成物）                                   | `apply(ctx)` 注册/释放路由；读取 live 会话事件、summary/usage/上下文/子智能体/后台任务；追加 `automation` / `plugins` / `mcp` 只读域；`dshconfig.ts` 读 / 校验 / 提交 DSH 配置                                             |
+| 路由        | `index.ts` → `index.js`（生成物）                                                               | 两条 exact fetch：`GET /api/dsh-panorama/snapshot` 与 `GET/POST /api/dsh-panorama/config`；均 `requestBody: 'buffered'`、`cache-control: no-store`；owner-only 由 exact fetch 默认保证                                     |
+| Client 入口 | `src/10-page.ts`                                                                                | `window.__ModuleLoader__.load({ id: 'dsh-panorama', factory })`；`apply(ctx)` 注册 locale、5 个 slot 注册点，返回 disposer                                                                                                 |
+| 数据归一    | `src/04a-data.ts` `04b-data.ts` `04c-data.ts`                                                   | 事件 → 会话摘要、阶段、Token、上下文、活动桶、过程轮次                                                                                                                                                                     |
+| 组件        | `src/05-charts.ts` `07-session.ts` `08-sidebars.ts` `09-process.ts` `10-page.ts` `11-config.ts` | 此刻条、需要你、今天/主线之外、脉搏、会话卡、会话轨道 + 时间线 + 四张检查器、四个 tab 的页骨架；`11-config.ts` 是设置 tab 的「DSH 配置」卡（暂存 / 校验 / 保存 / 冲突提示）；`06-sidecards.ts` 在 0.1.0 起已退役（仅注释） |
+| 样式        | `src/03-css.ts`                                                                                 | 内联 CSS；0.1.0 在根上以 `[data-theme=light                                                                                                                                                                                | dark]`覆盖`--pano-*`（无 hex）+ `[data-density=compact]`，含 `prefers-reduced-motion` 与 4 档响应式 |
+| i18n        | `src/01-i18n.ts` `locale/{zh,en}.json`                                                          | UI 双语字典；locale 的 `meta.*` 供插件页展示                                                                                                                                                                               |
+| 构建        | `scripts/build-host.mjs` + `scripts/build-client.mjs`                                           | `tsc` 严格 emit → Prettier：`index.ts` + 12 个 `host/*.ts` → `index.js` + `host/*.js`；15 个 `src/*.ts` 片段（含 00-header/10-page 的 IIFE 外壳）→ `client.js`（不手改产物）                                               |
 
 ## 3. 数据流
 
@@ -26,11 +26,12 @@ DSH 内存中的 live sessions / events
         │  read APIs (connection / session services)
         ▼
 index.js  apply(ctx) → GET /api/dsh-panorama/snapshot (owner-auth, no-store)
-        │ JSON: schemaVersion=2, sessions (+todos/goal/subagents/boundaries), activity, stats.today, process, automation, plugins, mcp, skills, models
+        │ JSON: schemaVersion=3, sessions (+todos/goal/subagents/boundaries/governance/deliverables), activity, stats.today, process, automation, plugins, mcp, skills, models, permissions, team, workflows, terminals, telemetry, credentials
         ▼
 client.js  fetch → normalize (04*-data.js) → 一套骨架的四个 tab：此刻 / 会话 / 系统 / 设置
         │  用户动作：切 tab（hash）/ 选会话 / 调轮次窗口 / 搜会话 / 展开步骤 / 折叠系统组 / 改本机偏好
-        │  （全部只读；设置只写本机 localStorage，不发送写请求）
+        │  设置 tab：GET /api/dsh-panorama/config → 表单（仅 volatile 字段）→ POST { ns, expectedRevision, ops } → settings.mutate()
+        │  （会话 / 系统域只读；本机偏好只写 localStorage；DSH 配置只经官方 settings 服务原子写入）
         ▼
 侧栏入口（sidebar.panellist）+ 主区（main）
 ```
@@ -43,40 +44,42 @@ client.js  fetch → normalize (04*-data.js) → 一套骨架的四个 tab：此
 
 ## 4. 安全边界
 
-- 单路由、`GET`、需要 DSH 登录态（owner-authenticated exact fetch）；`cache-control: no-store`。
+- 两条 exact fetch 路由，均需 DSH 登录态（owner-only 由 exact fetch 默认保证）：`GET` snapshot（只读）与 `GET/POST` config（DSH 配置）；都 `cache-control: no-store`。
+- 配置写入只走 `ctx.get('settings').mutate(ns, ops, expectedRevision)`：只允许 `settings.describe({ redactSecrets: true })` 暴露的 volatile 字段；Host 二次校验类型 / 范围 / 枚举；POST 拒绝 `sec-fetch-site: cross-site`、要求 `application/json`；`role('secret')` 字段不下发（只有 `secretSet`），并按键名兜底剔除 `apiKey` / `token` / `password` / `authorization` 等；conflict 返回 409 + expected/actual，不覆盖并发改动。
+- `dshconfig.ts` 只读当前 profile 的 `configEditor.configuration()`，不接受客户端传路径；非 volatile 条目仅展示脱敏摘要（>20k 字符折叠为 omitted）。
 - 快照只含读字段：标题、文本 / 工具参数摘要（160–220 字）、cwd、模型、Token、耗时；不取 `prompt` / `lastError`。
 - `automation` / `plugins` / `mcp` 三域对 missing service 或抛错返回 `available:false`（不是 0）。
-- Client 不写 DOM 之外的状态、不用 `dangerouslySetInnerHTML` / `eval`、不发外网请求、不写 `localStorage` 以外的存储（0.1.0 偏好键 `dsh.panorama.*` + 原 `dsh-panorama.refreshMs` / `.session`）。hash 仅用 `history.replaceState` / `hashchange`，不改 DSH 路由。
+- Client 不写 DOM 之外的状态、不用 `dangerouslySetInnerHTML` / `eval`、不发外网请求；除本机偏好 `dsh.panorama.*` / `dsh-panorama.refreshMs` / `.session` 外，唯一的写路径是向同源 `/api/dsh-panorama/config` 发送 `{ns, expectedRevision, ops}`（`credentials: 'same-origin'`）。hash 仅用 `history.replaceState` / `hashchange`，不改 DSH 路由。
 - 具体数据项与限制见 [DETAIL.md](DETAIL.md)；漏洞报告见 [../SECURITY.md](../SECURITY.md)。
 
 ## 5. 目录
 
 ```
 index.ts                 Host 入口（严格 TS）：name / inject / apply + 再导出 collectOverview
-host/                    Host 实现 11 个 TS 模块（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains）+ 生成物 host/*.js
+host/                    Host 实现 12 个 TS 模块（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig）+ 生成物 host/*.js
 client.js                生成物（build-client 输出：src/*.ts → tsc → IIFE → prettier）
-src/00-header.ts … 10-page.ts  14 个 Client TS 片段（顺序即执行顺序；09b-system.ts 为系统页 / 窄条 / 设置页）+ globals.d.ts
+src/00-header.ts … 11-config.ts  15 个 Client TS 片段（顺序即执行顺序；09b-system.ts 为系统页 / 窄条 / 设置页，11-config.ts 为设置 tab 的 DSH 配置卡）+ globals.d.ts
 cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行
 locale/zh.json, en.json  meta.title / meta.description
 icon.svg                 36×36 应用图标（屏中脉）
 docs/                    ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens
-test/                    104 个 node:test 用例（host-*.test.mjs + client-static.test.mjs，含 10 条 0.1.0 断言）
+test/                    145 个 node:test 用例（host-*.test.mjs + client-static.test.mjs + host-dshconfig.test.mjs）
 scripts/                 build-host · build-client · check-syntax · verify-package · release-manifest
 .github/workflows/ci.yml Node 20/22 × ubuntu/windows
 ```
 
 ## 6. 设计取舍
 
-- **只读**是产品底线：所有读路径都不得触发“停止 / 审批 / 继续”等写动作；页面上的筛选与展开只改本地组件状态。
+- **只读**是产品底线：快照读路径与所有会话 / 系统 UI 都不得触发“停止 / 审批 / 继续”等写动作；唯一例外是设置 tab 的 DSH 配置表单走官方 `settings.mutate()`。页面上的筛选与展开只改本地组件状态。
 - **snapshot 派生在 Host 做**：Client 只拿归一后的结构，避免把 DSH 事件格式泄漏到 UI；完整事件留在 Host 侧。
-- **无打包器、无运行时依赖**：Client 是纯 `React.createElement` + 内联 CSS + 手写 SVG，14 个 TS 片段共享一个浏览器全局作用域（非 ESM），`tsc` 去掉类型后用 Prettier 重排并包进一个 IIFE。构建可复现、可读、可审计（`pnpm run build:check` 校验 `client.js == build(src/*.ts)`，`index.js == build(index.ts)`）。
+- **无打包器、无运行时依赖**：Client 是纯 `React.createElement` + 内联 CSS + 手写 SVG，15 个 TS 片段共享一个浏览器全局作用域（非 ESM），`tsc` 去掉类型后用 Prettier 重排并包进一个 IIFE。构建可复现、可读、可审计（`pnpm run build:check` 校验 `client.js == build(src/*.ts)`，`index.js == build(index.ts)`）。
 - **可访问性**：标签栏是 `role=tablist/tab/tabpanel` + roving tabindex（←/→ 切 tab 并移焦点）；系统组是原生 `<details>`；脉搏可聚焦后逐分钟键盘查看；字号下限 12px；reduced-motion 生效。
 - **一套骨架 · 两套主题 · 四个 tab**（0.1.0）：主题只覆盖根上的 `--pano-*` token，组件不分支；所有 tab 共用页头 / 标签栏 / 页脚；选中会话、主题、密度、默认 tab 都是本机偏好（localStorage 失败时回退默认）。
 - **诚实边界**：缺 service 明确 `available:false` 而非 0；过程时间线明确标注截断。
 
 ## 7. 测试与规范
 
-- `pnpm test`：104 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、客户端静态断言含 0.1.0 四 tab）。
+- `pnpm test`：145 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言）。
 - `pnpm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
 - `pnpm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
 - CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）跑 `pnpm run check + pnpm pack --dry-run`（check 内含 build:check → format:check → typecheck → lint → test → verify:pack）。

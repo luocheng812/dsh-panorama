@@ -10,11 +10,11 @@
 ## 快速开始
 
 ```sh
-pnpm install --frozen-lockfile   # 开发依赖：eslint / prettier / typescript / @types/node（运行时不需要）
-pnpm run build        # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（14 片段）→ client.js
+pnpm install --frozen-lockfile   # 开发依赖：eslint / prettier / typescript / @types/node / schemastery + react / react-dom / jsdom（仅测试，运行时不需要）
+pnpm run build        # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（15 片段）→ client.js
 pnpm run check        # build:check → format:check → typecheck → lint → test → verify:pack（等价于 CI）
 pnpm run typecheck    # tsc -p tsconfig.json（strict：index.ts + host/*.ts + src/*.ts）+ tsconfig.tests.json（scripts/test .mjs）
-pnpm test             # node --test test/ → 104 用例
+pnpm test             # node --test test/ → 145 用例
 ```
 
 ## 约定
@@ -23,7 +23,7 @@ pnpm test             # node --test test/ → 104 用例
 - 新的行为加测试；UI 行为在真实 DSH 中核对（1440×900 首屏预算、键盘、亮/暗）。
 - UI 文案走 `src/01-i18n.ts` 的 zh/en 双字典；`meta.title` / `meta.description` 走 `locale/*.json`。
 - 版本：**0.1.0 原型线**。当前唯一的发布版本是 0.1.0；正式发布前只在 `CHANGELOG.md` 的 `[Unreleased]` 记改动（见 docs/PUBLISHING.md §版本策略）。
-- 只读：不新增写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`。
+- 只读边界：会话 / 系统数据只读；唯一写路径是 DSH 官方 `settings.mutate()`（volatile 字段，设置 tab 的「DSH 配置」）。不新增其它写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`；密钥只下发 `secretSet`。
 - 提交前跑一遍 `pnpm run check`（等价于 CI）。
 
 ## 提交与 PR

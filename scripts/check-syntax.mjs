@@ -45,18 +45,18 @@ const parts = fs
   .readdirSync(path.join(root, 'src'))
   .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
   .sort()
-if (parts.length !== 14) {
+if (parts.length !== 15) {
   failed++
-  console.error('FAIL expected 14 src/*.ts parts, found ' + parts.length)
+  console.error('FAIL expected 15 src/*.ts parts, found ' + parts.length)
 } else console.log('ok   src has', parts.length, 'TS parts + globals.d.ts')
 // Host TS modules (entry + 6 modules) stay explicit too.
 const hostTs = fs
   .readdirSync(path.join(root, 'host'))
   .filter((f) => f.endsWith('.ts'))
   .sort()
-if (hostTs.length !== 11) {
+if (hostTs.length !== 12) {
   failed++
-  console.error('FAIL expected 11 host/*.ts modules, found ' + hostTs.length)
+  console.error('FAIL expected 12 host/*.ts modules, found ' + hostTs.length)
 } else console.log('ok   host has', hostTs.length, 'TS modules + index.ts entry')
 
 if (failed) {

@@ -1,65 +1,103 @@
-// build/test/host-apply.test.mjs — read-only route registration contract.
+// test/host-apply.test.mjs — route registration contract for snapshot + DSH config routes.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, name, inject } from '../index.js'
 import { makeCtx } from './host-helpers.mjs'
 
-test('apply registers exactly one owner-authenticated GET route and unwinds via ctx.effect', async () => {
-  let registered = null
-  let effectLabel = null
-  let disposed = false
-  const ctx = {
-    get(n) {
-      return n === 'connection'
-        ? {
-            fetch: {
-              register(route) {
-                registered = route
-                return () => {
-                  disposed = true
-                }
-              }
-            }
-          }
-        : undefined
-    },
-    effect(fn, label) {
-      effectLabel = label
-      return fn()
-    }
-  }
-  apply(ctx)
-  assert.equal(name, 'dsh-panorama')
-  assert.deepEqual(inject, ['connection'])
-  assert.ok(registered, 'fetch route registered')
-  assert.equal(registered.path, '/api/dsh-panorama/snapshot')
-  assert.deepEqual(registered.methods, ['GET'])
-  assert.equal(registered.requestBody, 'buffered')
-  assert.equal(typeof registered.fetch, 'function')
-  assert.match(effectLabel, /read-only snapshot route/)
-  assert.equal(typeof disposed, 'boolean')
-})
-
-test('route handler returns a no-store JSON snapshot and 500 on failure', async () => {
-  let handler = null
-  const { ctx: inner } = makeCtx([{ events: [], seq: 0 }])
-  const ctx = {
-    get(n) {
-      if (n === 'connection')
-        return {
+function installConnection(ctx) {
+  const routes = new Map()
+  const get = ctx.get.bind(ctx)
+  ctx.get = (n) =>
+    n === 'connection'
+      ? {
           fetch: {
             register(route) {
-              handler = route.fetch
+              routes.set(route.path, route)
+              return () => {}
             }
           }
         }
-      return inner.get(n)
+      : get(n)
+  return routes
+}
+
+function captureRoutes(ctx) {
+  const labels = []
+  const disposers = []
+  const routes = installConnection(ctx)
+  const proxy = {
+    get(n) {
+      return ctx.get(n)
     },
-    effect(fn) {
-      fn()
+    effect(fn, label) {
+      labels.push(label)
+      const dispose = fn()
+      if (typeof dispose === 'function') disposers.push(dispose)
+      return dispose
     }
   }
-  apply(ctx)
+  apply(proxy)
+  return { routes, labels, disposers }
+}
+
+test('apply registers a GET snapshot route and a GET/POST config route, each unwound via ctx.effect', () => {
+  let disposed = 0
+  const { ctx } = makeCtx([{ events: [], seq: 0 }])
+  const anyCtx = /** @type {any} */ (ctx)
+  const get = anyCtx.get.bind(anyCtx)
+  anyCtx.get = (n) =>
+    n === 'connection'
+      ? {
+          fetch: {
+            register() {
+              return () => {
+                disposed++
+              }
+            }
+          }
+        }
+      : get(n)
+  const labels = []
+  const disposers = []
+  const proxy = {
+    get: (n) => ctx.get(n),
+    effect(fn, label) {
+      labels.push(label)
+      const dispose = fn()
+      if (typeof dispose === 'function') disposers.push(dispose)
+      return dispose
+    }
+  }
+  apply(proxy)
+  assert.equal(name, 'dsh-panorama')
+  assert.deepEqual(inject, ['connection'])
+  assert.equal(labels.length, 2, 'two effect-scoped routes')
+  assert.match(labels[0], /snapshot route/)
+  assert.match(labels[1], /DSH config route/)
+  assert.equal(disposers.length, 2, 'each route hands back a disposer')
+  for (const dispose of disposers) dispose()
+  assert.equal(disposed, 2, 'unwinding both effects disposes both routes')
+})
+
+test('registered routes are exact, buffered, and path-addressed', () => {
+  const { ctx } = makeCtx([{ events: [], seq: 0 }])
+  const { routes, labels } = captureRoutes(ctx)
+  assert.deepEqual([...routes.keys()].sort(), ['/api/dsh-panorama/config', '/api/dsh-panorama/snapshot'])
+  const snap = routes.get('/api/dsh-panorama/snapshot')
+  assert.deepEqual(snap.methods, ['GET'])
+  assert.equal(snap.requestBody, 'buffered')
+  assert.equal(typeof snap.fetch, 'function')
+  const cfg = routes.get('/api/dsh-panorama/config')
+  assert.deepEqual(cfg.methods, ['GET', 'POST'])
+  assert.equal(cfg.requestBody, 'buffered')
+  assert.equal(typeof cfg.fetch, 'function')
+  assert.equal(labels.length, 2)
+})
+
+test('snapshot route returns a no-store JSON snapshot and 500 on failure', async () => {
+  const { ctx: inner } = makeCtx([{ events: [], seq: 0 }])
+  const { routes } = captureRoutes(inner)
+  const handler = routes.get('/api/dsh-panorama/snapshot').fetch
   const res = await handler({ signal: new AbortController().signal })
   assert.equal(res.status, 200)
   assert.equal(res.headers.get('cache-control'), 'no-store')
@@ -69,14 +107,6 @@ test('route handler returns a no-store JSON snapshot and 500 on failure', async 
   // A throwing service must yield a JSON 500, not an exception.
   const bad = {
     get(n) {
-      if (n === 'connection')
-        return {
-          fetch: {
-            register(route) {
-              handler = route.fetch
-            }
-          }
-        }
       if (n === 'agents')
         return {
           list() {
@@ -86,19 +116,40 @@ test('route handler returns a no-store JSON snapshot and 500 on failure', async 
             return null
           }
         }
-      return undefined
+      return inner.get(n)
     },
     effect(fn) {
       fn()
     }
   }
-  apply(bad)
-  const err = await handler({ signal: new AbortController().signal })
+  const { routes: badRoutes } = captureRoutes(bad)
+  const err = await badRoutes.get('/api/dsh-panorama/snapshot').fetch({ signal: new AbortController().signal })
   assert.equal(err.status, 500)
   assert.equal(err.headers.get('cache-control'), 'no-store')
   const errBody = await err.json()
   assert.equal(errBody.ok, false)
   assert.equal(errBody.error, 'boom')
+})
+
+test('config route GET is safe without services and POST refuses missing settings', async () => {
+  const { ctx } = makeCtx([{ events: [], seq: 0 }])
+  const { routes } = captureRoutes(ctx)
+  const handler = routes.get('/api/dsh-panorama/config').fetch
+  const get = await handler(new Request('http://localhost/api/dsh-panorama/config'))
+  assert.equal(get.status, 200)
+  assert.equal(get.headers.get('cache-control'), 'no-store')
+  const body = await get.json()
+  assert.equal(body.available, false)
+  assert.equal(body.reason, 'service-unavailable')
+  const post = await handler(
+    new Request('http://localhost/api/dsh-panorama/config', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ns: 'x', expectedRevision: 0, ops: [] })
+    })
+  )
+  assert.equal(post.status, 503)
+  assert.equal((await post.json()).error.code, 'unavailable')
 })
 
 test('apply is a no-op when connection.fetch.register is unavailable', () => {

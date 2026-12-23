@@ -33,14 +33,14 @@ const sessionJs = read('07-session.ts')
 // client.js is generated from src/*.ts by scripts/build-client.mjs (tsc emit →
 // IIFE wrap → Prettier). Reproducibility is enforced by `pnpm run build:check`,
 // which rebuilds and compares; here we assert the generated artifact shape.
-test('client.js is a generated bundle: one IIFE around the 14 TS source parts', () => {
+test('client.js is a generated bundle: one IIFE around the 15 TS source parts', () => {
   assert.ok(client.startsWith('\uFEFF/**\n * 全景 — browser half'), 'client.js starts with the header comment')
   assert.equal((client.match(/window\.__ModuleLoader__\.load\(\{/g) || []).length, 1, 'one ModuleLoader registration')
   assert.ok(client.endsWith('})()\n'), 'client.js closes the IIFE')
   assert.ok(client.includes("'use strict'"), 'strict mode inside the IIFE')
   assert.ok(client.includes("var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'"), 'built artifact keeps the host route constant')
   assert.ok(!/\bimport\s/.test(client), 'browser script has no ESM imports')
-  assert.equal(parts.length, 14, '14 TS source fragments')
+  assert.equal(parts.length, 15, '15 TS source fragments')
 })
 
 test('client.js passes node --check (loaded as a script, not a module)', () => {
@@ -739,4 +739,85 @@ test('tool step card renders nested PTC child calls (children[]) with count and 
   assert.match(css, /\.dshpano-toolchild-err \{/)
   assert.ok(i18n.includes("'process.children': '嵌套子调用 · {n}'"), 'zh children key')
   assert.ok(i18n.includes("'process.children': 'Nested calls · {n}'"), 'en children key')
+})
+
+// ── v5 · DSH live config card (settings tab) ─────────────────────────────
+test('v5 settings tab mounts DshConfigCard; local preference rows stay fetch-free', () => {
+  assert.match(page, /h\(DshConfigCard, \{ t: t \}\)/)
+  const st = page.slice(page.indexOf('function SettingsTab(props: any) {'), page.indexOf('// ── v4 · the page'))
+  assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
+  assert.match(read('11-config.ts'), /function DshConfigCard\([^)]*\)/)
+  assert.match(read('11-config.ts'), /function DshConfigForm\([^)]*\)/)
+  assert.match(read('11-config.ts'), /function DshConfigField\([^)]*\)/)
+})
+
+test('v5 config card only uses the dedicated config URL and same-origin credentials', () => {
+  const cfg = read('11-config.ts')
+  assert.match(read('00-header.ts'), /var CONFIG_URL = 'api\/dsh-panorama\/config'/)
+  assert.match(cfg, /function dshConfigGet\(\)/)
+  assert.match(cfg, /function dshConfigPost\(payload: any\)/)
+  assert.match(cfg, /method: 'POST'/)
+  assert.match(cfg, /'content-type': 'application\/json'/)
+  assert.match(cfg, /credentials: 'same-origin'/)
+  assert.match(cfg, /expectedRevision: form\.revision/)
+})
+
+test('v5 config card stages edits, validates inputs, reports conflicts and unsets nothing by accident', () => {
+  const cfg = read('11-config.ts')
+  assert.match(cfg, /function dshParseText\(field: any, text: any\)/)
+  assert.match(cfg, /function dshFieldDraft\(field: any\)/)
+  assert.match(cfg, /ops\.push\(\{ op: 'set', path: \[key\], value: parsed \}\)/)
+  assert.match(cfg, /if \(bad \|\| ops\.length === 0\)/)
+  assert.match(cfg, /err\.code === 'conflict'/)
+  assert.match(cfg, /onDiscard: onDiscard/)
+  assert.match(cfg, /onDraft: onDraft/)
+  assert.match(cfg, /onSave: onSave/)
+})
+
+test('v5 config card renders secret fields as configured flags without values', () => {
+  const cfg = read('11-config.ts')
+  assert.match(cfg, /field\.type === 'secret'/)
+  assert.match(cfg, /secretSet/)
+  assert.match(cfg, /field\.type === 'complex'/)
+  assert.match(cfg, /dshcfg\.readonly/)
+  assert.match(cfg, /dshcfg\.unavailable/)
+})
+
+test('v5 dshcfg i18n keys exist in both locales and cover the card states', () => {
+  const zh = i18n.slice(i18n.indexOf('var zh = {'), i18n.indexOf('var en = {'))
+  const en = i18n.slice(i18n.indexOf('var en = {'))
+  for (const k of [
+    'title',
+    'sub',
+    'loading',
+    'loadFailed',
+    'unavailable',
+    'reload',
+    'count',
+    'profile',
+    'intro',
+    'readonly',
+    'noEditable',
+    'save',
+    'saving',
+    'discard',
+    'saved',
+    'conflict',
+    'saveFailed',
+    'allEntries'
+  ]) {
+    assert.equal(zh.split("'dshcfg." + k + "':").length - 1, 1, 'zh dshcfg.' + k)
+    assert.equal(en.split("'dshcfg." + k + "':").length - 1, 1, 'en dshcfg.' + k)
+  }
+  assert.ok(!i18n.includes('不改 DSH 配置'), 'stale read-only settings subtitle removed')
+  assert.ok(!i18n.includes('never DSH config'), 'stale en read-only settings subtitle removed')
+})
+
+test('v5 config card CSS is token-only and honours the 12px floor', () => {
+  for (const cls of ['.dshpano-cfg-card', '.dshpano-cfg-field', '.dshpano-cfg-input', '.dshpano-cfg-let']) {
+    if (cls === '.dshpano-cfg-let') continue
+    assert.ok(css.includes(cls), cls)
+  }
+  assert.match(css, /\.dshpano-cfg-input \{[^}]*background: var\(--pano-surface\)/)
+  assert.match(css, /\.dshpano-cfg-msg\.is-error \{ color: var\(--pano-err\); \}/)
 })

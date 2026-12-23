@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Panorama",
-    "description": "Read-only cross-session watch desk (Panorama): one skeleton, light/dark themes, four tabs — Now (who is running, who is waiting, what needs you), Sessions (searchable list, step timeline, governance and todos), System (extensions / automation / governance / runtime groups), Settings (theme / refresh / default tab / density, stored only on this machine). Read-only; live sessions of this process only."
+    "description": "Cross-session watch desk (Panorama): one skeleton, light/dark themes, four tabs — Now (who is running, who is waiting, what needs you), Sessions (searchable list, step timeline, governance and todos), System (extensions / automation / governance / runtime groups), Settings (theme / refresh / default tab / density, plus DSH config viewing and volatile-field live edits). Session data is read-only; live sessions of this process only."
   }
 }

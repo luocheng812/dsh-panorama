@@ -1062,6 +1062,47 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-v4-opt[aria-pressed="true"] { border-color: var(--pano-accent); color: var(--pano-accent); background: var(--pano-accent-weak); font-weight: 600; }
 .dshpano-v4-about { margin-top: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; line-height: 18px; color: var(--pano-text-3); }
 
+/* ── 设置 · DSH 配置 ─────────────────────────────────────────────────── */
+.dshpano-cfg { margin-top: 18px; }
+.dshpano-cfg-headline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dshpano-cfg-shell { padding: 16px 18px; }
+.dshpano-cfg-topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.dshpano-cfg-count { font-size: 13px; font-weight: 600; color: var(--pano-text); }
+.dshpano-cfg-profile { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 18px; color: var(--pano-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshpano-cfg-card { background: var(--pano-surface); border: 1px solid var(--pano-line); border-radius: 12px; box-shadow: var(--pano-shadow); padding: 14px 16px 12px; margin-top: 10px; }
+.dshpano-cfg-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.dshpano-cfg-titlewrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; }
+.dshpano-cfg-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 650; color: var(--pano-text); }
+.dshpano-cfg-ns { font-size: 12px; line-height: 18px; color: var(--pano-text-3); background: var(--pano-hover); border-radius: 6px; padding: 1px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.dshpano-cfg-rev { font-size: 12px; line-height: 18px; color: var(--pano-text-3); flex: none; }
+.dshpano-cfg-field { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--pano-line); }
+.dshpano-cfg-field:first-of-type { border-top: 0; }
+.dshpano-cfg-label { font-size: 13px; line-height: 19px; font-weight: 550; color: var(--pano-text); }
+.dshpano-cfg-input { width: 100%; max-width: 420px; height: 30px; padding: 0 8px; border: 1px solid var(--pano-line); border-radius: 8px; background: var(--pano-surface); color: var(--pano-text); font-size: 13px; font-family: inherit; box-sizing: border-box; }
+.dshpano-cfg-input:focus { outline: 2px solid var(--pano-accent-line); outline-offset: 1px; border-color: var(--pano-accent); }
+.dshpano-cfg-input:disabled { opacity: .65; cursor: default; }
+.dshpano-cfg-check { width: 16px; height: 16px; accent-color: var(--pano-accent); align-self: flex-start; }
+.dshpano-cfg-meta { font-size: 12px; line-height: 18px; color: var(--pano-text-3); }
+.dshpano-cfg-invalid { font-size: 12px; line-height: 18px; color: var(--pano-err); }
+.dshpano-cfg-note { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--pano-text-3); }
+.dshpano-cfg-err { margin: 0 0 8px; font-size: 13px; line-height: 19px; color: var(--pano-err); }
+.dshpano-cfg-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.dshpano-cfg-msg { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--pano-text-2); }
+.dshpano-cfg-msg.is-error { color: var(--pano-err); }
+.dshpano-cfg-secretstate { align-self: flex-start; font-size: 12px; line-height: 18px; color: var(--pano-text-2); border: 1px solid var(--pano-line); border-radius: 6px; padding: 1px 8px; }
+.dshpano-cfg-json { display: block; max-height: 220px; overflow: auto; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--pano-hover); font-size: 12px; line-height: 18px; color: var(--pano-text-2); white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.dshpano-cfg-all { margin-top: 12px; background: var(--pano-surface); border: 1px solid var(--pano-line); border-radius: 12px; overflow: hidden; }
+.dshpano-cfg-allsummary { cursor: pointer; padding: 12px 16px; font-size: 13px; line-height: 19px; font-weight: 600; color: var(--pano-text-2); list-style: none; }
+.dshpano-cfg-allsummary::-webkit-details-marker { display: none; }
+.dshpano-cfg-allsummary:hover { color: var(--pano-accent); }
+.dshpano-cfg-allbody { border-top: 1px solid var(--pano-line); padding: 8px 16px 14px; }
+.dshpano-cfg-entry { border-top: 1px solid var(--pano-line); }
+.dshpano-cfg-entry:first-child { border-top: 0; }
+.dshpano-cfg-summary { cursor: pointer; padding: 8px 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12px; line-height: 18px; }
+.dshpano-cfg-entryid { font-weight: 600; color: var(--pano-text); }
+.dshpano-cfg-entryname { color: var(--pano-text-3); overflow-wrap: anywhere; }
+.dshpano-cfg-entrytag { margin-left: auto; flex: none; font-size: 12px; color: var(--pano-text-3); border: 1px solid var(--pano-line); border-radius: 6px; padding: 0 6px; }
+.dshpano-cfg-pre { margin: 0 0 8px; max-height: 200px; overflow: auto; padding: 8px 10px; border-radius: 8px; background: var(--pano-hover); font-size: 12px; line-height: 18px; color: var(--pano-text-2); white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 /* density: compact = more rows, less air */
 .dshpano-root[data-density="compact"] .dshpano-v4-sess { padding: 6px 12px 5px; border-radius: 9px; }
 .dshpano-root[data-density="compact"] .dshpano-ws-body { gap: 5px; }
@@ -1119,6 +1160,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   .dshpano-v4-feed .dshpano-feed-head { align-items: flex-start; }
   .dshpano-v4-sess-model { max-width: 130px; }
   .dshpano-v4-about { flex-direction: column; }
+  .dshpano-cfg-card { padding: 12px 12px 10px; }
+  .dshpano-cfg-input { max-width: none; }
+  .dshpano-cfg-profile { white-space: normal; }
 }
 
 `

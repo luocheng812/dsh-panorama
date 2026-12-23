@@ -61,7 +61,7 @@ test('apply passes the resolved config to the snapshot route', async () => {
         return {
           fetch: {
             register(route) {
-              handler = route.fetch
+              if (route.path === '/api/dsh-panorama/snapshot') handler = route.fetch
             }
           }
         }
