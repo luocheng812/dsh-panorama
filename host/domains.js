@@ -17,7 +17,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
     items: []
   }
   try {
-    const schedule = ctx.get('schedule')
+    const schedule = rec(ctx.get?.('schedule'))
     if (schedule && typeof schedule.catalog === 'function') {
       const all = arr(await schedule.catalog())
         .map(rec)
@@ -61,7 +61,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   // v3.4: governance domains (P2), read-only. Missing service => available:false.
   let permissions = { available: false, reason: 'service-unavailable', defaultPreset: '', presets: [], defaultOptions: [] }
   try {
-    const pp = ctx.get('permissionPresets')
+    const pp = rec(ctx.get?.('permissionPresets'))
     if (pp && typeof pp.catalog === 'function') {
       const cat = rec(pp.catalog()) || {}
       permissions = {
@@ -124,7 +124,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   // bundle is optional; absent => available:false. list(owner) is per-agent.
   let terminals = { available: false, reason: 'service-unavailable', backends: [], total: 0, live: 0, items: [] }
   try {
-    const tm = ctx.get('terminals')
+    const tm = rec(ctx.get?.('terminals'))
     if (tm && typeof tm.list === 'function') {
       const backends =
         typeof tm.listBackends === 'function'
@@ -135,9 +135,10 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
       const all = []
       for (const agent of liveAgents) {
         try {
+          const a = rec(agent)
           for (const view of arr(tm.list(agent))) {
             const v = rec(view)
-            if (v) all.push({ ...v, ownerSessionId: str(agent?.id || agent?.session?.id, 160) })
+            if (v) all.push({ ...v, ownerSessionId: str(a?.id || rec(a?.session)?.id, 160) })
           }
         } catch {}
       }
@@ -163,7 +164,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   // Telemetry: expose only the sharing mode, never endpoints or records.
   let telemetry = { available: false, reason: 'service-unavailable', sharing: null }
   try {
-    const st = ctx.get('sessionTelemetry')
+    const st = rec(ctx.get?.('sessionTelemetry'))
     if (st && typeof st === 'object' && typeof st.sharing === 'string') {
       telemetry = { available: true, reason: null, sharing: str(st.sharing, 30) }
     } else if (st && typeof st === 'object') {
@@ -175,7 +176,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   // Credentials: key names + configured status only. Values are never read.
   let credentials = { available: false, reason: 'service-unavailable', total: 0, byScope: [], items: [] }
   try {
-    const cr = ctx.get('credentials')
+    const cr = rec(ctx.get?.('credentials'))
     if (cr && typeof cr.listRecords === 'function') {
       const rows = arr(await cr.listRecords())
         .map(rec)
@@ -214,7 +215,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   // failing call is reported as available:false — never as an empty list.
   let skills = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
   try {
-    const sk = ctx.get('skills')
+    const sk = rec(ctx.get?.('skills'))
     if (sk && typeof sk.list === 'function') {
       const list = arr(await sk.list())
         .map(rec)
@@ -242,7 +243,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   }
   let models = { available: false, reason: 'service-unavailable', total: 0, providers: [], items: [] }
   try {
-    const llm = ctx.get('llm')
+    const llm = rec(ctx.get?.('llm'))
     if (llm && typeof llm.listProviders === 'function') {
       const providers = arr(llm.listProviders()).map(rec).filter(Boolean)
       const items = []
@@ -271,7 +272,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   }
   let plugins = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
   try {
-    const inv = ctx.get('pluginInventory')
+    const inv = rec(ctx.get?.('pluginInventory'))
     if (inv && typeof inv.list === 'function') {
       const snap = rec(await inv.list()) || {}
       const entries = arr(snap.entries).map(rec).filter(Boolean)
@@ -305,10 +306,13 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
     items: []
   }
   try {
-    const mm = ctx.get('mcpManager')
+    const mm = rec(ctx.get?.('mcpManager'))
     if (mm && typeof mm.list === 'function') {
       const views = arr(mm.list()).map(rec).filter(Boolean)
-      const stateOf = (v) => (rec(v.status) && typeof v.status.state === 'string' ? v.status.state : '')
+      const stateOf = (v) => {
+        const s = rec(rec(v)?.status)
+        return s && typeof s.state === 'string' ? s.state : ''
+      }
       const count = (state) => views.filter((v) => stateOf(v) === state).length
       mcp = {
         available: true,

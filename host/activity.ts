@@ -57,7 +57,23 @@ export function emptyActivity(now: number): Activity {
   return { windowMs: ACTIVITY_WINDOW_MS, bucketMs: ACTIVITY_BUCKET_MS, startAt, endAt: bucketEnd, buckets, totalSteps: 0, totalTools: 0, totalErrors: 0, totalTokens: 0 }
 }
 
-export function buildActivity(now: number, events: unknown, keptTurns: any[]) {
+/** The slice of a kept process turn that activity bucketing reads. */
+export interface ActivityTurnTool {
+  startedAt: number | null
+  name?: string
+  durationMs?: number | null
+}
+
+export interface ActivityTurnStep {
+  tools: ActivityTurnTool[]
+}
+
+export interface ActivityTurnInput {
+  steps: ActivityTurnStep[]
+  _intervals?: { model?: unknown; tool?: unknown; wait?: unknown }
+}
+
+export function buildActivity(now: number, events: unknown, keptTurns: ActivityTurnInput[]) {
   // 30-minute, 1-minute-bucketed activity (newest bucket last).
   const activity = emptyActivity(now)
   const buckets = activity.buckets

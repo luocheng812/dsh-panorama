@@ -152,7 +152,7 @@ export function governanceFor(values: unknown, events: unknown, hasProjections: 
     : { ...missing, enabled: false, total: 0, pending: 0, inProgress: 0, completed: 0, tasks: [] }
   // Workflow and attachment facts have no projection: read the same bounded event window.
   const runs = new Map<string, { id: string; name: string; status: string; members: number; phase: string }>()
-  const attachments: any[] = []
+  const attachments: { name: string; mediaType: string; bytes: number }[] = []
   for (const raw of arr(events)) {
     const e = rec(raw)
     if (!e || isReplacementEvent(e)) continue

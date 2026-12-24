@@ -1,11 +1,31 @@
 import { arr, num, rec, str } from './util.js'
+import type { PanoramaConfig } from './config.js'
+import type {
+  SnapshotAutomation,
+  SnapshotCredentials,
+  SnapshotMcp,
+  SnapshotModels,
+  SnapshotPermissions,
+  SnapshotPlugins,
+  SnapshotSession,
+  SnapshotSkills,
+  SnapshotTeam,
+  SnapshotTelemetry,
+  SnapshotTerminals,
+  SnapshotWorkflows
+} from './types.js'
+
+/** DSH context surface this collector reads: only ctx.get(name). */
+interface DomainsContext {
+  get?: (name: string) => unknown
+}
 
 /** Collect the append-only read-only system domains for the System page. */
-export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: any[], cfg: any) {
+export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotSession[], liveAgents: unknown[], cfg: PanoramaConfig) {
   // ── v2.2 append-only coverage domains: automation / plugins / mcp ────────
   // Each domain is read-only and isolated: a missing service or a throwing
   // call yields available:false (which is NOT the same as an empty list).
-  let automation: any = {
+  let automation: SnapshotAutomation = {
     available: false,
     reason: 'service-unavailable',
     total: 0,
@@ -18,14 +38,14 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
     items: []
   }
   try {
-    const schedule = ctx.get('schedule')
+    const schedule = rec(ctx.get?.('schedule'))
     if (schedule && typeof schedule.catalog === 'function') {
       const all = arr(await schedule.catalog())
         .map(rec)
         .filter(Boolean)
-      const byStatus: { active: any[]; paused: any[]; ended: any[] } = { active: [], paused: [], ended: [] }
+      const byStatus: { active: ReturnType<typeof rec>[]; paused: ReturnType<typeof rec>[]; ended: ReturnType<typeof rec>[] } = { active: [], paused: [], ended: [] }
       for (const e of all) byStatus[e.status === 'active' ? 'active' : e.status === 'paused' ? 'paused' : 'ended'].push(e)
-      const when = (e: any) => {
+      const when = (e: Record<string, unknown>) => {
         const t = Date.parse(String(e.scheduledAt || ''))
         return Number.isFinite(t) ? t : null
       }
@@ -61,9 +81,9 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
   }
 
   // v3.4: governance domains (P2), read-only. Missing service => available:false.
-  let permissions: any = { available: false, reason: 'service-unavailable', defaultPreset: '', presets: [], defaultOptions: [] }
+  let permissions: SnapshotPermissions = { available: false, reason: 'service-unavailable', defaultPreset: '', presets: [], defaultOptions: [] }
   try {
-    const pp = ctx.get('permissionPresets')
+    const pp = rec(ctx.get?.('permissionPresets'))
     if (pp && typeof pp.catalog === 'function') {
       const cat = rec(pp.catalog()) || {}
       permissions = {
@@ -85,7 +105,7 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
 
   // Aggregate per-session projections for the system page. A session without the
   // projection is skipped; zero across all sessions means "no facts", not zero work.
-  let team: any = { available: false, reason: 'projection-missing', enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
+  let team: SnapshotTeam = { available: false, reason: 'projection-missing', enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
   try {
     const have = []
     for (const g of sessionsOut) {
@@ -94,7 +114,7 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
     }
     if (have.length) {
       const items = []
-      const acc: any = { available: true, reason: null, enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
+      const acc: SnapshotTeam = { available: true, reason: null, enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
       for (const { s, t } of have) {
         acc.enabledSessions += t.enabled === true ? 1 : 0
         acc.total += num(t.total)
@@ -112,7 +132,7 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
 
   // Workflows have no list service: aggregate the `tool-workflow/*` event chain
   // already folded into each session's bounded window.
-  let workflows: any = { available: true, total: 0, active: 0, items: [] }
+  let workflows: SnapshotWorkflows = { available: true, total: 0, active: 0, items: [] }
   try {
     const items = []
     for (const g of sessionsOut) {
@@ -127,9 +147,9 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
 
   // Terminals: the live PTY registry (service name `terminals`). The terminal
   // bundle is optional; absent => available:false. list(owner) is per-agent.
-  let terminals: any = { available: false, reason: 'service-unavailable', backends: [], total: 0, live: 0, items: [] }
+  let terminals: SnapshotTerminals = { available: false, reason: 'service-unavailable', backends: [], total: 0, live: 0, items: [] }
   try {
-    const tm = ctx.get('terminals')
+    const tm = rec(ctx.get?.('terminals'))
     if (tm && typeof tm.list === 'function') {
       const backends =
         typeof tm.listBackends === 'function'
@@ -140,9 +160,10 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
       const all = []
       for (const agent of liveAgents) {
         try {
+          const a = rec(agent)
           for (const view of arr(tm.list(agent))) {
             const v = rec(view)
-            if (v) all.push({ ...v, ownerSessionId: str(agent?.id || agent?.session?.id, 160) })
+            if (v) all.push({ ...v, ownerSessionId: str(a?.id || rec(a?.session)?.id, 160) })
           }
         } catch {}
       }
@@ -167,9 +188,9 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
   }
 
   // Telemetry: expose only the sharing mode, never endpoints or records.
-  let telemetry: any = { available: false, reason: 'service-unavailable', sharing: null }
+  let telemetry: SnapshotTelemetry = { available: false, reason: 'service-unavailable', sharing: null }
   try {
-    const st = ctx.get('sessionTelemetry')
+    const st = rec(ctx.get?.('sessionTelemetry'))
     if (st && typeof st === 'object' && typeof st.sharing === 'string') {
       telemetry = { available: true, reason: null, sharing: str(st.sharing, 30) }
     } else if (st && typeof st === 'object') {
@@ -180,9 +201,9 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
   }
 
   // Credentials: key names + configured status only. Values are never read.
-  let credentials: any = { available: false, reason: 'service-unavailable', total: 0, byScope: [], items: [] }
+  let credentials: SnapshotCredentials = { available: false, reason: 'service-unavailable', total: 0, byScope: [], items: [] }
   try {
-    const cr = ctx.get('credentials')
+    const cr = rec(ctx.get?.('credentials'))
     if (cr && typeof cr.listRecords === 'function') {
       const rows = arr(await cr.listRecords())
         .map(rec)
@@ -220,9 +241,9 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
 
   // v2: skills and models are optional read-only domains. Missing service or a
   // failing call is reported as available:false — never as an empty list.
-  let skills: any = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
+  let skills: SnapshotSkills = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
   try {
-    const sk = ctx.get('skills')
+    const sk = rec(ctx.get?.('skills'))
     if (sk && typeof sk.list === 'function') {
       const list = arr(await sk.list())
         .map(rec)
@@ -249,9 +270,9 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
     skills = { ...skills, reason: 'error' }
   }
 
-  let models: any = { available: false, reason: 'service-unavailable', total: 0, providers: [], items: [] }
+  let models: SnapshotModels = { available: false, reason: 'service-unavailable', total: 0, providers: [], items: [] }
   try {
-    const llm = ctx.get('llm')
+    const llm = rec(ctx.get?.('llm'))
     if (llm && typeof llm.listProviders === 'function') {
       const providers = arr(llm.listProviders()).map(rec).filter(Boolean)
       const items = []
@@ -279,9 +300,9 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
     models = { ...models, reason: 'error' }
   }
 
-  let plugins: any = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
+  let plugins: SnapshotPlugins = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
   try {
-    const inv = ctx.get('pluginInventory')
+    const inv = rec(ctx.get?.('pluginInventory'))
     if (inv && typeof inv.list === 'function') {
       const snap = rec(await inv.list()) || {}
       const entries = arr(snap.entries).map(rec).filter(Boolean)
@@ -300,7 +321,7 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
     plugins = { ...plugins, reason: 'error' }
   }
 
-  let mcp: any = {
+  let mcp: SnapshotMcp = {
     available: false,
     reason: 'service-unavailable',
     total: 0,
@@ -316,11 +337,14 @@ export async function collectDomains(ctx: any, sessionsOut: any[], liveAgents: a
     items: []
   }
   try {
-    const mm = ctx.get('mcpManager')
+    const mm = rec(ctx.get?.('mcpManager'))
     if (mm && typeof mm.list === 'function') {
       const views = arr(mm.list()).map(rec).filter(Boolean)
-      const stateOf = (v: any) => (rec(v.status) && typeof v.status.state === 'string' ? v.status.state : '')
-      const count = (state: any) => views.filter((v) => stateOf(v) === state).length
+      const stateOf = (v: unknown) => {
+        const s = rec(rec(v)?.status)
+        return s && typeof s.state === 'string' ? s.state : ''
+      }
+      const count = (state: string) => views.filter((v) => stateOf(v) === state).length
       mcp = {
         available: true,
         reason: null,
