@@ -62,4 +62,3 @@ export function apply(ctx, rawConfig) {
   )
 }
 export { Config, collectOverview }
-export default { name, inject, Config, apply, collectOverview }

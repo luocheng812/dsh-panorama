@@ -29,7 +29,46 @@ ok(pkg.devDependencies && Boolean(pkg.devDependencies['@deepseek-ai/schemastery'
 ok(pkg.engines && pkg.engines.dsh === '^0.3.0-rc.4', 'engines.dsh is ^0.3.0-rc.4 (running DSH lower bound, prerelease kept)')
 ok(pkg.dsh && pkg.dsh.bundle && pkg.dsh.bundle.patch === './cordis.patch.yml', 'dsh.bundle.patch declared')
 ok(Boolean(pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web'), 'dsh.client.platform=web declared')
-ok(pkg.dsh && pkg.dsh.client && Array.isArray(pkg.dsh.client.inject) && pkg.dsh.client.inject.length >= 4, 'dsh.client.inject lists the 4 client services')
+// DSH client manifest: `inject` only orders activation and may not name missing rows.
+// Every slot this client registers into must have its owner listed, plus the package
+// that provides ctx.slots (renderer) and the locale service.
+const requiredClientInject = [
+  '@deepseek-ai/dsh-client-locale',
+  '@deepseek-ai/dsh-client-ui-layout',
+  '@deepseek-ai/dsh-client-ui-renderer',
+  '@deepseek-ai/dsh-client-ui-sidebar',
+  '@deepseek-ai/dsh-client-ui-session-panel',
+  '@deepseek-ai/dsh-client-ui-settings'
+]
+const clientInject = (pkg.dsh && pkg.dsh.client && pkg.dsh.client.inject) || []
+ok(Array.isArray(clientInject) && clientInject.length === new Set(clientInject).size, 'dsh.client.inject has no duplicates')
+for (const dep of requiredClientInject) ok(clientInject.includes(dep), 'dsh.client.inject lists slot/service owner ' + dep)
+ok(clientInject.length === requiredClientInject.length, 'dsh.client.inject lists exactly the owners this client uses: ' + clientInject.length)
+ok(clientInject.filter((x) => typeof x !== 'string' || !x.startsWith('@deepseek-ai/dsh-client-')).length === 0, 'dsh.client.inject stays within Harness client packages')
+
+// DSH Host plugin export form: one form only — `export function apply(ctx, config)`
+// with optional `inject` / `Config`; mixing a default object export is not the
+// documented shape (cordis unwraps `.default`, so a stray default silently wins).
+const hostEntry = fs.readFileSync(path.join(root, 'index.js'), 'utf8')
+ok(/^export function apply\(/m.test(hostEntry), 'index.js exports a top-level apply(ctx, config) function')
+ok(/^export const (name|inject|Config)\b/m.test(hostEntry), 'index.js exports the named Host fields (name/inject/Config)')
+ok(!/^export default\b/m.test(hostEntry), 'index.js does not mix in a default-export plugin object')
+ok(!/from ['"]@deepseek-ai\/(?!schemastery)/.test(hostEntry), 'Host entry imports no Harness package besides the schemastery peer')
+
+// Client bundle: one ModuleLoader factory whose id equals the package name, and no
+// imported Harness Client package (only the baseline `react` module is requested).
+const clientBundle = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
+ok((clientBundle.match(/window\.__ModuleLoader__\.load\(\{/g) || []).length === 1, 'client.js registers exactly one ModuleLoader factory')
+ok(
+  clientBundle.includes("var PACKAGE = '" + pkg.name + "'") && /window\.__ModuleLoader__\.load\(\{\s*id: PACKAGE,/.test(clientBundle),
+  'ModuleLoader module id (PACKAGE) equals the package name'
+)
+const clientRequires = [...clientBundle.matchAll(/require\(['"]([^'"]+)['"]\)/g)].map((m) => m[1])
+ok(
+  clientRequires.every((id) => id === 'react'),
+  'client.js only requires the baseline react module: ' + [...new Set(clientRequires)].join(', ')
+)
+ok(!/document\.body\s*\.append|document\.body\.appendChild/.test(clientBundle), 'client.js does not append a second app to document.body')
 
 const requiredFiles = [
   'index.js',

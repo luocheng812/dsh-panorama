@@ -6,6 +6,13 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Fixed — 对齐 dsh-doc 插件规范（2026-12-24）
+
+- **Host 导出形态**：`index.ts` 去掉 `export default { name, inject, Config, apply, collectOverview }`，只保留 dsh-doc 规定的 `export function apply(ctx, config)` + 可选 `inject` / `Config` 命名导出（cordis `unwrapExports` 会优先取 `.default`，混用两种形态会让命名导出的身份/注入失效）。`index.js` 已重建。
+- **`dsh.client.inject` 与真实依赖对齐**：原先只列 4 个（含未使用的 `dsh-client-connection`），改为真正用到的 6 个 owner —— `dsh-client-locale`、`dsh-client-ui-layout`、`dsh-client-ui-renderer`（`ctx.slots` 提供方）、`dsh-client-ui-sidebar`（`sidebar.panellist`）、`dsh-client-ui-session-panel`（`conversation.session.panel.section`）、`dsh-client-ui-settings`（`settings.section` / `.icon`）。`dsh.client.external` 不需要：运行时 `require` 只有 baseline `react`。
+- **`scripts/verify-package.mjs` 增补规范门禁**：Host 入口必须是顶层 `apply` 函数、不得混入 default export、只 import `schemastery` peer；client manifest 的 inject 精确等于 6 个 owner 且无重复；`client.js` 恰好一个 `__ModuleLoader__.load`、id 等于包名、只 `require` react、不向 `document.body` 追加应用。
+- **文档**：`docs/ARCHITECTURE.md` 新增 §6.3「DSH 插件规范对照」表（要求 → 落点 → 校验），并写明哪些是工程选择而非 DSH 要求。166 用例全绿，`pnpm run check` 通过；版本号仍 0.1.0。
+
 ### Changed — 架构拆分：Client 26 片段 + shared 契约 + Host 上帝函数（2026-12-24）
 
 - **P0 清理**：删除退役空片段 `src/06-sidecards.ts`；修复 ARCHITECTURE 表格里 `[data-theme=light | dark]` 未转义竖线导致的裂行；删除 `src/types.d.ts` 中 3 个未用接口（`PanoModelInfo` / `PanoContextInfo` / `PanoHash`）；删除 `docs/screens/` 7 张旧版未引用截图（849 KB，仅保留 v4 的 8 张）；全文写明「11 个快照域 + Client 直读的 slots = 12 张系统卡」。

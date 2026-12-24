@@ -63,7 +63,7 @@ cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行
 locale/zh.json, en.json  meta.title / meta.description
 icon.svg                 36×36 应用图标（屏中脉）
 docs/                    ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens
-test/                    166 个 node:test 用例（host-*.test.mjs + client-static.test.mjs + client-runtime.test.mjs + contract-parity.test.mjs）
+test/                    171 个 node:test 用例（host-*.test.mjs + client-static.test.mjs + client-runtime.test.mjs + contract-parity.test.mjs + dsh-manifest.test.mjs）
 scripts/                 build-host · build-client · check-syntax · verify-package · release-manifest
 .github/workflows/ci.yml Node 20/22 × ubuntu/windows
 ```
@@ -90,9 +90,32 @@ scripts/                 build-host · build-client · check-syntax · verify-pa
 - **无运行时循环**：`modelFromValues` 移入纯函数 `host/util.ts`（`process.ts` 再导出保持公共 API），`process-finalize.ts` 只保留对 `process.js` 的 `import type`。生成物 `host/*.js` 的依赖图无环；此前唯一的 `process.ts ↔ process-finalize.ts` 运行时互引已解除。
 - **回归兜底**：`test/host-split.test.mjs` 7 条单测覆盖原先未覆盖的 helper 路径（pending user prompt、隐式 turn 结束、model/selection、request/context、晚到 PTC 子调用、stale result、boundary-only 合成 turn、workspace/archived/job 组装）；既有 148 条用例不改断言。
 
+### 6.3 DSH 插件规范对照（dsh-doc，2026-12-24 复核）
+
+按 dsh-doc 的 bundle 清单逐项核对，本项目必须满足的「标准」只有下面这些；`host/ shared/ src/ scripts/` 的分层是工程选择，不在 DSH 要求内。
+
+| DSH 要求                                                                                                  | 本项目落点                                                                                                                                                                                                | 校验                                                |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `package.json#dsh.bundle.patch` → `cordis.patch.yml` 插入插件行                                           | 一处 insert：`dsh-panorama:overview` → `dsh-panorama`                                                                                                                                                     | `verify-package.mjs`                                |
+| Host 入口导出 `export function apply(ctx, config)`，可带 `inject` / `Config`，**只选一种导出形态**        | `index.ts` 只保留 named exports（`name` / `inject` / `apply` / `Config` / `collectOverview`）；不再混用 `export default { … }`（cordis 的 `unwrapExports` 会优先取 `.default`，混合形态会让命名导出失效） | `verify-package.mjs` 断 export 形态                 |
+| Client 入口 `dsh.client.platform: web` + `./client` 导出，`window.__ModuleLoader__.load({ id, factory })` | `client.js` 一个 IIFE，一个 factory，id = 包名                                                                                                                                                            | `client-static.test.mjs` + `verify-package.mjs`     |
+| `dsh.client.inject` 只做激活排序：列出本插件注册的 slot 的 owner 与所依赖服务的提供方                     | `dsh-client-locale` / `ui-layout` / `ui-renderer`（`ctx.slots`、`uiRenderer` 提供方）/ `ui-sidebar` / `ui-session-panel` / `ui-settings` 六个                                                             | `verify-package.mjs` 精确比对 + 去重                |
+| `dsh.client.external` 声明非 baseline 的模块请求                                                          | 不声明：运行时 `require` 只有 baseline `react`                                                                                                                                                            | `verify-package.mjs`                                |
+| 不 `require` 任何 Harness Client 包（`dsh.client.inject` 仅排序）                                         | `client.js` 的 require 只有 `react`                                                                                                                                                                       | `verify-package.mjs`                                |
+| 通过 `ctx.slots.inject(...)` / `ctx.slots.register(...)` 注册；在 `ctx.effect` 里返回清理                 | `page.ts` 5 个 slot + 字典 + slot disposers + `useSnapshot` 的 timer/abort 清理                                                                                                                           | `client-static.test.mjs`、`client-runtime.test.mjs` |
+| 样式用宿主 `--dsw-alias-*` token；字面色只用于插画                                                        | 默认 `--pano-*` 全映射 `--dsw-alias-*`；`data-theme=light/dark` 的覆盖层是显示偏好，可切回「跟随系统」沿用宿主 token。`EntryIcon` 3 处 `#fff/#000` 为 SVG mask 蒙版（插画例外）                           | 人工核对 `src/css.ts`                               |
+| UI 文本走 `ctx.locale`；不写 `document.body`、不嵌 iframe、不读别的插件 DOM                               | `ctx.locale.register(NS, { zh, en })`；页面是 slot 内 React 组件                                                                                                                                          | `client-static.test.mjs`                            |
+| `engines.dsh` 用运行版本为下界并带 prerelease                                                             | `^0.3.0-rc.4`（当前运行 0.3.0-rc.4）                                                                                                                                                                      | `verify-package.mjs`                                |
+| 显示：locale `meta.title`/`meta.description`、`./icon`、详情文档                                          | `locale/zh.json` + `locale/en.json`、`icon.svg`（36 viewBox）、`docs/DETAIL.md`；`meta.detail` 省略 → README 回退                                                                                         | `verify-package.mjs`                                |
+| `files` 白名单覆盖运行时、patch、locale、icon、文档                                                       | `index.js` / `client.js` / `cordis.patch.yml` / `locale/*.json` / `docs` / `icon.svg` / `src` / `host` / `shared` / `scripts` / `test`                                                                    | `verify-package.mjs`                                |
+
+**本轮按标准收紧的 3 处**（2026-12-24，未改版本号）：① 去掉 `index.ts` 的混合 default export，Host 只留 `apply` 形态；② `dsh.client.inject` 从 4 个扩为真正用到的 6 个 owner（补 `ui-renderer` / `ui-session-panel` / `ui-settings`，去掉未使用的 `dsh-client-connection`——客户端走 same-origin fetch 不是 connection 服务）；③ `verify-package.mjs` 新增 Host 导出形态 / client manifest / ModuleLoader 单 id / 仅 require react 的断言。
+
+**刻意保留、不算违规的差异**：`private: true`（原型未发布 npm，`install_bundle` 从本地目录安装）；`README.md` 仅中文（README 长度超 dsh-doc 的本地化建议但非强制）；`docs/DETAIL.md` 是纯文字说明（无单图详情页，`meta.detail` 省略即走 README 回退，属允许项）；使用自己写的 React 控件而非 `dsh-client-ui-primitives`（dsh-doc 明确禁止 require 该包，推荐自写控件）。
+
 ## 7. 测试与规范
 
-- `pnpm test`：166 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema / 键名兜底脱敏、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言、契约单一来源对拍、Host 拆分回归）。
+- `pnpm test`：171 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema / 键名兜底脱敏、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言、契约单一来源对拍、Host 拆分回归、DSH 清单合规）。
 - `pnpm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
 - `pnpm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
 - CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）跑 `pnpm run check + pnpm pack --dry-run`（check 内含 build:check → format:check → typecheck → lint → test → verify:pack）。

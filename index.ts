@@ -87,4 +87,3 @@ export function apply(ctx: PanoramaApplyContext, rawConfig?: Partial<PanoramaCon
 
 export { Config, collectOverview }
 export type { Snapshot } from './host/types.js'
-export default { name, inject, Config, apply, collectOverview }
