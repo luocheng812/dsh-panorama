@@ -2,15 +2,16 @@ import { READ_WINDOW } from './constants.js'
 import { addUsage, arr, isReplacementEvent, num, rec, shortArgs, str, textOfContent, usageFromAssistant } from './util.js'
 import { emptyToday } from './process.js'
 export function previewFromEvent(event) {
-  const data = rec(event?.data)
-  if (!data) return ''
-  if (event.type === 'user/message') return textOfContent(data.content)
-  if (event.type === 'assistant/message') return textOfContent(rec(data.message)?.content)
+  const e = rec(event)
+  const data = rec(e?.data)
+  if (!e || !data) return ''
+  if (e.type === 'user/message') return textOfContent(data.content)
+  if (e.type === 'assistant/message') return textOfContent(rec(data.message)?.content)
   return ''
 }
 /** Specific title for a pending user question. */
 export function questionTitle(questions) {
-  const first = rec(questions[0]) || {}
+  const first = rec(arr(questions)[0]) || {}
   return str(first.header || first.question, 180)
 }
 /**
@@ -66,6 +67,7 @@ export function todayFromEvents(events, todayStart) {
 /** Read one event by seq (used to locate the local-day boundary). */
 export async function readEventAtSeq(session, seq) {
   try {
+    if (!session) return null
     let chunk = []
     if (typeof session.readEvents === 'function') chunk = arr(await session.readEvents(seq, seq + 1))
     else if (typeof session.snapshotEvents === 'function') chunk = arr(session.snapshotEvents(seq, seq + 1))
@@ -101,7 +103,7 @@ export async function readTodayBeforeWindow(session, windowFromSeq, todayStart) 
     else lo = mid + 1
   }
   if (lo >= windowFromSeq) return emptyToday()
-  // Step back over any small timestamp regressions: real logs can contain a few
+  // Step back over small timestamp regressions: real logs can contain a few
   // ms of out-of-order times, so keep walking while events are still "today".
   let from = lo
   for (let back = 0; back < 64 && from > 0; back++) {
@@ -135,7 +137,7 @@ export function collectTimeline(session, events, title, process) {
     if (isReplacementEvent(e)) continue
     if (e.type === 'job/registered' && e.data?.jobId) jobTimes.set(String(e.data.jobId), num(e.time))
   }
-  for (const tr of arr(process?.turns)) {
+  for (const tr of arr(rec(process)?.turns)) {
     for (const st of arr(tr?.steps)) {
       const key = String(tr.turn) + ':' + String(st.step)
       stepInfo.set(key, st)
@@ -151,7 +153,7 @@ export function collectTimeline(session, events, title, process) {
     const data = rec(e.data) || {}
     const at = num(e.time)
     const turnNo = turnOfSeq[i]
-    const base = { sessionId: session.id, at, seq: num(e.seq), turn: turnNo ?? null }
+    const base = { sessionId: session?.id ?? '', at, seq: num(e.seq), turn: turnNo ?? null }
     const stepKey = turnNo !== null && data.step !== undefined ? String(turnNo) + ':' + String(data.step) : null
     const st = stepKey ? stepInfo.get(stepKey) : null
     const stepNo = data.step !== undefined ? num(data.step) : st ? st.step : null
@@ -314,7 +316,7 @@ export function analyzeSession(session, docs, events, boundary, agent) {
     if (pendingQuestions.some((q) => q.callId && q.callId === callId)) continue
     let parsed = null
     try {
-      parsed = JSON.parse(call.arguments)
+      if (typeof call.arguments === 'string') parsed = JSON.parse(call.arguments)
     } catch {}
     const list = arr(parsed?.questions).map((q) => {
       const qq = rec(q) || {}

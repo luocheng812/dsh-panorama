@@ -1,25 +1,106 @@
 import { ACTIVITY_BUCKET_MS, SNAPSHOT_SCHEMA_VERSION } from './constants.js'
-import { addTodayCounts, collectProcessData, emptyProcessData, emptyToday } from './process.js'
+import { type ProcessData, addTodayCounts, collectProcessData, emptyProcessData, emptyToday } from './process.js'
 import { activityTotals, emptyActivity } from './activity.js'
-import { addUsage, arr, isReplacementEvent, mergeIntervals, num, rec, str, subtractIntervals, zeroUsage } from './util.js'
-import { analyzeSession, collectTimeline, localDayStart, readSessionEvents, readTodayBeforeWindow, stageFor, summarizeProgress } from './session.js'
+import { addUsage, arr, isReplacementEvent, mergeIntervals, num, rec, str, subtractIntervals, zeroUsage, type Usage } from './util.js'
+import {
+  type BoundaryLike,
+  type SessionAnalysis,
+  analyzeSession,
+  collectTimeline,
+  localDayStart,
+  readSessionEvents,
+  readTodayBeforeWindow,
+  stageFor,
+  summarizeProgress
+} from './session.js'
 import { deliverablesView, goalView, governanceFor, todoList, worktreeList } from './views.js'
-import { resolveConfig } from './config.js'
+import { resolveConfig, type PanoramaConfig } from './config.js'
 import { collectDomains } from './domains.js'
-import type { Snapshot } from './types.js'
+import type {
+  Snapshot,
+  SnapshotActivity,
+  SnapshotBoundaries,
+  SnapshotJob,
+  SnapshotSession,
+  SnapshotStage,
+  SnapshotStats,
+  SnapshotTimelineItem,
+  SnapshotToday,
+  SnapshotWorkspace
+} from './types.js'
+import type { ActivityBucket } from './activity.js'
 
-export async function collectOverview(ctx: any, now = Date.now(), injected?: any, config?: any): Promise<Snapshot> {
+/** The ctx surface collectOverview reads: ctx.get(name) for optional services. */
+interface OverviewContext {
+  get?: (name: string) => unknown
+}
+
+interface AgentsService {
+  list?: () => unknown
+  turnBoundaryOf?: (session: unknown) => unknown
+}
+interface SessionsService {
+  get?: (id: string) => unknown
+  list?: () => unknown
+}
+interface SessionQueryService {
+  listSessions?: () => unknown
+}
+interface ProjectionsService {
+  getProjections?: (session: unknown) => unknown
+}
+interface JobsRegistryService {
+  list?: (owner?: string) => unknown
+}
+interface WorkspaceRegistryService {
+  list?: () => unknown
+  archivedSessionIds?: unknown
+}
+
+/** Core services injected by apply() so one snapshot reads them once. */
+export interface OverviewServices {
+  agents?: AgentsService
+  sessions?: SessionsService
+  sessionQuery?: SessionQueryService
+  sessionProjections?: ProjectionsService
+  jobs?: JobsRegistryService
+  workspaceRegistry?: WorkspaceRegistryService
+}
+
+/** Accumulator for fleet-wide stats before SnapshotStats is assembled. */
+interface StatsAcc {
+  tokenTotals: Usage
+  tokensToday: Usage
+  today: SnapshotToday
+  modelMs: number
+  toolMs: number
+  waitingMs: number
+  otherMs: number
+  totalMs: number
+  turns: number
+  steps: number
+  toolCalls: number
+  toolErrors: number
+  nestedToolCalls: number
+  nestedToolErrors: number
+  eventCount: number
+  activeElapsedMs: number
+  oldestActiveSince: number | null
+}
+
+export async function collectOverview(ctx: OverviewContext, now = Date.now(), injected?: OverviewServices, config?: Partial<PanoramaConfig>): Promise<Snapshot> {
   const cfg = resolveConfig(config)
   // Core services are read once per apply() and handed in (a small cache the
   // route refreshes on demand). Optional domains (schedule, pluginInventory,
   // mcpManager, llm, skills) stay try/catch ctx.get calls: they may be absent.
   const services = injected || {}
-  const agents = services.agents || ctx.get('agents')
-  const sessions = services.sessions || ctx.get('sessions')
-  const sessionQuery = services.sessionQuery || ctx.get('sessionQuery')
-  const projections = services.sessionProjections || ctx.get('sessionProjections')
-  const jobsRegistry = services.jobs || ctx.get('jobs')
-  const workspaces = services.workspaceRegistry || ctx.get('workspaceRegistry')
+  const getService = (name: string): unknown => (typeof ctx.get === 'function' ? ctx.get(name) : undefined)
+  const agents = (services.agents || getService('agents')) as AgentsService | null | undefined
+  const sessions = (services.sessions || getService('sessions')) as SessionsService | null | undefined
+  const sessionQuery = (services.sessionQuery || getService('sessionQuery')) as SessionQueryService | null | undefined
+  const projections = (services.sessionProjections || getService('sessionProjections')) as ProjectionsService | null | undefined
+  const jobsRegistry = (services.jobs || getService('jobs')) as JobsRegistryService | null | undefined
+  const workspaces = (services.workspaceRegistry || getService('workspaceRegistry')) as WorkspaceRegistryService | null | undefined
   const agentsBoundary = typeof agents?.turnBoundaryOf === 'function'
 
   const liveAgents = typeof agents?.list === 'function' ? arr(agents.list()) : []
@@ -88,12 +169,12 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
     if (id) workspaceById.set(id, raw)
   }
 
-  let archivedSet = new Set()
+  let archivedSet = new Set<string>()
   try {
     // The registry exposes the archive set as a getter (not a method).
     const archived = workspaces?.archivedSessionIds
-    if (typeof archived?.filter === 'function') archivedSet = new Set(arr(archived).map(String))
-    else if (typeof archived === 'function') archivedSet = new Set(arr(workspaces.archivedSessionIds()).map(String))
+    if (typeof rec(archived)?.filter === 'function') archivedSet = new Set(arr(archived).map(String))
+    else if (typeof archived === 'function') archivedSet = new Set(arr((archived as () => unknown)()).map(String))
   } catch {
     archivedSet = new Set()
   }
@@ -127,9 +208,9 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
     if (path) pathToWorkspace.set(path, wid)
   }
 
-  const sessionsOut: any[] = []
-  const timeline: any[] = []
-  const statsAcc: any = {
+  const sessionsOut: SnapshotSession[] = []
+  const timeline: SnapshotTimelineItem[] = []
+  const statsAcc: StatsAcc = {
     tokenTotals: zeroUsage(),
     tokensToday: zeroUsage(),
     today: emptyToday(),
@@ -149,18 +230,20 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
     oldestActiveSince: null
   }
   const activityAgg = emptyActivity(now)
-  const activityAggCalls = activityAgg.buckets.map(() => new Map())
-  const activitySpanAcc: { model: any[]; tool: any[]; wait: any[] } = { model: [], tool: [], wait: [] }
+  const activityAggCalls = activityAgg.buckets.map(() => new Map<string, { name: string; count: number; ms: number }>())
+  const activitySpanAcc: { model: number[][]; tool: number[][]; wait: number[][] } = { model: [], tool: [], wait: [] }
   const todayStart = localDayStart(now)
   for (const [sid, header] of headerById) {
     const agent = liveById.get(sid)
     const liveSession = agent?.session || (typeof sessions?.get === 'function' ? sessions.get(sid) : undefined) || liveSessions.find((s) => s?.id === sid)
     // Persisted, non-live sessions are history: they carry no current work.
     if (!agent && !liveSession && header.live !== true) continue
-    let docs = null
+    let docs: { values?: Record<string, unknown> } | null = null
     if (liveSession && typeof projections?.getProjections === 'function') {
       try {
-        docs = projections.getProjections(liveSession)
+        const rawDocs = projections.getProjections(liveSession)
+        const d = rec(rawDocs)
+        docs = d ? { values: rec(d.values) ?? undefined } : null
       } catch {
         docs = null
       }
@@ -175,15 +258,15 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
         todayBeforeWindow = emptyToday()
       }
     }
-    let boundary = null
-    if (agentsBoundary && liveSession) {
+    let boundary: BoundaryLike | null = null
+    if (agentsBoundary && agents && typeof agents.turnBoundaryOf === 'function' && liveSession) {
       try {
-        boundary = agents.turnBoundaryOf(liveSession)
+        boundary = rec(agents.turnBoundaryOf(liveSession)) as BoundaryLike | null
       } catch {
         boundary = null
       }
     }
-    let analysis: any
+    let analysis: SessionAnalysis
     try {
       analysis = analyzeSession(liveSession, docs?.values, events, boundary, agent)
     } catch {
@@ -194,12 +277,12 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
     }
     const ownedJobs = jobViews.filter((j) => str(j.owner, 160) === sid && (j.status === 'running' || j.status === 'stopping'))
     const agentRunning = agent?.status === 'running'
-    const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q: any) => q.blocking !== false).length
+    const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
     // "waiting" is about the user's attention, so it wins over the agent's
     // own running flag (an agent blocked on approval is still running).
     const status = pendingTotal > 0 ? 'waiting' : agentRunning || analysis.queued.length > 0 ? 'running' : ownedJobs.length > 0 ? 'background' : 'idle'
     const progress = summarizeProgress(events)
-    let processData: any = emptyProcessData(now)
+    let processData: ProcessData = emptyProcessData(now)
     try {
       processData = collectProcessData(events, {
         now,
@@ -228,7 +311,7 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
     const createdAt = num(header.createdAt)
     const lastEventAt = analysis.lastEventAt || (events.length ? num(events[events.length - 1]?.time) : createdAt)
     const jobStarts = ownedJobs.map((j) => num(j.startedAt)).filter((v) => v > 0)
-    const approvalTimes = analysis.pendingApprovals.map((a: any) => a.at).filter((v: any) => v > 0)
+    const approvalTimes = analysis.pendingApprovals.map((a) => a.at).filter((v) => v > 0)
     // Start of the current activity: the open turn while the agent runs, the
     // oldest pending approval, the oldest running job, or the latest event.
     const activeSince =
@@ -277,7 +360,7 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
           changeEvents.push(ev)
         }
       }
-      const wc = ctx.get('workspaceChanges')
+      const wc = rec(getService('workspaceChanges'))
       const changes = []
       for (const ev of changeEvents.slice(-8)) {
         const seq = num(ev.seq)
@@ -360,6 +443,7 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
       boundaries: boundaries,
       deliverables: deliverables,
       governance: governance,
+      subagents: { total: 0, active: 0, children: [] },
       jobs: ownedJobs.map((j) => ({
         id: str(j.id, 120),
         kind: str(j.kind, 40),
@@ -452,7 +536,7 @@ export async function collectOverview(ctx: any, now = Date.now(), injected?: any
   // modelMs + toolMs + waitingMs <= bucketMs (60 s).
   {
     const aggStartAt = activityAgg.startAt
-    const addUnionSpan = (field: 'modelMs' | 'toolMs' | 'waitingMs', s: any, e: any) => {
+    const addUnionSpan = (field: 'modelMs' | 'toolMs' | 'waitingMs', s: unknown, e: unknown) => {
       if (typeof s !== 'number' || typeof e !== 'number' || e <= s) return
       let i = Math.max(0, Math.floor((s - aggStartAt) / ACTIVITY_BUCKET_MS))
       const lastIdx = Math.min(activityAgg.buckets.length - 1, Math.floor((e - 1 - aggStartAt) / ACTIVITY_BUCKET_MS))

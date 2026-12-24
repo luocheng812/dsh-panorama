@@ -91,7 +91,7 @@ export function emptyProcessData(now) {
  * Any missing/partial data degrades to null/[]/0; the caller protects the
  * whole call with try/catch and falls back to emptyProcessData(now).
  */
-export function collectProcessData(events, options) {
+export function collectProcessData(events, options = {}) {
   const opts = rec(options) || {}
   const limits = rec(opts.limits) || {}
   const maxTurns = numOrNull(limits.maxTurns) ?? PROCESS_MAX_TURNS
@@ -129,14 +129,15 @@ export function collectProcessData(events, options) {
     if (typeof name !== 'string' || !name.trim()) return
     const prov = typeof provider === 'string' && provider.trim() ? provider.trim() : null
     const nm = name.trim()
-    const changed = !model || model.model !== nm || model.provider !== prov
+    const prev = model
+    const changed = !prev || prev.model !== nm || prev.provider !== prov
     const ex = rec(extras) || {}
     model = {
       provider: prov,
       model: nm,
       id: (prov ? prov + '/' : '') + nm,
-      reasoningEffort: typeof ex.reasoningEffort === 'string' && ex.reasoningEffort ? ex.reasoningEffort : changed ? null : model.reasoningEffort,
-      contextWindow: typeof ex.contextWindow === 'number' && Number.isFinite(ex.contextWindow) ? ex.contextWindow : changed ? null : model.contextWindow
+      reasoningEffort: typeof ex.reasoningEffort === 'string' && ex.reasoningEffort ? ex.reasoningEffort : changed || !prev ? null : prev.reasoningEffort,
+      contextWindow: typeof ex.contextWindow === 'number' && Number.isFinite(ex.contextWindow) ? ex.contextWindow : changed || !prev ? null : prev.contextWindow
     }
   }
   function turnOf(data, at) {
@@ -483,8 +484,11 @@ export function collectProcessData(events, options) {
           const cw = numOrNull(data.contextWindow)
           if (typeof data.model === 'string' && data.model) {
             updateModel(data.provider, data.model, { contextWindow: cw })
-          } else if (model && cw !== null) {
-            model.contextWindow = cw
+          } else if (cw !== null) {
+            // TS narrows `model` to null here because updateModel() assigns it
+            // through a closure; the cast restores the real runtime shape.
+            const currentModel = model
+            if (currentModel) currentModel.contextWindow = cw
           }
           break
         }

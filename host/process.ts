@@ -2,6 +2,7 @@ import { PREVIEW_MAX, PROCESS_MAX_STEPS, PROCESS_MAX_TURNS, STEP_MAX_TOOLS, TOOL
 import { emptyActivity } from './activity.js'
 import { finalizeProcess } from './process-finalize.js'
 import {
+  type Usage,
   addUsage,
   arr,
   isReplacementEvent,
@@ -16,6 +17,109 @@ import {
   userPreviewFromEvent,
   zeroUsage
 } from './util.js'
+import type { SnapshotActivity, SnapshotBoundaries, SnapshotGoal, SnapshotProcessSummary, SnapshotSessionModel, SnapshotToday, SnapshotTodo, SnapshotTurn } from './types.js'
+
+/** A tool call while the event tail is being folded (internal, before serialization). */
+export interface ProcessToolBuilder {
+  callId: string
+  name: string
+  summary: string
+  startedAt: number | null
+  endedAt: number | null
+  _isError: boolean
+  _children: ProcessToolChildBuilder[]
+  _partial: boolean
+}
+
+export interface ProcessToolChildBuilder {
+  callId: string
+  name: string
+  summary: string
+  startedAt: number | null
+  endedAt: number | null
+  _isError: boolean
+}
+
+export interface ProcessStepBuilder {
+  step: number
+  startedAt: number | null
+  endedAt: number | null
+  tools: ProcessToolBuilder[]
+  usage: Usage
+  _startObserved: boolean
+  _firstAt: number
+  _lastAt: number
+  _assistantAt: number | null
+  _assistantPreview: string
+  _finishReason: string | null
+  _ttftMs: number | null
+  _streamStartAt: number | null
+  _streamEndAt: number | null
+  _hasAssistant: boolean
+  _synthetic: boolean
+}
+
+export interface ProcessTurnBuilder {
+  turn: number
+  startedAt: number | null
+  endedAt: number | null
+  reason: ReturnType<typeof normalizeReason>
+  userPreview: string
+  userAt: number | null
+  steps: ProcessStepBuilder[]
+  _startObserved: boolean
+  _firstAt: number
+  _lastAt: number
+  _ended: boolean
+  _currentStep: ProcessStepBuilder | null
+  _implicitEnd: boolean
+  _synthetic?: boolean
+  state?: 'done' | 'running' | 'open'
+}
+
+export interface ProcessApprovalWait {
+  id: string
+  start: number
+  end: number | null
+}
+
+/** Options accepted by collectProcessData (callers may pass a partial bag). */
+export interface ProcessOptions {
+  now?: number
+  boundary?: unknown
+  values?: unknown
+  windowStartSeq?: unknown
+  windowEndSeq?: unknown
+  usageBeforeWindow?: unknown
+  todayBeforeWindow?: unknown
+  limits?: {
+    maxTurns?: unknown
+    maxSteps?: unknown
+    maxToolsPerStep?: unknown
+    maxToolChildren?: unknown
+    previewMax?: unknown
+  }
+}
+
+export interface ProcessData {
+  process: {
+    turns: SnapshotTurn[]
+    stepCount: number
+    truncated: boolean
+    windowStartSeq: number
+    windowEndSeq: number
+    maxTurns: number
+    maxSteps: number
+  }
+  processSummary: SnapshotProcessSummary
+  activity: SnapshotActivity
+  activitySpans?: { model: number[][]; tool: number[][]; wait: number[][] }
+  model: SnapshotSessionModel | null
+  tokensToday: Usage
+  today: SnapshotToday
+}
+
+export type { SnapshotActivity, SnapshotBoundaries, SnapshotGoal, SnapshotTodo }
 
 /** Model name from projection values, as a best-effort fallback. */
 export function modelFromValues(values: unknown) {
@@ -42,11 +146,11 @@ export function modelFromValues(values: unknown) {
   return null
 }
 
-export function emptyToday() {
+export function emptyToday(): SnapshotToday {
   return { turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, usage: zeroUsage() }
 }
 
-export function addTodayCounts(target: any, src: unknown) {
+export function addTodayCounts(target: SnapshotToday, src: unknown): SnapshotToday {
   if (!target || !src) return target
   const s = rec(src)
   if (!s) return target
@@ -58,7 +162,7 @@ export function addTodayCounts(target: any, src: unknown) {
   return target
 }
 
-export function emptyProcessData(now: number) {
+export function emptyProcessData(now: number): ProcessData {
   return {
     process: {
       turns: [],
@@ -96,7 +200,7 @@ export function emptyProcessData(now: number) {
  * Any missing/partial data degrades to null/[]/0; the caller protects the
  * whole call with try/catch and falls back to emptyProcessData(now).
  */
-export function collectProcessData(events: unknown, options: any) {
+export function collectProcessData(events: unknown, options: ProcessOptions = {}): ProcessData {
   const opts = rec(options) || {}
   const limits = rec(opts.limits) || {}
   const maxTurns = numOrNull(limits.maxTurns) ?? PROCESS_MAX_TURNS
@@ -107,15 +211,15 @@ export function collectProcessData(events: unknown, options: any) {
   const now = num(opts.now) || Date.now()
   const boundary = rec(opts.boundary)
   const values = rec(opts.values) || {}
-  const turns: any[] = []
-  const turnByNo = new Map<any, any>()
-  const callById = new Map()
-  const subCallById = new Map()
-  const approvalWaits = []
-  const approvalById = new Map()
-  let currentTurn: any = null
-  let pendingUser: any = null
-  let model: any = null
+  const turns: ProcessTurnBuilder[] = []
+  const turnByNo = new Map<number, ProcessTurnBuilder>()
+  const callById = new Map<string, ProcessToolBuilder>()
+  const subCallById = new Map<string, ProcessToolChildBuilder>()
+  const approvalWaits: ProcessApprovalWait[] = []
+  const approvalById = new Map<string, ProcessApprovalWait>()
+  let currentTurn: ProcessTurnBuilder | null = null
+  let pendingUser: { text: string; at: number } | null = null
+  let model: SnapshotSessionModel | null = null
   let tokensToday = zeroUsage()
   addUsage(tokensToday, rec(opts.usageBeforeWindow))
   let today = emptyToday()
@@ -131,26 +235,27 @@ export function collectProcessData(events: unknown, options: any) {
   let firstSeq = null
   let lastSeq = null
 
-  function updateModel(provider: any, name: any, extras?: any) {
+  function updateModel(provider: unknown, name: unknown, extras?: { reasoningEffort?: unknown; contextWindow?: unknown }) {
     if (typeof name !== 'string' || !name.trim()) return
     const prov = typeof provider === 'string' && provider.trim() ? provider.trim() : null
     const nm = name.trim()
-    const changed = !model || model.model !== nm || model.provider !== prov
+    const prev = model
+    const changed = !prev || prev.model !== nm || prev.provider !== prov
     const ex = rec(extras) || {}
     model = {
       provider: prov,
       model: nm,
       id: (prov ? prov + '/' : '') + nm,
-      reasoningEffort: typeof ex.reasoningEffort === 'string' && ex.reasoningEffort ? ex.reasoningEffort : changed ? null : model.reasoningEffort,
-      contextWindow: typeof ex.contextWindow === 'number' && Number.isFinite(ex.contextWindow) ? ex.contextWindow : changed ? null : model.contextWindow
+      reasoningEffort: typeof ex.reasoningEffort === 'string' && ex.reasoningEffort ? ex.reasoningEffort : changed || !prev ? null : prev.reasoningEffort,
+      contextWindow: typeof ex.contextWindow === 'number' && Number.isFinite(ex.contextWindow) ? ex.contextWindow : changed || !prev ? null : prev.contextWindow
     }
   }
 
-  function turnOf(data: any, at: any): any {
+  function turnOf(data: Record<string, unknown>, at: number): ProcessTurnBuilder {
     const hasNo = typeof data?.turn === 'number' && Number.isFinite(data.turn)
-    let t: any = hasNo ? turnByNo.get(data.turn) : currentTurn
+    let t: ProcessTurnBuilder | undefined | null = hasNo ? turnByNo.get(data.turn as number) : currentTurn
     if (!t) {
-      const no = hasNo ? data.turn : turns.length ? num(turns[turns.length - 1].turn) + 1 : 1
+      const no = hasNo ? (data.turn as number) : turns.length ? num(turns[turns.length - 1].turn) + 1 : 1
       t = {
         turn: no,
         startedAt: null,
@@ -179,9 +284,9 @@ export function collectProcessData(events: unknown, options: any) {
     return t
   }
 
-  function stepOf(t: any, stepNo: any, at: any) {
+  function stepOf(t: ProcessTurnBuilder, stepNo: unknown, at: number): ProcessStepBuilder {
     const hasNo = typeof stepNo === 'number' && Number.isFinite(stepNo)
-    let s = null
+    let s: ProcessStepBuilder | null = null
     if (hasNo) {
       for (const x of t.steps) {
         if (x.step === stepNo) {
@@ -365,7 +470,7 @@ export function collectProcessData(events: unknown, options: any) {
           // already-seen older turn is a stale/compaction flush and must never
           // create a ghost turn/step or reopen a finished turn.
           const hasNo = typeof data.turn === 'number' && Number.isFinite(data.turn)
-          let t: any = hasNo ? turnByNo.get(data.turn) : currentTurn
+          let t: ProcessTurnBuilder | null | undefined = hasNo ? turnByNo.get(data.turn as number) : currentTurn
           if (hasNo && !t) {
             let maxNo = -Infinity
             let maxTurn = null
@@ -403,7 +508,7 @@ export function collectProcessData(events: unknown, options: any) {
         }
         case 'approval/asked': {
           const id = String(data.id ?? data.approvalId ?? data.requestId ?? 'evt-' + num(e.seq))
-          const w = { id, start: at, end: null }
+          const w: ProcessApprovalWait = { id, start: at, end: null }
           approvalWaits.push(w)
           approvalById.set(id, w)
           break
@@ -492,8 +597,11 @@ export function collectProcessData(events: unknown, options: any) {
           const cw = numOrNull(data.contextWindow)
           if (typeof data.model === 'string' && data.model) {
             updateModel(data.provider, data.model, { contextWindow: cw })
-          } else if (model && cw !== null) {
-            model.contextWindow = cw
+          } else if (cw !== null) {
+            // TS narrows `model` to null here because updateModel() assigns it
+            // through a closure; the cast restores the real runtime shape.
+            const currentModel = model as SnapshotSessionModel | null
+            if (currentModel) currentModel.contextWindow = cw
           }
           break
         }

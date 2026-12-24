@@ -1,7 +1,8 @@
 import { ATTACHMENTS_MAX, GOAL_TEXT_MAX, GOVERNANCE_TASK_MAX, TODO_MAX, WORKFLOW_MAX } from './constants.js'
 import { arr, isReplacementEvent, num, rec, str } from './util.js'
+import type { SnapshotGoal, SnapshotTodo, SnapshotWorktree } from './types.js'
 
-export function todoList(value: unknown) {
+export function todoList(value: unknown): SnapshotTodo[] | null {
   if (value === null || value === undefined) return null
   if (!Array.isArray(value)) return null
   return value
@@ -10,13 +11,13 @@ export function todoList(value: unknown) {
     .slice(0, TODO_MAX)
     .map((it) => ({
       content: str(it.content, 200),
-      status: it.status === 'completed' ? 'completed' : it.status === 'in_progress' ? 'in_progress' : 'pending'
+      status: (it.status === 'completed' ? 'completed' : it.status === 'in_progress' ? 'in_progress' : 'pending') as SnapshotTodo['status']
     }))
     .filter((it) => it.content)
 }
 
 /** Sanitize the client-visible `goal` projection (GoalProjection | null). */
-export function goalView(value: unknown) {
+export function goalView(value: unknown): SnapshotGoal | null {
   const g = rec(value)
   if (!g) return null
   const goal = rec(g.goal)
@@ -36,7 +37,7 @@ export function goalView(value: unknown) {
 }
 
 /** Sanitize the client-visible `worktree` projection (WorktreeCreation[]). */
-export function worktreeList(value: unknown) {
+export function worktreeList(value: unknown): SnapshotWorktree[] {
   if (!Array.isArray(value)) return []
   const out = []
   for (const item of value.slice(0, 8)) {

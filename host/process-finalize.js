@@ -179,7 +179,7 @@ export function finalizeProcess(state) {
   function canMeasureTurn(start, end) {
     return typeof start === 'number' && typeof end === 'number' && Number.isFinite(start) && Number.isFinite(end)
   }
-  let allTurns = serializedTurns
+  const allTurns = serializedTurns
   // Retain only the most recent maxTurns turns and maxSteps steps.
   const keptReversed = []
   let budget = maxSteps
@@ -332,7 +332,8 @@ export function finalizeProcess(state) {
   const { activity, activitySpans } = buildActivity(now, events, keptTurns)
   if (!model) model = modelFromValues(values)
   if (model && model.contextWindow === null) {
-    const cw = numOrNull(values.contextWindow) ?? numOrNull(rec(values.contextPressure)?.contextWindow)
+    const v = rec(values)
+    const cw = numOrNull(v?.contextWindow) ?? numOrNull(rec(v?.contextPressure)?.contextWindow)
     if (cw !== null) model.contextWindow = cw
   }
   return {

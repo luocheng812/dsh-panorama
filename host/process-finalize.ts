@@ -1,14 +1,56 @@
 // Process-view finalization: serialize turns/steps/tools, trim to the configured
 // window, roll up the summary, and build the 30-minute activity buckets.
-import { addUsage, arr, clipIntervals, copyUsage, mergeIntervals, numOrNull, rec, str, subtractIntervals, sumIntervals, zeroUsage } from './util.js'
+import { addUsage, arr, clipIntervals, copyUsage, mergeIntervals, numOrNull, rec, str, subtractIntervals, sumIntervals, zeroUsage, type Usage } from './util.js'
 import { buildActivity } from './activity.js'
 import { modelFromValues } from './process.js'
+import type { ProcessApprovalWait, ProcessStepBuilder, ProcessToolBuilder, ProcessTurnBuilder } from './process.js'
+import type { SnapshotActivity, SnapshotProcessSummary, SnapshotSessionModel, SnapshotStep, SnapshotToday, SnapshotTool, SnapshotTurn } from './types.js'
 
-export function finalizeProcess(state: any) {
+/** A serialized turn plus the interval bands used for fleet unioning. */
+type FinalizedTurn = SnapshotTurn & { _intervals: { model: [number, number][]; tool: [number, number][]; wait: [number, number][] } }
+
+/** The builder state collectProcessData hands to finalizeProcess. */
+export interface FinalizeState {
+  turns: ProcessTurnBuilder[]
+  approvalWaits: ProcessApprovalWait[]
+  now: number
+  firstSeq: number | null
+  lastSeq: number | null
+  maxTurns: number
+  maxSteps: number
+  maxToolChildren: number
+  values: unknown
+  events: unknown
+  tokensToday: Usage
+  today: SnapshotToday
+  model: SnapshotSessionModel | null
+  windowStartSeq?: unknown
+  windowEndSeq?: unknown
+}
+
+export interface FinalizeResult {
+  process: {
+    turns: SnapshotTurn[]
+    stepCount: number
+    truncated: boolean
+    windowStartSeq: number
+    windowEndSeq: number
+    maxTurns: number
+    maxSteps: number
+  }
+  processSummary: SnapshotProcessSummary
+  activity: SnapshotActivity
+  activitySpans: { model: number[][]; tool: number[][]; wait: number[][] }
+  model: SnapshotSessionModel | null
+  tokensToday: Usage
+  today: SnapshotToday
+}
+
+export function finalizeProcess(state: FinalizeState): FinalizeResult {
   const { turns, approvalWaits, now, firstSeq, lastSeq, maxTurns, maxSteps, maxToolChildren, values, events, tokensToday, today } = state
   const opts = { windowStartSeq: state.windowStartSeq, windowEndSeq: state.windowEndSeq }
   let model = state.model
-  const approvalIntervals = []
+  const approvalIntervals: [number, number][] = []
   for (const w of approvalWaits) {
     const a = numOrNull(w.start)
     if (a === null) continue
@@ -16,7 +58,7 @@ export function finalizeProcess(state: any) {
     if (typeof b === 'number' && b > a) approvalIntervals.push([a, b])
   }
 
-  function serializeTool(tool: any, t: any, step: any) {
+  function serializeTool(tool: ProcessToolBuilder, t: ProcessTurnBuilder, step: ProcessStepBuilder): SnapshotTool {
     const startedAt = numOrNull(tool.startedAt)
     const rawEndedAt = numOrNull(tool.endedAt)
     const stepEndedAt = numOrNull(step?.endedAt)
@@ -54,7 +96,7 @@ export function finalizeProcess(state: any) {
     }
   }
 
-  const serializedTurns = []
+  const serializedTurns: FinalizedTurn[] = []
   for (let ti = 0; ti < turns.length; ti++) {
     const t = turns[ti]
     if (t.startedAt === null || t.startedAt === undefined) t.startedAt = t._firstAt ?? null
@@ -64,8 +106,8 @@ export function finalizeProcess(state: any) {
     const nextStart = !isLast && turns[ti + 1] ? numOrNull(turns[ti + 1].startedAt) : null
     const turnEffEnd = t.endedAt !== null ? t.endedAt : isLast ? now : nextStart !== null ? nextStart : t._lastAt
     const turnStart = t.startedAt
-    const serializedSteps = []
-    const turnIntervals: { model: any[]; tool: any[]; wait: any[] } = { model: [], tool: [], wait: [] }
+    const serializedSteps: SnapshotStep[] = []
+    const turnIntervals: { model: [number, number][]; tool: [number, number][]; wait: [number, number][] } = { model: [], tool: [], wait: [] }
     let allModel = 0
     let allTool = 0
     let allWait = 0
@@ -78,9 +120,9 @@ export function finalizeProcess(state: any) {
       const canMeasure = startedAt !== null && effEnd !== null
       const stepStart = startedAt !== null ? startedAt : effEnd !== null ? effEnd : now
       const span = canMeasure ? Math.max(0, effEnd - stepStart) : 0
-      const tools = s.tools.map((tool: any) => serializeTool(tool, t, s))
-      const rawTool = []
-      let firstToolAt = null
+      const tools = s.tools.map((tool) => serializeTool(tool, t, s))
+      const rawTool: [number, number][] = []
+      let firstToolAt: number | null = null
       for (const tool of s.tools) {
         if (tool.startedAt === null || tool.startedAt === undefined) continue
         if (firstToolAt === null || tool.startedAt < firstToolAt) firstToolAt = tool.startedAt
@@ -180,13 +222,13 @@ export function finalizeProcess(state: any) {
     })
   }
 
-  function canMeasureTurn(start: any, end: any) {
+  function canMeasureTurn(start: unknown, end: unknown): boolean {
     return typeof start === 'number' && typeof end === 'number' && Number.isFinite(start) && Number.isFinite(end)
   }
 
-  let allTurns = serializedTurns
+  const allTurns = serializedTurns
   // Retain only the most recent maxTurns turns and maxSteps steps.
-  const keptReversed = []
+  const keptReversed: FinalizedTurn[] = []
   let budget = maxSteps
   let keptSteps = 0
   for (let i = allTurns.length - 1; i >= 0 && keptReversed.length < maxTurns; i--) {
@@ -208,8 +250,8 @@ export function finalizeProcess(state: any) {
       toolErrors = 0,
       nestedToolCalls = 0,
       nestedToolErrors = 0
-    let firstAt = null,
-      lastAt = null
+    let firstAt: number | null = null,
+      lastAt: number | null = null
     for (const st of steps) {
       mMs += st.modelMs
       tMs += st.toolMs
@@ -236,7 +278,7 @@ export function finalizeProcess(state: any) {
       endedAt = lastKeptStep && lastKeptStep.endedAt !== null ? lastKeptStep.endedAt : null
       totalMs = Math.max(0, lastAt - firstAt)
     }
-    const keptTurn = {
+    const keptTurn: FinalizedTurn = {
       ...tr,
       steps,
       startedAt,
@@ -353,7 +395,8 @@ export function finalizeProcess(state: any) {
 
   if (!model) model = modelFromValues(values)
   if (model && model.contextWindow === null) {
-    const cw = numOrNull(values.contextWindow) ?? numOrNull(rec(values.contextPressure)?.contextWindow)
+    const v = rec(values)
+    const cw = numOrNull(v?.contextWindow) ?? numOrNull(rec(v?.contextPressure)?.contextWindow)
     if (cw !== null) model.contextWindow = cw
   }
 

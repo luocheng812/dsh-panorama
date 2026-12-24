@@ -1,18 +1,75 @@
 import { READ_WINDOW } from './constants.js'
-import { Usage, addUsage, arr, isReplacementEvent, num, rec, shortArgs, str, textOfContent, usageFromAssistant } from './util.js'
+import { type Usage, addUsage, arr, isReplacementEvent, num, rec, shortArgs, str, textOfContent, usageFromAssistant } from './util.js'
 import { emptyToday } from './process.js'
+import type {
+  SnapshotPendingApproval,
+  SnapshotPendingQuestion,
+  SnapshotProgressItem,
+  SnapshotStage,
+  SnapshotStep,
+  SnapshotTimelineItem,
+  SnapshotToday,
+  SnapshotTool
+} from './types.js'
 
-export function previewFromEvent(event: any) {
-  const data = rec(event?.data)
-  if (!data) return ''
-  if (event.type === 'user/message') return textOfContent(data.content)
-  if (event.type === 'assistant/message') return textOfContent(rec(data.message)?.content)
+/** Minimal live-session surface these readers touch (DSH Session or a test double). */
+export interface SessionLike {
+  id?: unknown
+  seq?: number
+  readEvents?: (from: number, to: number) => unknown
+  snapshotEvents?: (from: number, to: number) => unknown
+  inbox?: unknown
+}
+
+/** One committed DSH log row, read defensively (all fields optional). */
+export interface SessionEvent {
+  type?: string
+  time?: number
+  seq?: number
+  data?: unknown
+  sourceEventSeqs?: unknown
+  surfaceOp?: unknown
+  [key: string]: unknown
+}
+
+/** Turn-boundary projection shape, read defensively. */
+export interface BoundaryLike {
+  openTurnStartSeq?: unknown
+  lastStepBoundary?: { kind?: unknown } | null
+}
+
+/** Current-turn facts folded from the bounded event window. */
+export interface SessionAnalysis {
+  eventsCount: number
+  openTurn: number | null
+  openTurnSince: number | null
+  openStep: number | null
+  openStepSince: number | null
+  lastToolCall: { callId: string; name: string; detail: string; at: number } | null
+  lastToolResult: { callId: string; isError: boolean; text: string; at: number } | null
+  lastUser: { text: string; at: number } | null
+  lastAssistant: { text: string; at: number } | null
+  pendingApprovals: SnapshotPendingApproval[]
+  pendingQuestions: SnapshotPendingQuestion[]
+  pressureTokens: number | null
+  contextWindow: number | null
+  tokens: Usage
+  queued: string[]
+  lastEventAt: number | null
+}
+
+export function previewFromEvent(event: unknown) {
+  const e = rec(event)
+  const data = rec(e?.data)
+  if (!e || !data) return ''
+  if (e.type === 'user/message') return textOfContent(data.content)
+  if (e.type === 'assistant/message') return textOfContent(rec(data.message)?.content)
   return ''
 }
 
 /** Specific title for a pending user question. */
-export function questionTitle(questions: any) {
-  const first = rec(questions[0]) || {}
+export function questionTitle(questions: unknown) {
+  const first = rec(arr(questions)[0]) || {}
   return str(first.header || first.question, 180)
 }
 
@@ -21,14 +78,14 @@ export function questionTitle(questions: any) {
  * current asynchronous API; the synchronous snapshot is kept as a fallback
  * for older 0.3.0 builds only.
  */
-export function sessionSeqInRange(event: any, from: any, to: any) {
+export function sessionSeqInRange(event: unknown, from: number, to: number) {
   const seq = rec(event)?.seq
   if (typeof seq !== 'number' || !Number.isFinite(seq)) return true
   return seq >= from && seq < to
 }
 
 /** Read a half-open [from, to) seq range; older mocks that ignore `to` are filtered. */
-export async function readSessionRange(session: any, from: any, to: any) {
+export async function readSessionRange(session: SessionLike | null | undefined, from: number, to: number): Promise<SessionEvent[]> {
   if (!session || !(to > from)) return []
   try {
     if (typeof session.readEvents === 'function') {
@@ -41,7 +98,7 @@ export async function readSessionRange(session: any, from: any, to: any) {
   return []
 }
 
-export async function readSessionEvents(session: any, window: number = READ_WINDOW) {
+export async function readSessionEvents(session: SessionLike | null | undefined, window: number = READ_WINDOW): Promise<SessionEvent[]> {
   if (!session) return []
   const total = typeof session.seq === 'number' ? session.seq : 0
   if (!(total > 0)) return []
@@ -50,13 +107,13 @@ export async function readSessionEvents(session: any, window: number = READ_WIND
   return readSessionRange(session, from, total)
 }
 
-export function localDayStart(now: any) {
+export function localDayStart(now: number) {
   const d = new Date(now)
   d.setHours(0, 0, 0, 0)
   return d.getTime()
 }
 
-export function todayFromEvents(events: any, todayStart: any) {
+export function todayFromEvents(events: unknown, todayStart: number): SnapshotToday {
   const out = emptyToday()
   for (const raw of arr(events)) {
     const e = rec(raw)
@@ -72,9 +129,10 @@ export function todayFromEvents(events: any, todayStart: any) {
 }
 
 /** Read one event by seq (used to locate the local-day boundary). */
-export async function readEventAtSeq(session: any, seq: any) {
+export async function readEventAtSeq(session: SessionLike | null | undefined, seq: number): Promise<SessionEvent | null> {
   try {
-    let chunk = []
+    if (!session) return null
+    let chunk: unknown[] = []
     if (typeof session.readEvents === 'function') chunk = arr(await session.readEvents(seq, seq + 1))
     else if (typeof session.snapshotEvents === 'function') chunk = arr(session.snapshotEvents(seq, seq + 1))
     for (const raw of chunk) {
@@ -95,7 +153,7 @@ export async function readEventAtSeq(session: any, seq: any) {
  * (near-monotonic) event timestamps finds the day boundary, then only the
  * missing prefix is read.
  */
-export async function readTodayBeforeWindow(session: any, windowFromSeq: any, todayStart: any) {
+export async function readTodayBeforeWindow(session: SessionLike | null | undefined, windowFromSeq: number, todayStart: number): Promise<SnapshotToday> {
   if (!session || !(windowFromSeq > 0)) return emptyToday()
   let lo = 0
   let hi = windowFromSeq
@@ -110,7 +168,7 @@ export async function readTodayBeforeWindow(session: any, windowFromSeq: any, to
     else lo = mid + 1
   }
   if (lo >= windowFromSeq) return emptyToday()
-  // Step back over any small timestamp regressions: real logs can contain a few
+  // Step back over small timestamp regressions: real logs can contain a few
   // ms of out-of-order times, so keep walking while events are still "today".
   let from = lo
   for (let back = 0; back < 64 && from > 0; back++) {
@@ -126,13 +184,13 @@ export async function readTodayBeforeWindow(session: any, windowFromSeq: any, to
  * `process` is optional; when present, timeline rows are enriched with
  * durationMs / step / turn / usage without changing the old row shape.
  */
-export function collectTimeline(session: any, events: any, title: any, process?: any) {
-  const out = []
-  const stepInfo = new Map()
-  const toolInfo = new Map()
-  const turnOfSeq = []
-  let curTurn = null
-  const jobTimes = new Map()
+export function collectTimeline(session: { id?: string } | null | undefined, events: SessionEvent[], title: string, process?: unknown): SnapshotTimelineItem[] {
+  const out: SnapshotTimelineItem[] = []
+  const stepInfo = new Map<string, SnapshotStep>()
+  const toolInfo = new Map<string, { tool: SnapshotTool; turn: unknown; step: number }>()
+  const turnOfSeq: (number | null)[] = []
+  let curTurn: number | null = null
+  const jobTimes = new Map<string, number>()
   for (let i = 0; i < events.length; i++) {
     const e = rec(events[i])
     if (!e) {
@@ -145,7 +203,7 @@ export function collectTimeline(session: any, events: any, title: any, process?:
     if (isReplacementEvent(e)) continue
     if (e.type === 'job/registered' && e.data?.jobId) jobTimes.set(String(e.data.jobId), num(e.time))
   }
-  for (const tr of arr(process?.turns)) {
+  for (const tr of arr(rec(process)?.turns)) {
     for (const st of arr(tr?.steps)) {
       const key = String(tr.turn) + ':' + String(st.step)
       stepInfo.set(key, st)
@@ -161,7 +219,7 @@ export function collectTimeline(session: any, events: any, title: any, process?:
     const data = rec(e.data) || {}
     const at = num(e.time)
     const turnNo = turnOfSeq[i]
-    const base = { sessionId: session.id, at, seq: num(e.seq), turn: turnNo ?? null }
+    const base = { sessionId: session?.id ?? '', at, seq: num(e.seq), turn: turnNo ?? null }
     const stepKey = turnNo !== null && data.step !== undefined ? String(turnNo) + ':' + String(data.step) : null
     const st = stepKey ? stepInfo.get(stepKey) : null
     const stepNo = data.step !== undefined ? num(data.step) : st ? st.step : null
@@ -173,14 +231,16 @@ export function collectTimeline(session: any, events: any, title: any, process?:
       }
       case 'assistant/message': {
         const text = previewFromEvent(e)
-        const extra = st ? { durationMs: st.modelMs, step: stepNo, ttftMs: st.ttftMs ?? null, usage: st.usage } : { step: stepNo }
+        const extra: Partial<SnapshotTimelineItem> = st ? { durationMs: st.modelMs, step: stepNo, ttftMs: st.ttftMs ?? null, usage: st.usage } : { step: stepNo }
         if (text) out.push({ ...base, ...extra, kind: 'assistant', title, text })
         break
       }
       case 'tool/call': {
         const cid = str(data.callId, 120)
         const found = cid ? toolInfo.get(cid) : null
-        const extra = found ? { step: found.step, durationMs: found.tool.durationMs, isError: found.tool.isError === true, state: found.tool.state } : { step: stepNo }
+        const extra: Partial<SnapshotTimelineItem> = found
+          ? { step: found.step, durationMs: found.tool.durationMs, isError: found.tool.isError === true, state: found.tool.state }
+          : { step: stepNo }
         out.push({ ...base, ...extra, kind: 'tool-call', title: str(data.name, 80), text: shortArgs(data.arguments) })
         break
       }
@@ -189,7 +249,9 @@ export function collectTimeline(session: any, events: any, title: any, process?:
         if (msg?.isError) {
           const cid = str(msg.source?.callId || msg.toolCallId, 120)
           const found = cid ? toolInfo.get(cid) : null
-          const extra = found ? { step: found.step, durationMs: found.tool.durationMs, isError: true, state: 'error' } : { step: stepNo, isError: true, state: 'error' }
+          const extra: Partial<SnapshotTimelineItem> = found
+            ? { step: found.step, durationMs: found.tool.durationMs, isError: true, state: 'error' }
+            : { step: stepNo, isError: true, state: 'error' }
           out.push({ ...base, ...extra, kind: 'tool-error', title, text: textOfContent(msg.content) })
         }
         break
@@ -220,26 +282,32 @@ export function collectTimeline(session: any, events: any, title: any, process?:
 }
 
 /** Fold current-turn facts for stages and pending interactions from committed events. */
-export function analyzeSession(session: any, docs: any, events: any, boundary: any, agent: any) {
+export function analyzeSession(
+  session: SessionLike | null | undefined,
+  docs: unknown,
+  events: SessionEvent[],
+  boundary: BoundaryLike | null | undefined,
+  agent: { inbox?: unknown; status?: unknown } | null | undefined
+): SessionAnalysis {
   const values = rec(docs) || {}
   // Inbox lives on the live Agent, not on the Session.
   const inbox = rec(agent?.inbox) || rec(session?.inbox)
   const nextTurn = arr(inbox?.nextTurn)
   const nextStep = arr(inbox?.nextStep)
-  const queued = [...nextStep, ...nextTurn].map((m) => str(textOfContent(rec(m)?.content), 160)).filter(Boolean)
-  const pendingApprovals = []
-  const pendingQuestions: any[] = []
-  let openTurn = null
-  let openTurnSince = null
-  let openStep = null
-  let openStepSince = null
-  let lastToolCall = null
-  let lastUser = null
-  let lastAssistant = null
+  const queued: string[] = [...nextStep, ...nextTurn].map((m) => str(textOfContent(rec(m)?.content), 160)).filter(Boolean)
+  const pendingApprovals: SnapshotPendingApproval[] = []
+  const pendingQuestions: SnapshotPendingQuestion[] = []
+  let openTurn: number | null = null
+  let openTurnSince: number | null = null
+  let openStep: number | null = null
+  let openStepSince: number | null = null
+  let lastToolCall: { callId: string; name: string; detail: string; at: number } | null = null
+  let lastUser: { text: string; at: number } | null = null
+  let lastAssistant: { text: string; at: number } | null = null
   let lastEventAt = 0
-  let lastToolResult = null
-  const asked = new Map()
-  const openCalls = new Map()
+  let lastToolResult: { callId: string; isError: boolean; text: string; at: number } | null = null
+  const asked = new Map<string, SnapshotPendingApproval>()
+  const openCalls = new Map<string, { name: string; arguments: unknown; at: number }>()
   for (const raw of events) {
     const e = rec(raw)
     if (!e) continue
@@ -325,7 +393,7 @@ export function analyzeSession(session: any, docs: any, events: any, boundary: a
     if (pendingQuestions.some((q) => q.callId && q.callId === callId)) continue
     let parsed = null
     try {
-      parsed = JSON.parse(call.arguments)
+      if (typeof call.arguments === 'string') parsed = JSON.parse(call.arguments)
     } catch {}
     const list = arr(parsed?.questions).map((q) => {
       const qq = rec(q) || {}
@@ -417,8 +485,8 @@ export function analyzeSession(session: any, docs: any, events: any, boundary: a
   }
 }
 
-export function stageFor(agent: any, analysis: any, liveJobs: any) {
-  const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q: any) => q.blocking !== false).length
+export function stageFor(agent: { status?: unknown } | null | undefined, analysis: SessionAnalysis, liveJobs: unknown[]): SnapshotStage {
+  const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
   if (pendingTotal > 0) {
     return {
       code: 'waiting',
@@ -440,8 +508,8 @@ export function stageFor(agent: any, analysis: any, liveJobs: any) {
 
 /** Sum the 30-minute buckets into the totals the KPI cards read. */
 
-export function summarizeProgress(events: any) {
-  const out = []
+export function summarizeProgress(events: SessionEvent[]): SnapshotProgressItem[] {
+  const out: SnapshotProgressItem[] = []
   for (let i = events.length - 1; i >= 0 && out.length < 6; i--) {
     const e = rec(events[i])
     if (!e) continue

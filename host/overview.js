@@ -12,12 +12,13 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   // route refreshes on demand). Optional domains (schedule, pluginInventory,
   // mcpManager, llm, skills) stay try/catch ctx.get calls: they may be absent.
   const services = injected || {}
-  const agents = services.agents || ctx.get('agents')
-  const sessions = services.sessions || ctx.get('sessions')
-  const sessionQuery = services.sessionQuery || ctx.get('sessionQuery')
-  const projections = services.sessionProjections || ctx.get('sessionProjections')
-  const jobsRegistry = services.jobs || ctx.get('jobs')
-  const workspaces = services.workspaceRegistry || ctx.get('workspaceRegistry')
+  const getService = (name) => (typeof ctx.get === 'function' ? ctx.get(name) : undefined)
+  const agents = services.agents || getService('agents')
+  const sessions = services.sessions || getService('sessions')
+  const sessionQuery = services.sessionQuery || getService('sessionQuery')
+  const projections = services.sessionProjections || getService('sessionProjections')
+  const jobsRegistry = services.jobs || getService('jobs')
+  const workspaces = services.workspaceRegistry || getService('workspaceRegistry')
   const agentsBoundary = typeof agents?.turnBoundaryOf === 'function'
   const liveAgents = typeof agents?.list === 'function' ? arr(agents.list()) : []
   const liveById = new Map()
@@ -85,8 +86,8 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   try {
     // The registry exposes the archive set as a getter (not a method).
     const archived = workspaces?.archivedSessionIds
-    if (typeof archived?.filter === 'function') archivedSet = new Set(arr(archived).map(String))
-    else if (typeof archived === 'function') archivedSet = new Set(arr(workspaces.archivedSessionIds()).map(String))
+    if (typeof rec(archived)?.filter === 'function') archivedSet = new Set(arr(archived).map(String))
+    else if (typeof archived === 'function') archivedSet = new Set(arr(archived()).map(String))
   } catch {
     archivedSet = new Set()
   }
@@ -150,7 +151,9 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
     let docs = null
     if (liveSession && typeof projections?.getProjections === 'function') {
       try {
-        docs = projections.getProjections(liveSession)
+        const rawDocs = projections.getProjections(liveSession)
+        const d = rec(rawDocs)
+        docs = d ? { values: rec(d.values) ?? undefined } : null
       } catch {
         docs = null
       }
@@ -166,9 +169,9 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
       }
     }
     let boundary = null
-    if (agentsBoundary && liveSession) {
+    if (agentsBoundary && agents && typeof agents.turnBoundaryOf === 'function' && liveSession) {
       try {
-        boundary = agents.turnBoundaryOf(liveSession)
+        boundary = rec(agents.turnBoundaryOf(liveSession))
       } catch {
         boundary = null
       }
@@ -267,7 +270,7 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
           changeEvents.push(ev)
         }
       }
-      const wc = ctx.get('workspaceChanges')
+      const wc = rec(getService('workspaceChanges'))
       const changes = []
       for (const ev of changeEvents.slice(-8)) {
         const seq = num(ev.seq)
@@ -350,6 +353,7 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
       boundaries: boundaries,
       deliverables: deliverables,
       governance: governance,
+      subagents: { total: 0, active: 0, children: [] },
       jobs: ownedJobs.map((j) => ({
         id: str(j.id, 120),
         kind: str(j.kind, 40),
