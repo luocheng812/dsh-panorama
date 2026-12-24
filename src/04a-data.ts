@@ -1,12 +1,14 @@
 
   var STATUS_RANK: Record<string, number> = { waiting: 0, running: 1, background: 2, idle: 3 }
 
-  function isObj(v: any) { return !!v && typeof v === 'object' && !Array.isArray(v) }
-  function arrOf(v: any) { return Array.isArray(v) ? v : [] }
+  function isObj(v: unknown): v is Record<string, unknown> { return !!v && typeof v === 'object' && !Array.isArray(v) }
+  function arrOf<T = Record<string, unknown>>(v: unknown): T[] { return (Array.isArray(v) ? v : []) as T[] }
+  function recOf(v: unknown): Record<string, unknown> | null { return isObj(v) ? v : null }
+  function strOf(v: unknown): string { return v === null || v === undefined ? '' : String(v) }
 
   /** Pending items that genuinely block on the user (continued asks do not). */
-  function blockingPendingCount(session: any) {
-    var p = (session && session.pending) || {}
+  function blockingPendingCount(session: PanoSession | null | undefined) {
+    var p = recOf(session && session.pending) || {}
     var approvals = arrOf(p.approvals).length
     var questions = arrOf(p.questions)
     var blocking = 0
@@ -16,11 +18,11 @@
     return approvals + blocking
   }
 
-  function pendingInfo(session: any) {
-    var p = (session && session.pending) || {}
-    var approvals = arrOf(p.approvals)
-    var questions = arrOf(p.questions)
-    var queued = arrOf(p.queued)
+  function pendingInfo(session: PanoSession | null | undefined): PanoPendingInfo {
+    var p = recOf(session && session.pending) || {}
+    var approvals = arrOf<PanoPendingApproval>(p.approvals)
+    var questions = arrOf<PanoPendingQuestion>(p.questions)
+    var queued = arrOf<string>(p.queued)
     var blockingQ = []
     var continuedQ = []
     for (var i = 0; i < questions.length; i++) {
@@ -32,18 +34,18 @@
     return {
       approvals: approvals, blockingQ: blockingQ, continuedQ: continuedQ, queued: queued,
       count: approvals.length + blockingQ.length,
-      any: approvals.length + blockingQ.length + continuedQ.length + queued.length > 0,
+      hasAny: approvals.length + blockingQ.length + continuedQ.length + queued.length > 0,
     }
   }
 
-  function shortId(id: any) {
+  function shortId(id: unknown) {
     var s = String(id || '')
     var m = s.match(/^session-(.{8})/)
     if (m) return m[1]
     return s.slice(0, 8)
   }
 
-  function sessionTitle(session: any, t: any) {
+  function sessionTitle(session: PanoSession | null | undefined, t: unknown) {
     var title = session && session.title ? String(session.title) : ''
     if (session && session.origin === 'subagent') {
       // Subagent "titles" are usually the long delegated prompt. Keep a clean,
@@ -55,7 +57,7 @@
   }
 
   /** Full title (long prompt for subagents), used for tooltips. */
-  function modelInfoOf(session: any) {
+  function modelInfoOf(session: PanoSession | null | undefined) {
     var m = session && session.model
     if (!m && session && session.process && !Array.isArray(session.process)) m = session.process.model
     if (typeof m === 'string') return { id: m, display: lastSeg(m), reasoningEffort: '' }
@@ -68,13 +70,13 @@
     return { id: '', display: '', reasoningEffort: '' }
   }
 
-  function lastSeg(s: any) {
+  function lastSeg(s: unknown) {
     var parts = String(s || '').split('/')
     return parts[parts.length - 1] || String(s || '')
   }
 
-  function tokensOf(session: any) {
-    var tk = (session && session.tokens) || {}
+  function tokensOf(session: PanoSession | null | undefined) {
+    var tk = recOf(session && session.tokens) || {}
     var input = num(tk.input)
     var output = num(tk.output)
     var cacheRead = num(tk.cacheRead)
@@ -84,7 +86,7 @@
     return { input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, total: total }
   }
 
-  function usageOf(u: any) {
+  function usageOf(u: unknown) {
     if (!u && u !== 0) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
     if (typeof u === 'number') return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: num(u), known: u > 0 }
     if (!isObj(u)) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
@@ -97,7 +99,7 @@
     return { input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, total: total, known: total > 0 || input + output + cacheRead + cacheWrite > 0 }
   }
 
-  function contextOf(session: any) {
+  function contextOf(session: PanoSession | null | undefined) {
     var win = num(session && session.contextWindow)
     var pressure = session && session.pressureTokens
     if (!(win > 0) || pressure === null || pressure === undefined || !isFinite(Number(pressure))) return null
@@ -105,13 +107,13 @@
     return { pressure: pressure, window: win, pct: clamp(Math.round((pressure / win) * 100), 0, 100) }
   }
 
-  function ctxTone(pct: any) {
+  function ctxTone(pct: number) {
     if (pct >= 85) return 'is-err'
     if (pct >= 70) return 'is-warn'
     return ''
   }
 
-  function processOf(session: any) {
+  function processOf(session: PanoSession | null | undefined) {
     var raw = session && session.process
     if (!raw) return null
     var turns = []
@@ -127,7 +129,7 @@
     }
   }
 
-  function stepState(step: any) {
+  function stepState(step: PanoStep | null | undefined) {
     if (!step) return 'done'
     if (step.state === 'running' || step.running === true || step.isRunning === true) return 'running'
     if (step.state === 'error' || step.error) return 'error'
@@ -137,11 +139,11 @@
     return 'running'
   }
 
-  function stepIsRunning(step: any) {
+  function stepIsRunning(step: PanoStep | null | undefined) {
     return stepState(step) === 'running'
   }
 
-  function toolIsRunning(tool: any) {
+  function toolIsRunning(tool: PanoTool | null | undefined) {
     if (!tool) return false
     if (tool.running === true || tool.isRunning === true || tool.state === 'running') return true
     if (tool.endedAt != null) return false
@@ -150,7 +152,7 @@
     return tool.startedAt != null || tool.endedAt === null
   }
 
-  function stepDuration(step: any, now: any) {
+  function stepDuration(step: PanoStep | null | undefined, now: number) {
     if (!step) return null
     if (step.durationMs != null && isFinite(Number(step.durationMs))) return Math.max(0, num(step.durationMs))
     if (step.startedAt != null && step.endedAt != null) return Math.max(0, num(step.endedAt) - num(step.startedAt))
@@ -158,7 +160,7 @@
     return null
   }
 
-  function toolDuration(tool: any, now: any) {
+  function toolDuration(tool: PanoTool | null | undefined, now: number) {
     if (!tool) return null
     if (tool.durationMs != null && isFinite(Number(tool.durationMs))) return Math.max(0, num(tool.durationMs))
     if (tool.startedAt != null && tool.endedAt != null) return Math.max(0, num(tool.endedAt) - num(tool.startedAt))
@@ -166,7 +168,7 @@
     return null
   }
 
-  function turnState(turn: any) {
+  function turnState(turn: PanoTurn | null | undefined) {
     if (!turn) return 'open'
     if (turn.state === 'running' || turn.running === true) return 'running'
     if (turn.state === 'done' || turn.state === 'completed') return 'done'
@@ -176,7 +178,7 @@
     return 'open'
   }
 
-  function turnDuration(turn: any, now: any) {
+  function turnDuration(turn: PanoTurn | null | undefined, now: number) {
     if (!turn) return null
     if (turn.durationMs != null && isFinite(Number(turn.durationMs))) return Math.max(0, num(turn.durationMs))
     if (turn.startedAt != null && turn.endedAt != null) return Math.max(0, num(turn.endedAt) - num(turn.startedAt))
@@ -184,14 +186,14 @@
     return null
   }
 
-  function turnToolCount(turn: any) {
+  function turnToolCount(turn: PanoTurn | null | undefined) {
     var steps = arrOf(turn && turn.steps)
     var n = 0
     for (var i = 0; i < steps.length; i++) n += arrOf(steps[i] && steps[i].tools).length
     return n
   }
 
-  function turnUsage(turn: any) {
+  function turnUsage(turn: PanoTurn | null | undefined) {
     if (!turn) return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
     var u = usageOf(turn.usage)
     if (u.total > 0) return u
@@ -205,7 +207,7 @@
     return sum
   }
 
-  function turnHasError(turn: any) {
+  function turnHasError(turn: PanoTurn | null | undefined) {
     if (!turn) return false
     var steps = arrOf(turn.steps)
     for (var i = 0; i < steps.length; i++) {

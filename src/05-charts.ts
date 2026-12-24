@@ -2,7 +2,7 @@
   // ── Small visual primitives ──────────────────────────────────────────────
 
 
-  function KpiRow(props: any) {
+  function KpiRow(props: { derived: PanoDerived; t: PanoT; onFilter?: (period: string) => void }) {
     var d = props.derived
     var t = props.t
     var onFilter = props.onFilter
@@ -11,7 +11,7 @@
     var errorCount = d.kpi.toolErrors
     // Context pressure is a warning state, not a fifth KPI. Count tight
     // sessions so the "异常" cell can double as the tight filter entry.
-    var tight = []
+    var tight: { id?: string; title: string; pct: number }[] = []
     for (var ci = 0; ci < d.sessions.length; ci++) {
       var csess = d.sessions[ci]
       if (!csess || csess.origin === 'subagent') continue
@@ -56,7 +56,7 @@
       errCell)
   }
 
-  function nowCellBody(label: any, glyph: any, value: any, unit: any, hint: any, withArrow?: any) {
+  function nowCellBody(label: string, glyph: string, value: string, unit: string, hint: string, withArrow?: boolean) {
     return [
       h('div', { key: 'cap', className: 'dshpano-now-cap' },
         h('span', { className: 'dshpano-now-dot', 'aria-hidden': 'true' }),
@@ -70,11 +70,11 @@
 
   // ── Activity pulse chart ────────────────────────────────────────────────
 
-  function ActivityPulse(props: any) {
+  function ActivityPulse(props: { activity: PanoActivity; t: PanoT }) {
     var act = props.activity
     var t = props.t
     var buckets = act.buckets || []
-    var hoverState = React.useState(-1)
+    var hoverState = React.useState<number>(-1)
     var hoverIdx = hoverState[0]
     var setHoverIdx = hoverState[1]
     var n = buckets.length
@@ -90,9 +90,9 @@
     var yMax = niceCeil(maxVal)
     var plotH = 58
     var baseY = 62
-    var bars = []
+    var bars: PanoNode[] = []
     for (var k = 0; k < n; k++) {
-      var b = buckets[k] || emptyBucket(0)
+      var b: PanoBucket = buckets[k] || emptyBucket(0)
       var x = k * step + (step - barW) / 2
       var hSteps = b.steps > 0 ? Math.max(1.5, (b.steps / yMax) * plotH) : 0
       var hTools = b.tools > 0 ? Math.max(1.5, (b.tools / yMax) * plotH) : 0
@@ -110,17 +110,17 @@
         key: 'hit' + k, className: 'dshpano-phit', x: (k * step).toFixed(2), y: 0, width: step.toFixed(2), height: VB_H,
       }, hoverHandlers(k))))
     }
-    function hoverHandlers(idx: any) {
+    function hoverHandlers(idx: number) {
       return {
         onMouseEnter: function () { setHoverIdx(idx) },
         onMouseMove: function () { setHoverIdx(idx) },
-        onMouseLeave: function () { setHoverIdx(function (cur: any) { return cur === idx ? -1 : cur }) },
+        onMouseLeave: function () { setHoverIdx(function (cur: number) { return cur === idx ? -1 : cur }) },
       }
     }
-    function onPulseKeyDown(event: any) {
+    function onPulseKeyDown(event: { key: string; preventDefault: () => void }) {
       if (!n) return
       var cur = hoverIdx >= 0 ? hoverIdx : n - 1
-      var next = null
+      var next: number | null = null
       if (event.key === 'ArrowLeft') next = Math.max(0, cur - 1)
       else if (event.key === 'ArrowRight') next = Math.min(n - 1, cur + 1)
       else if (event.key === 'Home') next = 0
@@ -131,7 +131,7 @@
       setHoverIdx(next)
     }
     var yTicks = [0, Math.round(yMax / 2), yMax]
-    var xTicks = []
+    var xTicks: { idx: number; label: string }[] = []
     for (var xi = 0; xi < n; xi++) {
       var ago = n - 1 - xi
       if (ago === 0 || ago === 5 || ago === 10 || ago === 15 || ago === 20 || ago === 25 || ago === 29) {
@@ -182,7 +182,7 @@
               hovered.errors > 0 ? h('span', { className: 'dshpano-swatch is-err' }) : null,
               hovered.errors > 0 ? h('span', null, tr(t, 'activity.tooltipErrors', { n: hovered.errors })) : null),
             hovered.tokens > 0 ? h('div', { className: 'dshpano-pulse-tip-meta' }, tr(t, 'activity.tooltipTokens', { n: fullNumber(hovered.tokens) })) : null,
-            hovered.calls && hovered.calls.length ? h('div', { className: 'dshpano-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl: any) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
+            hovered.calls && hovered.calls.length ? h('div', { className: 'dshpano-pulse-tip-meta' }, hovered.calls.slice(0, 2).map(function (cl: PanoBucketCall) { return cl.name + ' ×' + cl.count }).join(' · ')) : null,
           ) : null),
         h('div', { className: 'dshpano-pulse-xaxis', 'aria-hidden': 'true' },
           xTicks.map(function (tk, xti) {
@@ -194,7 +194,7 @@
           }))))
   }
 
-  function niceCeil(v: any) {
+  function niceCeil(v: number) {
     if (!(v > 0)) return 1
     if (v <= 4) return 4
     if (v <= 8) return 8

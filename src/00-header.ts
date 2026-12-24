@@ -14,8 +14,8 @@
 
   // Set by the ModuleLoader factory below (require('react') is available
   // there). Rendering only happens after apply(), so these are always ready.
-  var React: any = null
-  var h: any = null
+  var React: PanoReactLike = null as unknown as PanoReactLike
+  var h: PanoH = null as unknown as PanoH
 
   var PACKAGE = 'dsh-panorama'
   var PANEL_ID = 'dsh-panorama'

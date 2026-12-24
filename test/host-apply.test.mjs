@@ -43,9 +43,9 @@ function captureRoutes(ctx) {
 test('apply registers a GET snapshot route and a GET/POST config route, each unwound via ctx.effect', () => {
   let disposed = 0
   const { ctx } = makeCtx([{ events: [], seq: 0 }])
-  const anyCtx = /** @type {any} */ (ctx)
-  const get = anyCtx.get.bind(anyCtx)
-  anyCtx.get = (n) =>
+  const rawCtx = /** @type {*} */ (ctx)
+  const get = rawCtx.get.bind(rawCtx)
+  rawCtx.get = (n) =>
     n === 'connection'
       ? {
           fetch: {

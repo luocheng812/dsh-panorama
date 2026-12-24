@@ -78,7 +78,7 @@ for (const locale of ['zh', 'en']) {
     ok(Boolean(data.meta && data.meta.title && data.meta.description), file + ' has meta.title + meta.description')
     ok(
       !data.meta || data.meta.detail === undefined || (typeof data.meta.detail === 'string' && exists(data.meta.detail)),
-      file + ' meta.detail (if any) resolves; omitted -> README fallback'
+      file + ' meta.detail (when present) resolves; omitted -> README fallback'
     )
   } catch (e) {
     errors.push(file + ' is not valid JSON: ' + e.message)

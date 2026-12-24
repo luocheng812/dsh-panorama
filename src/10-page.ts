@@ -1,7 +1,7 @@
 
   // ── Loading / error / empty ─────────────────────────────────────────────
 
-  function LoadingSkeleton(props: any) {
+  function LoadingSkeleton(props: { t: PanoT }) {
     var t = props.t
     return h('div', { 'aria-busy': 'true', 'aria-label': tr(t, 'loading') },
       h('div', { className: 'dshpano-kpis' }, [0, 1, 2, 3].map(function (i) {
@@ -24,7 +24,7 @@
           h('div', { className: 'dshpano-card' }, h('div', { className: 'dshpano-skel dshpano-skel-block', style: { height: '72px' } })))))
   }
 
-  function ErrorState(props: any) {
+  function ErrorState(props: { t: PanoT; error?: unknown; onRetry: () => void }) {
     var t = props.t
     return h('div', { className: 'dshpano-state dshpano-state-error', role: 'alert' },
       h('span', { className: 'dshpano-state-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'alert', size: 20 })),
@@ -36,7 +36,7 @@
 
   // ── v4 · Overview (此刻) body ───────────────────────────────────────────
 
-  function OverviewBody(props: any) {
+  function OverviewBody(props: OverviewBodyProps) {
     var d = props.derived
     var t = props.t
     var now = props.now
@@ -69,7 +69,7 @@
   // One-time fallback for the 2.x key prefix (users keep their saved view state).
   var LEGACY_PREFIX = 'dsh.view-overview.'
 
-  function readStored(key: any, suffix: any) {
+  function readStored(key: string, suffix: string) {
     if (!window.localStorage) return null
     var value = window.localStorage.getItem(key)
     if (value === null || value === undefined) value = window.localStorage.getItem(LEGACY_PREFIX + suffix)
@@ -86,7 +86,7 @@
     return DEFAULT_REFRESH_MS
   }
 
-  function saveRefresh(value: any) {
+  function saveRefresh(value: number) {
     try {
       if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, String(value))
     } catch (err) {}
@@ -95,7 +95,7 @@
   // v4.0.0 preferences: all browser-local, all optional (read failures fall
   // back to the documented default), all written inside try/catch because the
   // desktop shell may refuse localStorage writes.
-  function readPref(key: any, allowed: any, fallback: any) {
+  function readPref(key: string, allowed: string[], fallback: string | null) {
     try {
       if (!window.localStorage) return fallback
       var value = window.localStorage.getItem(key)
@@ -103,25 +103,25 @@
     } catch (err) {}
     return fallback
   }
-  function writePref(key: any, value: any) {
+  function writePref(key: string, value: string) {
     try { if (window.localStorage) window.localStorage.setItem(key, String(value)) } catch (err) {}
   }
-  function readSavedTheme() { return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto') }
-  function saveTheme(value: any) { writePref(V4_THEME_KEY, value) }
-  function readSavedDensity() { return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') }
-  function saveDensity(value: any) { writePref(V4_DENSITY_KEY, value) }
-  function readSavedDefaultTab() { return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') }
-  function saveDefaultTab(value: any) { writePref(V4_DEFAULT_TAB_KEY, value) }
+  function readSavedTheme(): string { return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto') || 'auto' }
+  function saveTheme(value: string) { writePref(V4_THEME_KEY, value) }
+  function readSavedDensity(): string { return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') || 'comfortable' }
+  function saveDensity(value: string) { writePref(V4_DENSITY_KEY, value) }
+  function readSavedDefaultTab(): string { return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') || 'now' }
+  function saveDefaultTab(value: string) { writePref(V4_DEFAULT_TAB_KEY, value) }
   function readSavedTab() { return readPref(V4_TAB_KEY, V4_TABS, null) }
-  function saveTab(value: any) { writePref(V4_TAB_KEY, value) }
+  function saveTab(value: string) { writePref(V4_TAB_KEY, value) }
 
   var PENDING_VIEW_KEY = 'dsh-panorama.pendingView'
   // In-memory deep-link request shared by the slim section and the page in the
   // same browser realm. localStorage in the desktop shell is read-only from
   // plugin JS (setItem is silently refused), so the view request cannot ride on
-  // it; a module variable + window event works in any host with a shared realm.
-  var viewRequest: any = null
-  function requestPanoramaSession(sessionId: any) {
+  // it; a module variable + window event works in every host with a shared realm.
+  var viewRequest: PanoViewRequest | null = null
+  function requestPanoramaSession(sessionId: string) {
     viewRequest = { view: 'process', sessionId: sessionId }
     try {
       if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('dsh-panorama:view-request'))
@@ -154,12 +154,12 @@
     return null
   }
 
-  function saveSession(id: any) {
+  function saveSession(id: string | null | undefined) {
     try { if (window.localStorage) { if (id) window.localStorage.setItem(SEL_KEY, id); else window.localStorage.removeItem(SEL_KEY) } } catch (err) {}
   }
 
   /** Pick a default session to inspect: waiting → running → background → idle. */
-  function pickDefaultSession(data: any) {
+  function pickDefaultSession(data: PanoSnapshot | null | undefined) {
     var sessions = arrOf(data && data.sessions)
     if (!sessions.length) return null
     var ordered = sessions.slice().sort(sessionSort)
@@ -177,11 +177,11 @@
     if (V4_TABS.indexOf(tab) < 0) return null
     return { tab: tab, sessionId: parts.length > 1 ? decodeURIComponent(parts.slice(1).join('/')) : '' }
   }
-  function hashFor(tab: any, sessionId: any) {
+  function hashFor(tab: string, sessionId?: string | null) {
     if (tab === 'sessions' && sessionId) return '#sessions/' + encodeURIComponent(sessionId)
     return '#' + tab
   }
-  function writeHash(tab: any, sessionId: any) {
+  function writeHash(tab: string, sessionId?: string | null) {
     var next = hashFor(tab, sessionId)
     try {
       if (window.history && typeof window.history.replaceState === 'function') window.history.replaceState(null, '', next)
@@ -191,7 +191,7 @@
 
   // ── v4 · theme switch / settings tab ────────────────────────────────────
 
-  function ThemeSwitch(props: any) {
+  function ThemeSwitch(props: { t: PanoT; theme: string; onTheme: (value: string) => void }) {
     var t = props.t
     return h('div', { className: 'dshpano-v4-seg', role: 'group', 'aria-label': tr(t, 'v4.theme.aria') },
       ['auto', 'light', 'dark'].map(function (id) {
@@ -204,15 +204,15 @@
       }))
   }
 
-  function SettingsTab(props: any) {
+  function SettingsTab(props: SettingsTabProps) {
     var t = props.t
-    function row(titleKey: any, descKey: any, options: any, current: any, onPick: any) {
+    function row<T extends string | number>(titleKey: string, descKey: string, options: [T, string][], current: T, onPick: (value: T) => void) {
       return h('div', { className: 'dshpano-v4-setrow' },
         h('div', { className: 'dshpano-v4-setdesc' },
           h('div', { className: 'dshpano-v4-setname' }, tr(t, titleKey)),
           h('div', { className: 'dshpano-v4-sethelp' }, tr(t, descKey))),
         h('div', { className: 'dshpano-v4-opts', role: 'group', 'aria-label': tr(t, titleKey) },
-          options.map(function (o: any) {
+          options.map(function (o: [T, string]) {
             return h('button', {
               key: o[0], type: 'button', className: 'dshpano-v4-opt',
               'aria-pressed': current === o[0] ? 'true' : 'false',
@@ -237,10 +237,10 @@
 
   // ── v4 · the page ───────────────────────────────────────────────────────
 
-  function OverviewPage(props: any) {
+  function OverviewPage(props: { t: PanoT; runtime: PanoRuntime }) {
     var t = props.t
     var runtime = props.runtime
-    var stateTuple = React.useState(function () { return { data: null, error: null, loading: true, refreshing: false, updatedAt: 0 } })
+    var stateTuple = React.useState<PanoPageState>(function () { return { data: null, error: null, loading: true, refreshing: false, updatedAt: 0 } })
     var state = stateTuple[0]
     var setState = stateTuple[1]
     var nowTuple = React.useState(function () { return Date.now() })
@@ -249,10 +249,10 @@
     var refreshTuple = React.useState(function () { return runtime.defaultRefreshMs })
     var refreshMs = refreshTuple[0]
     var setRefreshMs = refreshTuple[1]
-    var viewTuple = React.useState(function () { return readSavedView() })
+    var viewTuple = React.useState<string>(function () { return readSavedView() })
     var view = viewTuple[0]
     var setView = viewTuple[1]
-    var selTuple = React.useState(function () {
+    var selTuple = React.useState<string | null>(function () {
       var h0 = parseHash()
       return (h0 && h0.sessionId) || readSavedSession()
     })
@@ -261,10 +261,10 @@
     var filterTuple = React.useState('all')
     var filter = filterTuple[0]
     var setFilter = filterTuple[1]
-    var focusTuple = React.useState(null)
+    var focusTuple = React.useState<PanoFocus | null>(null)
     var focus = focusTuple[0]
     var setFocus = focusTuple[1]
-    var tabTuple = React.useState(function () {
+    var tabTuple = React.useState<string>(function () {
       var h0 = parseHash()
       var saved = readSavedTab()
       var initial = h0 ? h0.tab : (view === 'process' ? 'sessions' : (saved || readSavedDefaultTab()))
@@ -272,13 +272,13 @@
     })
     var tab = tabTuple[0]
     var setTabState = tabTuple[1]
-    var themeTuple = React.useState(function () { return readSavedTheme() })
+    var themeTuple = React.useState<string>(function () { return readSavedTheme() })
     var theme = themeTuple[0]
     var setThemeState = themeTuple[1]
-    var densityTuple = React.useState(function () { return readSavedDensity() })
+    var densityTuple = React.useState<string>(function () { return readSavedDensity() })
     var density = densityTuple[0]
     var setDensityState = densityTuple[1]
-    var defaultTabTuple = React.useState(function () { return readSavedDefaultTab() })
+    var defaultTabTuple = React.useState<string>(function () { return readSavedDefaultTab() })
     var defaultTab = defaultTabTuple[0]
     var setDefaultTabState = defaultTabTuple[1]
     var sysDarkTuple = React.useState(function () {
@@ -286,11 +286,11 @@
     })
     var sysDark = sysDarkTuple[0]
     var setSysDark = sysDarkTuple[1]
-    var abortRef = React.useRef(null)
+    var abortRef = React.useRef<AbortController | null>(null)
     var mountedRef = React.useRef(true)
-    var rootRef = React.useRef(null)
-    var ctxRef = runtime.ctx || null
-    var slotsTuple = React.useState(function () { return { available: false, nodes: [], reason: 'not-read' } })
+    var rootRef = React.useRef<HTMLElement | null>(null)
+    var ctxRef: PanoClientContext | null = runtime.ctx || null
+    var slotsTuple = React.useState<PanoSlotsInfo>(function () { return { available: false, nodes: [], reason: 'not-read' } })
     var slotsInfo = slotsTuple[0]
     var setSlotsInfo = slotsTuple[1]
 
@@ -301,13 +301,13 @@
           setSlotsInfo({ available: false, nodes: [], reason: 'service-unavailable' })
           return
         }
-        var out: any[] = []
-        function walk(list: any, depth: any) {
+        var out: PanoSlotNode[] = []
+        function walk(list: unknown, depth: number) {
           var xs = arrOf(list)
           for (var wi = 0; wi < xs.length && out.length < 160; wi++) {
-            var n = xs[wi]
+            var n = recOf(xs[wi])
             if (!n || n.type !== 'slot') { if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1); continue }
-            out.push({ name: n.name || '', kind: n.kind || '', scope: n.scope || '', occupants: arrOf(n.occupants) })
+            out.push({ name: strOf(n.name), kind: strOf(n.kind), scope: strOf(n.scope), occupants: arrOf(n.occupants) })
             if (arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
           }
         }
@@ -325,7 +325,7 @@
       }
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null
       abortRef.current = controller
-      setState(function (prev: any) {
+      setState(function (prev: PanoPageState) {
         return { data: prev.data, error: null, loading: prev.data === null, refreshing: true, updatedAt: prev.updatedAt }
       })
       fetchSnapshot(controller ? controller.signal : undefined).then(function (json) {
@@ -336,7 +336,7 @@
         if (err && err.name === 'AbortError') return
         if (!mountedRef.current || abortRef.current !== controller) return
         abortRef.current = null
-        setState(function (prev: any) {
+        setState(function (prev: PanoPageState) {
           return { data: prev.data, error: err, loading: false, refreshing: false, updatedAt: prev.updatedAt }
         })
       })
@@ -391,7 +391,7 @@
       try {
         if (!window.matchMedia) return undefined
         var mq = window.matchMedia('(prefers-color-scheme: dark)')
-        var onChange = function (event: any) { setSysDark(!!event.matches) }
+        var onChange = function (event: { matches: boolean }) { setSysDark(!!event.matches) }
         if (mq.addEventListener) mq.addEventListener('change', onChange)
         else if (mq.addListener) mq.addListener(onChange)
         return function () {
@@ -423,14 +423,14 @@
       }
     }, [])
 
-    var applyTab = React.useCallback(function (next: any) {
+    var applyTab = React.useCallback(function (next: string) {
       if (V4_TABS.indexOf(next) < 0) return
       setTabState(next)
       saveTab(next)
       setFocus(null)
     }, [])
 
-    var onTabKeyDown = React.useCallback(function (event: any) {
+    var onTabKeyDown = React.useCallback(function (event: PanoKeyboardEvent) {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       var target = event.target
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
@@ -445,35 +445,39 @@
     }, [tab, applyTab])
 
     var onRefresh = React.useCallback(function () { load() }, [load])
-    var onRefreshPick = React.useCallback(function (value: any) {
+    var onRefreshPick = React.useCallback(function (value: string | number) {
       var ms = Number(value) || 0
       if (REFRESH_OPTIONS.indexOf(ms) < 0) return
       setRefreshMs(ms)
       runtime.saveRefreshMs(ms)
     }, [runtime])
-    var onTheme = React.useCallback(function (value: any) {
+    var onTheme = React.useCallback(function (value: string) {
       if (['auto', 'light', 'dark'].indexOf(value) < 0) return
       setThemeState(value)
       saveTheme(value)
     }, [])
-    var onDensity = React.useCallback(function (value: any) {
+    var onDensity = React.useCallback(function (value: string) {
       if (value !== 'comfortable' && value !== 'compact') return
       setDensityState(value)
       saveDensity(value)
     }, [])
-    var onDefaultTab = React.useCallback(function (value: any) {
+    var onDefaultTab = React.useCallback(function (value: string) {
       if (['now', 'sessions', 'system'].indexOf(value) < 0) return
       setDefaultTabState(value)
       saveDefaultTab(value)
     }, [])
-    var onOpen = React.useCallback(function (sessionId: any) { runtime.openSession(sessionId) }, [])
+    var onOpen = React.useCallback(function (sessionId: string) { runtime.openSession(sessionId) }, [])
     var onRetry = React.useCallback(function () { load() }, [load])
 
     var data = state.data
     var derived = data ? deriveView(data, now) : null
     var sessionById = React.useMemo(function () {
-      var map = new Map()
-      if (data) for (var i = 0; i < data.sessions.length; i++) map.set(data.sessions[i].id, data.sessions[i])
+      var map = new Map<string, PanoSession>()
+      for (var i = 0; i < arrOf(data && data.sessions).length; i++) {
+        var sess = recOf(arrOf(data && data.sessions)[i])
+        var sid = strOf(sess && sess.id)
+        if (sid) map.set(sid, sess as unknown as PanoSession)
+      }
       return map
     }, [data])
 
@@ -487,16 +491,17 @@
       for (var mi = 0; mi < derived.sessions.length; mi++) {
         var mm = derived.sessions[mi].model
         if (!mm) continue
-        var mid = mm.id || mm.model || ''
+        var mInfo = typeof mm === 'string' ? { id: mm, display: mm, model: mm } : (recOf(mm) || {})
+        var mid = strOf(mInfo.id || mInfo.model)
         if (!mid) continue
-        if (!modelIds[mid]) { modelIds[mid] = true; if (!modelLabel) modelLabel = mm.display || mm.id || mm.model || '' }
+        if (!modelIds[mid]) { modelIds[mid] = true; if (!modelLabel) modelLabel = strOf(mInfo.display || mInfo.id || mInfo.model) }
       }
       modelCount = Object.keys(modelIds).length
       if (modelCount === 1 && modelLabel) modelHint = { text: tr(t, 'toolbar.model', { model: modelLabel }), title: tr(t, 'toolbar.modelTitle', { model: modelLabel }) }
       else if (modelCount > 1) modelHint = { text: tr(t, 'toolbar.models', { n: modelCount }), title: tr(t, 'toolbar.modelsTitle', { n: modelCount }) }
     }
 
-    var onProcess = React.useCallback(function (sessionId: any, turnNo: any, stepNo: any) {
+    var onProcess = React.useCallback(function (sessionId: string | null | undefined, turnNo?: number | string | null, stepNo?: number | string | null) {
       setView('process')
       setTabState('sessions')
       if (sessionId) { setSelectedId(sessionId); saveSession(sessionId) }
@@ -505,9 +510,9 @@
 
     // Clicking a session in «此刻» opens it in the 会话 tab (it must not jump
     // away to the native chat). Clicking the open-in-chat button still does.
-    var onOverviewOpen = React.useCallback(function (sessionId: any) { onProcess(sessionId) }, [onProcess])
+    var onOverviewOpen = React.useCallback(function (sessionId: string) { onProcess(sessionId, null, null) }, [onProcess])
 
-    var onSelectProcess = React.useCallback(function (sessionId: any) {
+    var onSelectProcess = React.useCallback(function (sessionId: string) {
       setSelectedId(sessionId)
       saveSession(sessionId)
       setFocus(null)
@@ -626,27 +631,27 @@
   }
 
   /** Runtime bridge handed to the page: timers/navigation/interval preference. */
-  function makeRuntime(ctx: any) {
-    var runtime = {
-      ctx: ctx,
+  function makeRuntime(ctx: PanoClientContext): PanoRuntime {
+    var runtime: PanoRuntime = {
+      ctx: ctx || null,
       defaultRefreshMs: readSavedRefresh(),
-      saveRefreshMs: function (value: any) { saveRefresh(value) },
-      openPanoramaSession: function (sessionId: any) {
+      saveRefreshMs: function (value: number) { saveRefresh(value) },
+      openPanoramaSession: function (sessionId: string) {
         requestPanoramaSession(sessionId)
-        try { ctx.layout.selectPanel(PANEL_ID) } catch (err) {}
+        try { if (ctx.layout && ctx.layout.selectPanel) ctx.layout.selectPanel(PANEL_ID) } catch (err) {}
       },
-      openSession: function (sessionId: any) {
+      openSession: function (sessionId: string) {
         try {
-          var uiWorkspace = ctx.get('uiWorkspace')
+          var uiWorkspace = recOf(ctx.get('uiWorkspace'))
           if (uiWorkspace && typeof uiWorkspace.openSession === 'function') {
-            uiWorkspace.openSession(sessionId)
+            ;(uiWorkspace.openSession as (id: string) => void)(sessionId)
             return
           }
         } catch (err) {}
         try {
-          var sessions = ctx.get('sessions')
+          var sessions = recOf(ctx.get('sessions'))
           if (sessions && typeof sessions.select === 'function') {
-            sessions.select(sessionId)
+            ;(sessions.select as (id: string) => void)(sessionId)
             ctx.layout.selectPanel(null)
             return
           }
@@ -657,7 +662,7 @@
     return runtime
   }
 
-  function OverviewEntry(props: any) {
+  function OverviewEntry(props: { t: PanoT }) {
     return h(OverviewPage, Object.assign({}, props, { runtime: runtimeRef || fallbackRuntime }))
   }
 
@@ -671,20 +676,20 @@
 
   // The runtime object is created inside apply(); the page reads it from here.
   // It lives only as long as the plugin's effect scope.
-  var runtimeRef: any = null
+  var runtimeRef: PanoRuntime | null = null
 
-  function factory(require: any) {
-    React = require('react')
+  function factory(require: (id: string) => unknown) {
+    React = require('react') as PanoReactLike
     h = React.createElement
     return {
       name: 'dsh-panorama-client',
       inject: ['slots', 'layout', 'locale'],
-      apply: function (ctx: any) {
+      apply: function (ctx: PanoClientContext) {
         var runtime = makeRuntime(ctx)
         runtimeRef = runtime
         ctx.effect(function () { return ctx.locale.register(NS, { zh: zh, en: en }) }, 'dsh-panorama: dictionaries')
         var t = ctx.locale.bind(NS)
-        var disposers: any[] = []
+        var disposers: (() => void)[] = []
         disposers.push(ctx.slots.inject('sidebar.panellist', function () {
           return ctx.slots.register({
             name: 'sidebar.panellist',

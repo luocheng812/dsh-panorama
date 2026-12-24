@@ -5,7 +5,7 @@ import { Config, apply, collectOverview } from '../index.js'
 import { DEFAULT_CONFIG, resolveConfig } from '../host/config.js'
 import { makeCtx, makeSession, NOW, turnStart, stepStart, assistant, stepEnd, turnEnd } from './host-helpers.mjs'
 
-/** @returns {any} */
+/** @returns {*} */
 const validateConfig = (value) => Config['~standard'].validate(value)
 
 test('Config is a native schemastery schema with defaults and bounds', () => {
@@ -24,7 +24,7 @@ test('resolveConfig clamps and falls back without the Loader', () => {
   assert.deepEqual(resolveConfig(undefined), DEFAULT_CONFIG)
   assert.deepEqual(resolveConfig(null), DEFAULT_CONFIG)
   assert.equal(resolveConfig({ maxTurns: 999 }).maxTurns, 20)
-  assert.equal(resolveConfig(/** @type {any} */ ({ previewMax: 'x' })).previewMax, DEFAULT_CONFIG.previewMax)
+  assert.equal(resolveConfig(/** @type {*} */ ({ previewMax: 'x' })).previewMax, DEFAULT_CONFIG.previewMax)
   assert.equal(resolveConfig({ maxSteps: 0 }).maxSteps, 1)
 })
 

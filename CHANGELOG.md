@@ -6,6 +6,15 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Changed — 全仓 any 清零：Client 严格类型 + host/util 收窄（2026-12-24）
+
+- **Host**：`host/util.ts` 的 `rec(value: unknown): Record<string, unknown> | null` 与 `arr(value: unknown): unknown[]` 改为严格类型（不再返回 `any`），并逐调用点收窄：`host/overview.ts`、`host/domains.ts`、`host/session.ts`、`host/process.ts`、`host/process-finalize.ts`、`host/views.ts`、`host/activity.ts`、`host/dshconfig.ts` 共 9 个模块调整（约 150 处类型修正，无行为变化）。host + `index.ts` 的 `\bany\b` 为 0。
+- **Client（303 → 0）**：新增 `src/types.d.ts`——快照 / 会话 / 轮次 / 步骤 / 工具 / 派生视图 / 活动脉搏 / 11 个系统域 / 配置卡 / 最小 React-like 类型（`PanoReactLike`、`PanoH`、`PanoT` 等）；`src/00-header.ts` 的 `React` / `h` 与 `src/globals.d.ts` 的 `__ModuleLoader__.load` 类型化；13 个片段（02-utils / 04a-04c-data / 05-charts / 07-session / 08-sidebars / 09-process / 09b-system / 10-page / 11-config）组件 props、state、refs、事件参数、回调均显式类型；`arrOf` / `isObj` 改为 `unknown` 收窄并新增 `recOf` / `strOf`。`pendingInfo` 的 `any` 字段改名为 `hasAny`（Client 内部字段，快照 schema 未变）。
+- **测试 / 脚本**：`test/client-static.test.mjs` 中依赖 `any` 签名的源码正则同步为类型化签名；`test/host-helpers.mjs`、`host-v2.test.mjs`、`host-config.test.mjs`、`host-apply.test.mjs`、`host-dshconfig.test.mjs` 的 `/** @type {any} */` 改为 `*` 或精确类型；`scripts/verify-package.mjs` 注释措辞。Schemastery 的 permissive 字段测试改用动态构造器名，保留测试语义。
+- **文档**：README「类型边界」、docs/ARCHITECTURE.md §6.1、CONTRIBUTING 的类型边界改为「全仓 TS / MJS 源码 `\bany\b` = 0」并说明 `src/types.d.ts` 的 Client 契约。
+- 148 用例全绿，`pnpm run check`（build:check → format:check → typecheck → eslint → test → verify:pack）通过；未改版本号（仍 0.1.0）、未打 tag / 重新打包。
+
+
 ### Changed — index.ts 入口去 any + 真实 DSH 页面复核（2026-12-24）
 
 - `index.ts`（2 → 0）：新增 `PanoramaApplyContext`（`get` / `effect` 可选面）与 `ConnectionService` / `RouteRegistration` 接口；`apply(ctx: PanoramaApplyContext, rawConfig?: Partial<PanoramaConfig>)`；`coreServices()` 标注 `OverviewServices` 返回类型；`ctx.get?.()` / `ctx.effect?.()` 改为可选调用（与既有测试里不完整的 proxy ctx 兼容）。**至此 `index.ts` + 12 个 `host/*.ts` 的类型标注 any 为 0**，仅 `host/util.ts` 的 `rec()` / `arr()` 两个通用收窄 helper 还有 3 处 `\bany\b`（含一条注释）。

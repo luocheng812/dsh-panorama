@@ -1,7 +1,7 @@
 
   // ── Process view: step cards ─────────────────────────────────────────────
 
-  function ModelStepCard(props: any) {
+  function ModelStepCard(props: { step: PanoStep; t: PanoT; now: number; open?: boolean; onToggle?: () => void }) {
     var step = props.step
     var t = props.t
     var now = props.now
@@ -16,7 +16,7 @@
     }
     var cachePct = u.input + u.cacheRead > 0 ? pctInt(u.cacheRead, u.input + u.cacheRead) : 0
     var hasDetail = u.known || md != null || step.ttftMs != null || step.streamStartAt != null
-    var rows = []
+    var rows: PanoNode[] = []
     if (u.known) {
       rows.push(h('div', { key: 'in', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.input')), h('span', { className: 'dshpano-detail-val' }, fullNumber(u.input))))
       rows.push(h('div', { key: 'out', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'tokens.output')), h('span', { className: 'dshpano-detail-val' }, fullNumber(u.output))))
@@ -26,7 +26,7 @@
     }
     if (step.ttftMs != null) rows.push(h('div', { key: 'ttft', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.ttft', { time: '' }).trim()), h('span', { className: 'dshpano-detail-val' }, fmtMs(step.ttftMs, t))))
     if (step.streamStartAt != null || step.streamEndAt != null) {
-      rows.push(h('div', { key: 'stream', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.streamSpan')), h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(step.streamStartAt) + ' → ' + fmtClock(step.streamEndAt))))
+      rows.push(h('div', { key: 'stream', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.streamSpan')), h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(num(step.streamStartAt)) + ' → ' + fmtClock(num(step.streamEndAt)))))
     }
     if (step.startedAt != null) {
       var spanEnd = step.endedAt != null ? fmtClock(step.endedAt) : tr(t, 'process.inProgress')
@@ -36,7 +36,7 @@
     }
     if (step.waitingMs) rows.push(h('div', { key: 'wait', className: 'dshpano-detail-line' }, h('span', { className: 'dshpano-detail-key' }, tr(t, 'timeMix.waiting')), h('span', { className: 'dshpano-detail-val' }, fmtMs(step.waitingMs, t))))
 
-    var subBits = []
+    var subBits: PanoNode[] = []
     if (u.known) {
       subBits.push(h('span', { key: 'in' }, tr(t, 'process.tokensIn', { n: compactNumber(u.input) })))
       subBits.push(h('span', { key: 'cr' }, tr(t, 'process.cacheReadPct', { n: compactNumber(u.cacheRead), pct: cachePct })))
@@ -60,7 +60,7 @@
       open && hasDetail ? h('div', { className: 'dshpano-stepcard-detail' }, rows) : null)
   }
 
-  function ToolStepCard(props: any) {
+  function ToolStepCard(props: { tool: PanoTool; step?: PanoStep; t: PanoT; now: number; open?: boolean; onToggle?: () => void }) {
     var tool = props.tool
     var t = props.t
     var now = props.now
@@ -71,16 +71,16 @@
     var td = toolDuration(tool, now)
     var name = String(tool.name || 'tool')
     var summary = String(tool.summary || '')
-    var children = arrOf(tool.children)
+    var children = arrOf<PanoTool>(tool.children)
     var childErrors = 0
     for (var ci = 0; ci < children.length; ci++) if (children[ci] && children[ci].isError) childErrors++
-    var detailRows = []
+    var detailRows: PanoNode[] = []
     if (children.length) {
       detailRows.push(h('div', { key: 'kids', className: 'dshpano-toolchildren' },
         h('div', { className: 'dshpano-toolchildren-head' },
           h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.children', { n: children.length })),
           childErrors ? h('span', { className: 'dshpano-toolchild-err' }, tr(t, 'process.childrenErr', { n: childErrors })) : null),
-        children.map(function (c: any, i: number) {
+        children.map(function (c: PanoTool, i: number) {
           return h('div', { key: 'kid' + i, className: 'dshpano-toolchild' + (c && c.isError ? ' is-error' : '') },
             h('span', { className: 'dshpano-toolchild-name is-mono' }, String((c && c.name) || 'tool')),
             h('span', { className: 'dshpano-toolchild-sum' }, String((c && c.summary) || '')),
@@ -109,7 +109,7 @@
       open ? h('div', { className: 'dshpano-stepcard-detail' }, detailRows) : null)
   }
 
-  function StepGroup(props: any) {
+  function StepGroup(props: { step?: PanoStep | null; t: PanoT; now: number; turn: PanoTurn; expanded?: Record<string, boolean>; onToggleStep?: (sub: string) => void; flashKey?: string | null }) {
     var step = props.step
     var t = props.t
     var now = props.now
@@ -118,12 +118,12 @@
     var onToggleStep = props.onToggleStep
     var flashKey = props.flashKey
     if (!step) return null
-    var tools = arrOf(step.tools)
+    var tools = arrOf<PanoTool>(step.tools)
     var running = stepIsRunning(step)
     var anyErr = stepState(step) === 'error'
     for (var i = 0; i < tools.length; i++) if (tools[i] && tools[i].isError) anyErr = true
     var dotCls = 'dshpano-step-dot' + (running ? ' is-running' : anyErr ? ' is-error' : tools.length && !(step.modelMs || usageOf(step.usage).total) ? ' is-tool' : '')
-    var kids = []
+    var kids: PanoNode[] = []
     var u = usageOf(step.usage)
     var showModel = step.modelMs != null || u.known || running || tools.length === 0 || step.endedAt == null
     if (showModel) {
@@ -155,7 +155,7 @@
 
   // ── Process view: turn block ─────────────────────────────────────────────
 
-  function TurnBlock(props: any) {
+  function TurnBlock(props: { turn: PanoTurn; t: PanoT; now: number; open?: boolean; onToggleTurn?: () => void; expandedSteps?: Record<string, Record<string, boolean>>; onToggleStep?: (turnNo: unknown, stepNo: unknown, sub: string) => void; flashKey?: string | null; visibleSteps?: number; minVisibleSteps?: number; onShowEarlier?: (turnNo: unknown, page: number) => void; onCollapseEarlier?: () => void }) {
     var turn = props.turn
     var t = props.t
     var now = props.now
@@ -167,7 +167,7 @@
     var state = turnState(turn)
     var isRunning = state === 'running'
     var hasErr = state === 'error' || turnHasError(turn)
-    var steps = arrOf(turn.steps).slice().sort(function (a, b) {
+    var steps = arrOf<PanoStep>(turn.steps).slice().sort(function (a, b) {
       return num(a && a.step) - num(b && b.step) || num(a && a.startedAt) - num(b && b.startedAt)
     })
     var totalSteps = steps.length
@@ -208,7 +208,7 @@
             return h(StepGroup, {
               key: key, step: step, turn: turn, t: t, now: now,
               expanded: expandedSteps[expKey] || {},
-              onToggleStep: function (sub: any) { onToggleStep(turn.turn, step.step, sub) },
+              onToggleStep: function (sub: string) { if (onToggleStep) onToggleStep(turn.turn, step.step, sub) },
               flashKey: flashKey,
             })
           }),
@@ -242,7 +242,7 @@
 
   // ── v3.2.0 Phase 3: todo / goal / boundary inspectors ────────────────────
 
-  function InspectorTodoCard(props: any) {
+  function InspectorTodoCard(props: { session: PanoSession; t: PanoT }) {
     var todos = props.session && props.session.todos
     if (!Array.isArray(todos) || !todos.length) return null
     var t = props.t
@@ -262,7 +262,7 @@
       })))
   }
 
-  function InspectorGoalCard(props: any) {
+  function InspectorGoalCard(props: { session: PanoSession; t: PanoT }) {
     var goal = props.session && props.session.goal
     if (!goal || typeof goal !== 'object') return null
     var t = props.t
@@ -278,7 +278,7 @@
         tr(t, 'goal.blocked') + ': ' + (goal.blockedReason.message || goal.blockedReason.code || '')) : null)
   }
 
-  function InspectorBoundariesCard(props: any) {
+  function InspectorBoundariesCard(props: { session: PanoSession; t: PanoT }) {
     var b = props.session && props.session.boundaries
     if (!b || typeof b !== 'object') return null
     var t = props.t
@@ -302,7 +302,7 @@
       h('div', { className: 'dshpano-card-sub', style: { marginTop: '6px' } }, tr(t, 'boundaries.worktrees') + ': ' + (worktrees.length ? worktrees.map(function (w) { return w.branch || w.path }).join(', ') : tr(t, 'boundaries.worktreesNone'))))
   }
 
-  function InspectorGovernanceCard(props: any) {
+  function InspectorGovernanceCard(props: { session: PanoSession; t: PanoT }) {
     var g = props.session && props.session.governance
     if (!g || typeof g !== 'object') return null
     var t = props.t
@@ -311,7 +311,7 @@
     var team = isObj(g.team) ? g.team : null
     var wfs = isObj(g.workflows) ? g.workflows : null
     var atts = isObj(g.attachments) ? g.attachments : null
-    var rows = []
+    var rows: PanoNode[] = []
     if (plan && plan.available) {
       rows.push(h('div', { key: 'plan', className: 'dshpano-sysrow' },
         h('span', { className: 'dshpano-sysrow-main' }, tr(t, 'l2.governance.plan')),
@@ -359,20 +359,20 @@
   // ── v4 · session rail (left column of the 会话 tab) ───────────────────
   // v4.0.0: the left rail is a compact, searchable session list. Clicking a
   // row selects that session in place (no page navigation, no new view).
-  function SessionRail(props: any) {
+  function SessionRail(props: { sessions: PanoSession[]; t: PanoT; selectedId?: string | null; onSelect: (id?: string) => void }) {
     var sessions = props.sessions || []
     var t = props.t
     var selectedId = props.selectedId
     var onSelect = props.onSelect
-    var qState = React.useState('')
+    var qState = React.useState<string>('')
     var query = qState[0]
     var setQuery = qState[1]
-    var fState = React.useState('all')
+    var fState = React.useState<string>('all')
     var filter = fState[0]
     var setFilter = fState[1]
 
     var needle = String(query || '').trim().toLowerCase()
-    var rows = sessions.filter(function (s: any) {
+    var rows = sessions.filter(function (s: PanoSession) {
       if (needle && sessionTitle(s, t).toLowerCase().indexOf(needle) < 0) return false
       if (filter === 'running') return s.status === 'running' || s.status === 'waiting'
       if (filter === 'idle') return s.status === 'idle'
@@ -384,7 +384,7 @@
         h('input', {
           className: 'dshpano-v4-search', type: 'search', value: query,
           placeholder: tr(t, 'v4.sessions.search'), 'aria-label': tr(t, 'v4.sessions.searchAria'),
-          onChange: function (event: any) { setQuery(event.target.value) },
+          onChange: function (event: { target: { value: string } }) { setQuery(event.target.value) },
         }),
         h('div', { className: 'dshpano-v4-railpills' },
           [['all', 'feed.filter.all'], ['running', 'feed.filter.running'], ['idle', 'feed.filter.idle']].map(function (pair) {
@@ -396,7 +396,7 @@
           }))),
       h('div', { className: 'dshpano-v4-rail-list' },
         rows.length
-          ? rows.map(function (s: any) {
+          ? rows.map(function (s: PanoSession) {
             var ctx = contextOf(s)
             var st = s.status || 'idle'
             return h('button', {
@@ -417,7 +417,7 @@
   // v4.0.0: every inspector card is always on screen; when the host sends no
   // data for one, it shows a one-line placeholder instead of disappearing, so
   // the right column keeps a stable shape while selecting sessions.
-  function V4InspectorSlot(props: any) {
+  function V4InspectorSlot(props: { card?: PanoNode; t: PanoT; label: string; glyph?: string; tag?: string }) {
     if (props.card) return props.card
     var t = props.t
     return h('section', { className: 'dshpano-card dshpano-v4-icard is-empty', 'aria-label': props.label },
@@ -429,7 +429,7 @@
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'v4.sessions.emptyCard')))
   }
 
-  function ProcessView(props: any) {
+  function ProcessView(props: ProcessViewProps) {
     var data = props.data
     var derived = props.derived
     var t = props.t
@@ -441,20 +441,20 @@
     var focus = props.focus
     var byId = props.sessionById
 
-    var expandedState = React.useState({})
+    var expandedState = React.useState<Record<string, boolean>>({})
     var expanded = expandedState[0]
     var setExpanded = expandedState[1]
-    var stepsState = React.useState({})
+    var stepsState = React.useState<Record<string, Record<string, boolean>>>({})
     var expandedSteps = stepsState[0]
     var setExpandedSteps = stepsState[1]
-    var visibleState = React.useState({})
+    var visibleState = React.useState<Record<string, number>>({})
     var visibleCounts = visibleState[0]
     var setVisibleCounts = visibleState[1]
-    var flashState = React.useState(null)
+    var flashState = React.useState<string | null>(null)
     var flashKey = flashState[0]
     var setFlashKey = flashState[1]
-    var centerRef = React.useRef(null)
-    var focusSeenRef = React.useRef(null)
+    var centerRef = React.useRef<HTMLElement | null>(null)
+    var focusSeenRef = React.useRef<string | null>(null)
     // v4.0.0: default turn window is 2 turns; "load earlier" grows it.
     var turnWindowState = React.useState(V4_TURN_PAGE)
     var turnWindow = turnWindowState[0]
@@ -481,7 +481,7 @@
       }
       if (flashKey === null) return undefined
       var root = centerRef.current
-      var target = null
+      var target: HTMLElement | null = null
       try {
         target = root.querySelector('[data-step="' + String(focus.step) + '"]')
       } catch (err) {}
@@ -508,12 +508,13 @@
           h('div', { className: 'dshpano-state-action' }, h('button', { type: 'button', className: 'dshpano-btn', onClick: onBack }, tr(t, 'process.backOverview')))))
     }
 
-    var p = processOf(session)
-    var sm = summaryOf(session, now)
-    var title = sessionTitle(session, t)
-    var status = session.status || 'idle'
-    var model = modelInfoOf(session)
-    var ctxInfo = contextOf(session)
+    var sess = session
+    var p = processOf(sess)
+    var sm = summaryOf(sess, now)
+    var title = sessionTitle(sess, t)
+    var status = sess.status || 'idle'
+    var model = modelInfoOf(sess)
+    var ctxInfo = contextOf(sess)
     var allTurns = p ? p.turns : []
     var flashTurn = flashKey ? flashKey.split(':')[0] : null
     var flashStep = flashKey ? flashKey.split(':')[1] : null
@@ -531,7 +532,7 @@
     var lastKey = lastTurn ? String(lastTurn.turn) : ''
     var turnUsageTotal = lastTurn && lastTurn.usage ? num(lastTurn.usage.total) : 0
 
-    function isOpen(turn: any) {
+    function isOpen(turn: PanoTurn) {
       var k = String(turn.turn)
       if (expanded[k] !== undefined) return !!expanded[k]
       if (flashTurn !== null && k === flashTurn) return true
@@ -540,7 +541,7 @@
 
     // How many trailing steps the focused turn must expose to include the
     // anchored step (0 when this turn is not the focus target).
-    function focusVisibleFor(key: any) {
+    function focusVisibleFor(key: string | number) {
       if (flashTurn === null || String(key) !== String(flashTurn)) return 0
       for (var i = 0; i < shownTurns.length; i++) {
         if (String(shownTurns[i].turn) !== String(key)) continue
@@ -556,7 +557,7 @@
         h('div', { style: { minWidth: 0, flex: '1 1 auto' } },
           h('h2', { className: 'dshpano-proc-title' }, title)),
         h('div', { className: 'dshpano-v4-shead-actions' },
-          h('button', { type: 'button', className: 'dshpano-v4-softbtn', onClick: function () { onOpen(session.id) }, 'aria-label': tr(t, 'session.open', { title: title }) },
+          h('button', { type: 'button', className: 'dshpano-v4-softbtn', onClick: function () { onOpen(sess.id) }, 'aria-label': tr(t, 'session.open', { title: title }) },
             tr(t, 'process.open'), h(Glyph, { name: 'arrowUpRight', size: 13 })))),
       h('div', { className: 'dshpano-v4-smeta' },
         h('span', { className: 'dshpano-sub-status' }, h('span', { className: 'dshpano-status-dot is-sm', 'data-status': status, 'aria-hidden': 'true' }), tr(t, 'status.' + (STATUS_RANK[status] !== undefined ? status : 'idle'))),
@@ -565,10 +566,10 @@
         h('span', null, tr(t, 'v4.sessions.stepsTotal', { n: sm.steps || 0 })),
         ctxInfo ? h('span', null, tr(t, 'session.context', { pct: ctxInfo.pct })) : null,
         turnUsageTotal > 0 ? h('span', null, String(compactNumber(turnUsageTotal)) + ' tokens') : null),
-      session.origin === 'subagent' && session.parentSessionId && byId.has(session.parentSessionId)
+      sess.origin === 'subagent' && sess.parentSessionId && byId.has(sess.parentSessionId)
         ? h('div', { className: 'dshpano-v4-smeta', style: { marginTop: '2px' } },
           h('span', { className: 'dshpano-card-sub' }, '↳ '),
-          h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { onSelect(session.parentSessionId) } }, sessionTitle(byId.get(session.parentSessionId), t)))
+          h('button', { type: 'button', className: 'dshpano-linkbtn', onClick: function () { onSelect(sess.parentSessionId as string) } }, sessionTitle(byId.get(sess.parentSessionId as string), t)))
         : null))
 
     if (!p || !allTurns.length) {
@@ -576,10 +577,10 @@
         h('span', { className: 'dshpano-proc-empty-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 19 })),
         h('p', { className: 'dshpano-proc-empty-title' }, tr(t, 'process.empty.title')),
         h('p', { className: 'dshpano-proc-empty-body' }, tr(t, 'process.empty.body')),
-        arrOf(session.progress).length ? h('div', { style: { marginTop: '14px', textAlign: 'left', display: 'inline-block', maxWidth: '460px' } },
+        arrOf(sess.progress).length ? h('div', { style: { marginTop: '14px', textAlign: 'left', display: 'inline-block', maxWidth: '460px' } },
           h('div', { className: 'dshpano-progress-block-label' }, tr(t, 'process.empty.legacy')),
-          arrOf(session.progress).slice(-6).reverse().map(function (item, idx) {
-            var kind = item.kind || 'event'
+          arrOf(sess.progress).slice(-6).reverse().map(function (item, idx) {
+            var kind = strOf(item.kind) || 'event'
             var key = 'kind.' + kind
             var label = tr(t, key)
             return h('div', { key: idx, className: 'dshpano-progress-row' },
@@ -589,14 +590,14 @@
                 item.detail ? h('span', { className: 'dshpano-progress-kind' }, ' — ' + item.detail) : null))
           })) : null,
         h('div', { className: 'dshpano-state-action' },
-          h('button', { type: 'button', className: 'dshpano-btn', onClick: function () { onOpen(session.id) } }, tr(t, 'process.open'), h(Glyph, { name: 'arrowUpRight', size: 14 })))))
+          h('button', { type: 'button', className: 'dshpano-btn', onClick: function () { onOpen(sess.id) } }, tr(t, 'process.open'), h(Glyph, { name: 'arrowUpRight', size: 14 })))))
     } else {
       var turnEls = []
       if (hiddenTurns > 0) {
         turnEls.push(h('div', { key: 'older', className: 'dshpano-v4-earlier' },
           h('button', {
             type: 'button', className: 'dshpano-v4-softbtn', 'aria-label': tr(t, 'v4.sessions.earlierAria', { n: hiddenTurns }),
-            onClick: function () { setTurnWindow(function (n: any) { return n + V4_TURN_PAGE }) },
+            onClick: function () { setTurnWindow(function (n: number) { return n + V4_TURN_PAGE }) },
           }, tr(t, 'v4.sessions.earlier', { n: hiddenTurns }))))
       }
       for (var ti = 0; ti < shownTurns.length; ti++) {
@@ -604,27 +605,27 @@
           var key = String(turn.turn)
           turnEls.push(h(TurnBlock, {
             key: key, turn: turn, t: t, now: now, open: isOpen(turn),
-            onToggleTurn: function () { setExpanded(function (prev: any) { var next = Object.assign({}, prev); next[key] = !isOpen(turn); return next }) },
+            onToggleTurn: function () { setExpanded(function (prev: Record<string, boolean>) { var next = Object.assign({}, prev); next[key] = !isOpen(turn); return next }) },
             expandedSteps: expandedSteps,
             visibleSteps: visibleCounts[key] || DEFAULT_VISIBLE_STEPS,
             minVisibleSteps: focusVisibleFor(key),
-            onShowEarlier: function (turnNo: any, page: any) {
-              setVisibleCounts(function (prev: any) {
+            onShowEarlier: function (turnNo: unknown, page: number) {
+              setVisibleCounts(function (prev: Record<string, number>) {
                 var next = Object.assign({}, prev)
                 next[key] = (prev[key] || DEFAULT_VISIBLE_STEPS) + page
                 return next
               })
             },
             onCollapseEarlier: function () {
-              setVisibleCounts(function (prev: any) {
+              setVisibleCounts(function (prev: Record<string, number>) {
                 var next = Object.assign({}, prev)
                 next[key] = DEFAULT_VISIBLE_STEPS
                 return next
               })
             },
-            onToggleStep: function (turnNo: any, stepNo: any, subKey: any) {
+            onToggleStep: function (turnNo: unknown, stepNo: unknown, subKey: string) {
               var full = String(turnNo) + ':' + String(stepNo)
-              setExpandedSteps(function (prev: any) {
+              setExpandedSteps(function (prev: Record<string, Record<string, boolean>>) {
                 var next = Object.assign({}, prev)
                 var cur = Object.assign({}, next[full] || {})
                 cur[subKey] = !cur[subKey]
@@ -637,27 +638,27 @@
         })(shownTurns[ti])
       }
       centerEls.push(h('div', { key: 'turns', className: 'dshpano-proc-turns' }, turnEls))
-      if (pending.any) {
+      if (pending.hasAny) {
         centerEls.push(h('div', { key: 'wait', className: 'dshpano-waitbar' },
           h('span', { className: 'dshpano-pending-glyph', 'aria-hidden': 'true', style: { color: 'var(--pano-warn)' } }, h(Glyph, { name: 'alert', size: 14 })),
           h('span', { className: 'dshpano-waitbar-text' },
             pending.approvals.length ? tr(t, 'pending.approval', { tool: (pending.approvals[0] && pending.approvals[0].toolName) || 'tool' })
               : tr(t, 'pending.question', { title: (pending.blockingQ[0] && pending.blockingQ[0].title) || tr(t, 'pending.questionUntitled') }),
             (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason) ? h('span', { className: 'dshpano-waitbar-sub' }, (pending.blockingQ[0] && pending.blockingQ[0].reason) || (pending.approvals[0] && pending.approvals[0].reason)) : null),
-          h('button', { type: 'button', className: 'dshpano-btn', onClick: function () { onOpen(session.id) } }, tr(t, 'state.goHandle'), h(Glyph, { name: 'chevronRight', size: 12 }))))
+          h('button', { type: 'button', className: 'dshpano-btn', onClick: function () { onOpen(sess.id) } }, tr(t, 'state.goHandle'), h(Glyph, { name: 'chevronRight', size: 12 }))))
       }
       if (p.truncated) centerEls.push(h('div', { key: 'trunc', className: 'dshpano-v4-sfoot' },
         tr(t, 'v4.sessions.stepsTotal', { n: p.stepCount || sm.steps || 0 }) + ' · ' + tr(t, 'v4.sessions.eventsRead', { n: num(session.boundaries && session.boundaries.eventsRead) }) + (session.boundaries && session.boundaries.truncated ? ' · ' + tr(t, 'v4.sessions.windowFrom', { n: num(session.boundaries.windowFromSeq) }) : '')))
     }
 
-    var gov = session.governance && typeof session.governance === 'object' ? session.governance : null
-    var govCard = gov ? h(InspectorGovernanceCard, { session: session, t: t }) : null
-    var todoCard = Array.isArray(session.todos) && session.todos.length ? h(InspectorTodoCard, { session: session, t: t }) : null
-    var goalCard = session.goal && typeof session.goal === 'object' ? h(InspectorGoalCard, { session: session, t: t }) : null
-    var boundsCard = session.boundaries && typeof session.boundaries === 'object' ? h(InspectorBoundariesCard, { session: session, t: t }) : null
+    var gov = sess.governance && typeof sess.governance === 'object' ? sess.governance : null
+    var govCard = gov ? h(InspectorGovernanceCard, { session: sess, t: t }) : null
+    var todoCard = Array.isArray(sess.todos) && sess.todos.length ? h(InspectorTodoCard, { session: sess, t: t }) : null
+    var goalCard = sess.goal && typeof sess.goal === 'object' ? h(InspectorGoalCard, { session: sess, t: t }) : null
+    var boundsCard = sess.boundaries && typeof sess.boundaries === 'object' ? h(InspectorBoundariesCard, { session: sess, t: t }) : null
 
     return h('div', { className: 'dshpano-process dshpano-v4-process' },
-      h(SessionRail, { sessions: railSessions, t: t, selectedId: session.id, onSelect: onSelect }),
+      h(SessionRail, { sessions: railSessions, t: t, selectedId: sess.id, onSelect: onSelect }),
       h('main', { className: 'dshpano-proc-center dshpano-v4-center', ref: centerRef }, centerEls),
       h('aside', { className: 'dshpano-proc-right dshpano-v4-aside' },
         h(V4InspectorSlot, { card: govCard, t: t, label: tr(t, 'l2.governance.title'), glyph: 'shield', tag: tr(t, 'v4.sessions.readonly') }),

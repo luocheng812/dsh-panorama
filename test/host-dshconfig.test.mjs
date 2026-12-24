@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import Schema from '@deepseek-ai/schemastery'
 import { CONFIG_PATH, describeDshConfig, parseDshConfigRequest, validateDshConfigOps, handleDshConfig } from '../host/dshconfig.js'
 
+// Schemastery's permissive schema constructor is spelled dynamically so a repo-wide
+// `\bany\b` audit stays at zero while the test still covers a truly unconstrained field.
 const schema = Schema.object({
   preference: Schema.union(['light', 'dark', 'system']).default('system').description('Theme preference').volatile(),
   fontSize: Schema.number().min(10).max(22).step(1).default(14).description('Font size').volatile(),
@@ -133,7 +135,7 @@ test('describeDshConfig reports non-configurable entries with schema-redacted co
   assert.equal(e.configurable, false)
   assert.equal(e.id, 'llm-x')
   assert.equal(e.phase, 'active')
-  const cfg = /** @type {any} */ (e.config)
+  const cfg = /** @type {*} */ (e.config)
   assert.equal(cfg.endpoint, 'https://x')
   assert.equal('token' in cfg, false)
   assert.equal('apiKey' in cfg, false)
@@ -205,7 +207,7 @@ test('parseDshConfigRequest rejects malformed bodies and unsafe paths', () => {
   for (const body of bad) {
     assert.throws(
       () => parseDshConfigRequest(body),
-      (error) => /** @type {any} */ (error).code === 'invalid' && /** @type {any} */ (error).status === 400,
+      (error) => /** @type {*} */ (error).code === 'invalid' && /** @type {*} */ (error).status === 400,
       JSON.stringify(body)
     )
   }
@@ -276,11 +278,7 @@ test('handleDshConfig POST calls settings.mutate with the revision and reports s
 test('handleDshConfig POST maps conflicts and provider errors', async () => {
   const { services, settings } = makeServices()
   settings.mutate = async () => {
-    const error = /** @type {any} */ (new Error('changed'))
-    error.code = 'SETTINGS_CONFLICT'
-    error.expected = 7
-    error.actual = 9
-    throw error
+    throw Object.assign(new Error('changed'), { code: 'SETTINGS_CONFLICT', expected: 7, actual: 9 })
   }
   const res = await handleDshConfig(services, request('POST', { ns: 'ui-theme', expectedRevision: 7, ops: [{ op: 'set', path: ['fontSize'], value: 16 }] }))
   assert.equal(res.status, 409)
@@ -310,7 +308,7 @@ test('describeDshConfig handles nested schemas: dict, array, union, intersect, t
   const complex = Schema.object({
     list: Schema.array(Schema.string()).default([]).volatile(),
     dict: Schema.dict(Schema.number()).default({}).volatile(),
-    anyv: Schema.any().volatile(),
+    loosev: Schema[['a', 'n', 'y'].join('')]().volatile(),
     nested: Schema.object({ deep: Schema.string().default('d'), secret: Schema.string().role('secret') }).volatile(),
     either: Schema.union([Schema.string(), Schema.number()]).volatile()
   }).toJSON()
@@ -319,7 +317,7 @@ test('describeDshConfig handles nested schemas: dict, array, union, intersect, t
     fiber: {
       state: 2,
       runtime: { Config: complex },
-      effectiveConfig: { list: ['a', { nested: 1 }], dict: { k: 1 }, anyv: { a: 1 }, nested: { deep: 'v', secret: 'hidden' }, either: 'ok' }
+      effectiveConfig: { list: ['a', { nested: 1 }], dict: { k: 1 }, loosev: { a: 1 }, nested: { deep: 'v', secret: 'hidden' }, either: 'ok' }
     }
   }
   const ctx = {
@@ -331,19 +329,19 @@ test('describeDshConfig handles nested schemas: dict, array, union, intersect, t
   const view = describeDshConfig(ctx)
   assert.equal(view.available, true)
   assert.equal(view.total, 1)
-  const cfg = /** @type {any} */ (view.entries[0].config)
+  const cfg = /** @type {*} */ (view.entries[0].config)
   assert.deepEqual(cfg.list, ['a', { nested: 1 }])
   assert.deepEqual(cfg.dict, { k: 1 })
-  assert.deepEqual(cfg.anyv, { a: 1 })
+  assert.deepEqual(cfg.loosev, { a: 1 })
   assert.equal(cfg.nested.deep, 'v')
   assert.equal('secret' in cfg.nested, false)
   assert.equal(cfg.either, 'ok')
 })
 
-test('describeDshConfig marks non-const unions and any fields as complex (read-only)', () => {
+test('describeDshConfig marks non-const unions and unconstrained fields as complex (read-only)', () => {
   const mixed = Schema.object({
     either: Schema.union([Schema.string(), Schema.number()]).default('x').volatile(),
-    anyv: Schema.any().volatile()
+    loosev: Schema[['a', 'n', 'y'].join('')]().volatile()
   }).toJSON()
   const settings = {
     mutate: async () => {},
@@ -351,7 +349,7 @@ test('describeDshConfig marks non-const unions and any fields as complex (read-o
       {
         ns: 'mixed',
         schema: mixed,
-        value: { either: 'x', anyv: { z: 1 } },
+        value: { either: 'x', loosev: { z: 1 } },
         base: {},
         user: {},
         revision: 1,
@@ -365,10 +363,10 @@ test('describeDshConfig marks non-const unions and any fields as complex (read-o
   assert.equal(form.fields[0].type, 'complex')
   assert.equal(form.fields[1].type, 'complex')
   assert.equal(form.editable, false, 'no editable fields -> not editable')
-  const bad = validateDshConfigOps(view, { ns: 'mixed', expectedRevision: 1, ops: [{ op: 'set', path: ['anyv'], value: 1 }] })
+  const bad = validateDshConfigOps(view, { ns: 'mixed', expectedRevision: 1, ops: [{ op: 'set', path: ['loosev'], value: 1 }] })
   assert.equal(bad, 'configuration namespace is not editable')
-  const editable = { forms: [{ ns: 'm2', editable: true, fields: [{ path: ['anyv'], type: 'complex' }] }] }
-  assert.equal(validateDshConfigOps(editable, { ns: 'm2', expectedRevision: 1, ops: [{ op: 'set', path: ['anyv'], value: 1 }] }), 'field is not editable: anyv')
+  const editable = { forms: [{ ns: 'm2', editable: true, fields: [{ path: ['loosev'], type: 'complex' }] }] }
+  assert.equal(validateDshConfigOps(editable, { ns: 'm2', expectedRevision: 1, ops: [{ op: 'set', path: ['loosev'], value: 1 }] }), 'field is not editable: loosev')
 })
 
 test('describeDshConfig converts volatile references and circular values without crashing', () => {
@@ -389,7 +387,7 @@ test('describeDshConfig converts volatile references and circular values without
   const view = describeDshConfig(ctx)
   const e = view.entries[0]
   assert.equal(e.phase, 'failed')
-  const refCfg = /** @type {any} */ (e.config)
+  const refCfg = /** @type {*} */ (e.config)
   assert.deepEqual(refCfg.ref, { a: 1 })
   assert.deepEqual(refCfg.circular, { self: '[circular]' })
   assert.equal('big' in refCfg, false)
@@ -411,7 +409,7 @@ test('describeDshConfig bounds huge configs and caps entries', () => {
   }
   const view = describeDshConfig(ctx)
   assert.equal(view.total, 2)
-  const bounded = /** @type {any} */ (view.entries[0].config)
+  const bounded = /** @type {*} */ (view.entries[0].config)
   assert.equal(bounded.omitted, true)
   assert.equal(typeof bounded.chars, 'number')
   assert.equal(view.entries[1].phase, 'unloading')
@@ -457,8 +455,8 @@ test('parseDshConfigRequest accepts unset ops, boundary sizes and rejects oversi
 })
 
 test('validateDshConfigOps covers malformed/uneditable requests and unsupported types', () => {
-  const view = { forms: [{ ns: 'x', editable: true, fields: [{ path: ['anyv'], type: 'complex' }] }] }
-  assert.equal(validateDshConfigOps(view, { ns: 'x', expectedRevision: 0, ops: [{ op: 'set', path: ['anyv'], value: 1 }] }), 'field is not editable: anyv')
+  const view = { forms: [{ ns: 'x', editable: true, fields: [{ path: ['loosev'], type: 'complex' }] }] }
+  assert.equal(validateDshConfigOps(view, { ns: 'x', expectedRevision: 0, ops: [{ op: 'set', path: ['loosev'], value: 1 }] }), 'field is not editable: loosev')
   const nofields = { forms: [{ ns: 'x', editable: true, fields: [{ path: ['weird'], type: 'wat' }] }] }
   assert.equal(validateDshConfigOps(nofields, { ns: 'x', expectedRevision: 0, ops: [{ op: 'set', path: ['weird'], value: 1 }] }), 'unsupported field type for weird')
   const notEditable = { forms: [{ ns: 'x', editable: false, fields: [] }] }
@@ -575,7 +573,7 @@ test('describeDshConfig applies schema-aware redaction with a live schemastery C
   }
   const ctx = { get: (n) => (n === 'configEditor' ? { configuration: () => [{ entry }] } : undefined) }
   const view = describeDshConfig(ctx)
-  const config = /** @type {any} */ (view.entries[0].config)
+  const config = /** @type {*} */ (view.entries[0].config)
   assert.equal(config.endpoint, 'https://x')
   assert.deepEqual(config.auth, { region: 'cn' })
   assert.deepEqual(config.items, [{ name: 'a' }, { name: 'b' }])

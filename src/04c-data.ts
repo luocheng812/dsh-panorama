@@ -1,26 +1,30 @@
 
-  function emptyBucket(t: any): any {
-    return { t: t, steps: 0, tools: 0, errors: 0, tokens: 0, calls: [] as any[], usage: null }
+  function emptyBucket(t: number): PanoBucket {
+    return { t: t, steps: 0, tools: 0, errors: 0, tokens: 0, calls: [], usage: null }
   }
 
   /** Accumulate a bucket's usage breakdown (raw host buckets carry it; derived ones do not). */
-  function addBucketUsage(slot: any, u: any) {
-    if (!u || typeof u !== 'object') return
+  function addBucketUsage(slot: PanoBucket, u: unknown) {
+    var uu = recOf(u)
+    if (!uu) return
     if (!slot.usage) slot.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
-    slot.usage.input += num(u.input); slot.usage.output += num(u.output)
-    slot.usage.cacheRead += num(u.cacheRead); slot.usage.cacheWrite += num(u.cacheWrite)
-    slot.usage.total += num(u.total) || (num(u.input) + num(u.output) + num(u.cacheRead) + num(u.cacheWrite))
+    slot.usage.input += num(uu.input); slot.usage.output += num(uu.output)
+    slot.usage.cacheRead += num(uu.cacheRead); slot.usage.cacheWrite += num(uu.cacheWrite)
+    slot.usage.total += num(uu.total) || (num(uu.input) + num(uu.output) + num(uu.cacheRead) + num(uu.cacheWrite))
+    return
   }
 
-  function normalizeActivity(data: any, sessions: any, generatedAt: any) {
-    var stats = isObj(data && data.stats) ? data.stats : null
-    var raw = stats && isObj(stats.activity) ? stats.activity : null
+
+  function normalizeActivity(data: PanoSnapshot | null | undefined, sessions: PanoSession[], generatedAt: number) {
+    var snap = data || {}
+    var stats: PanoRec = isObj(snap.stats) ? (snap.stats as PanoRec) : {}
+    var raw = isObj(stats.activity) ? (stats.activity as PanoRec) : null
     var bucketMs = raw && num(raw.bucketMs) > 0 ? num(raw.bucketMs) : 60000
-    var src = []
+    var src: PanoRec[] = []
     var derived = false
     if (raw && Array.isArray(raw.buckets) && raw.buckets.length) src = raw.buckets
     if (!src.length) {
-      var merged: Record<string, any> = {}
+      var merged: Record<string, PanoBucket> = {}
       for (var i = 0; i < sessions.length; i++) {
         var a = sessions[i] && sessions[i].activity
         if (!a || !Array.isArray(a.buckets)) continue
@@ -38,7 +42,7 @@
     }
     var t0 = generatedAt || Date.now()
     if (!src.length) {
-      var tl = arrOf(data && data.timeline)
+      var tl = arrOf<PanoRec>(snap.timeline)
       if (tl.length) { src = tl; derived = true }
     }
     if (!src.length) return { buckets: [], bucketMs: bucketMs, hasData: false, derived: false, totalSteps: 0, totalTools: 0, totalErrors: 0, totalTokens: 0 }
@@ -51,7 +55,7 @@
       }
       if (maxT > 0) lastT = Math.floor(maxT / bucketMs) * bucketMs
     }
-    var slots: any[] = []
+    var slots: PanoBucket[] = []
     for (var s = 0; s < 30; s++) slots.push(emptyBucket(lastT - (29 - s) * bucketMs))
     if (derived) {
       for (var k = 0; k < src.length; k++) {
@@ -70,7 +74,7 @@
           var found = null
           for (var c = 0; c < calls.length; c++) if (calls[c].name === item.title) { found = calls[c]; break }
           if (found) found.count++
-          else calls.push({ name: item.title, count: 1 })
+          else calls.push({ name: strOf(item.title), count: 1 })
         }
       }
     } else {
@@ -108,11 +112,12 @@
     }
   }
 
-  function deriveView(data: any, now: any) {
-    var sessions = arrOf(data && data.sessions)
-    var workspaces = arrOf(data && data.workspaces)
-    var jobs = arrOf(data && data.jobs)
-    var stats = isObj(data && data.stats) ? data.stats : {}
+  function deriveView(data: PanoSnapshot | null | undefined, now: number) {
+    var snap = data || {}
+    var sessions = arrOf<PanoSession>(snap.sessions)
+    var workspaces = arrOf<PanoWorkspace>(snap.workspaces)
+    var jobs = arrOf<PanoJob>(snap.jobs)
+    var stats: PanoRec = isObj(snap.stats) ? (snap.stats as PanoRec) : {}
     var top = [], subs = []
     for (var i = 0; i < sessions.length; i++) {
       if (sessions[i].origin === 'subagent') subs.push(sessions[i])
@@ -141,7 +146,7 @@
       pendingApprovals = num(stats.pendingApprovals)
       pendingQuestions = num(stats.pendingQuestions)
     }
-    var activity = normalizeActivity(data, sessions, num(data && data.generatedAt) || now)
+    var activity = normalizeActivity(snap, sessions, num(snap.generatedAt) || now)
     // KPI reads the SAME 30-minute buckets as the Activity pulse — never
     // stats.steps/toolCalls/toolErrors, which are the retained-process window
     // (up to 4 turns / 40 steps) and used to disagree with the pulse on screen.
@@ -154,7 +159,7 @@
     // total; then the hint falls back to that total (never to the all-time
     // session sum, which is a different scope).
     var kpiUsage30 = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, known: false }
-    var u30: any = null
+    var u30: unknown = null
     for (var ku = 0; ku < activity.buckets.length; ku++) {
       u30 = activity.buckets[ku] && activity.buckets[ku].usage
       if (isObj(u30)) {
@@ -197,7 +202,7 @@
     var toolMs = stats.toolMs !== undefined ? num(stats.toolMs) : summTool
     var waitingMs = stats.waitingMs !== undefined ? num(stats.waitingMs) : summWait
     var otherMs = stats.otherMs !== undefined ? num(stats.otherMs) : summOther
-    var mix: any = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0 }
+    var mix: PanoMix = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0, sum: 0 }
     mix.sum = modelMs + toolMs + waitingMs + otherMs
     var activeSessions = stats.activeSessions !== undefined ? num(stats.activeSessions) : (running + waiting + background)
     // Local-day roll-up. Hosts that know the day send stats.today; older
@@ -210,7 +215,7 @@
       var todaySessions = 0
       for (var ts = 0; ts < sessions.length; ts++) {
         var td = sessions[ts].today
-        if (sessions[ts].origin !== 'subagent' && isObj(td) && (num(td.turns) > 0 || num(td.steps) > 0 || num(td.toolCalls) > 0 || num(td.toolErrors) > 0 || num(td.usage && td.usage.total) > 0)) todaySessions++
+        if (sessions[ts].origin !== 'subagent' && isObj(td) && (num(td.turns) > 0 || num(td.steps) > 0 || num(td.toolCalls) > 0 || num(td.toolErrors) > 0 || num(recOf(td.usage)?.total) > 0)) todaySessions++
       }
       today = {
         sessions: todaySessions, turns: num(stToday.turns), steps: num(stToday.steps), toolCalls: num(stToday.toolCalls), toolErrors: num(stToday.toolErrors),
@@ -223,12 +228,12 @@
     // v3.2.0: goal roll-up from the per-session goal projection (null when the
     // host does not send goal data at all, so the UI can hide rather than fake 0).
     var goalItems = []
-    var goalSummary: Record<string, any> = { total: 0, active: 0, paused: 0, blocked: 0, complete: 0 }
+    var goalSummary: Record<string, number> = { total: 0, active: 0, paused: 0, blocked: 0, complete: 0 }
     for (var gi = 0; gi < sessions.length; gi++) {
       var gs = sessions[gi]
       var gv = gs && gs.goal
       if (!isObj(gv)) continue
-      var gphase = gv.phase || 'active'
+      var gphase = strOf(gv.phase) || 'active'
       goalSummary.total++
       if (goalSummary[gphase] !== undefined) goalSummary[gphase]++
       goalItems.push({
@@ -254,9 +259,9 @@
   }
 
   /** Children (subagents) of a session, active first then recent. */
-  function sessionSort(a: any, b: any) {
-    var ra = (STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status])
-    var rb = (STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status])
+  function sessionSort(a: PanoSession, b: PanoSession) {
+    var ra = (STATUS_RANK[a.status || ''] === undefined ? 9 : STATUS_RANK[a.status || ''])
+    var rb = (STATUS_RANK[b.status || ''] === undefined ? 9 : STATUS_RANK[b.status || ''])
     if (ra !== rb) return ra - rb
     return (b.lastEventAt || 0) - (a.lastEventAt || 0)
   }

@@ -126,7 +126,7 @@ test('skills and models domains read optional services and stay isolated on erro
   const sm = makeSession({ id: 'Y', events: [], seq: 0 })
   const { ctx } = makeCtx([sm])
   const base = ctx.get.bind(ctx)
-  ctx.get = /** @type {any} */ (
+  ctx.get = /** @type {*} */ (
     (name) => {
       if (name === 'skills')
         return {
@@ -206,7 +206,7 @@ test('deliverables: presented files and workspace/changes summaries are read-onl
   const sm = makeSession({ id: 'DEL', events, seq: 3 })
   const { ctx } = makeCtx([sm])
   const orig = ctx.get.bind(ctx)
-  ctx.get = /** @type {any} */ (
+  ctx.get = /** @type {*} */ (
     (name) => {
       if (name === 'workspaceChanges')
         return {
@@ -344,7 +344,7 @@ test('top-level governance domains: permission presets, telemetry, credentials n
   const orig = ctx.get.bind(ctx)
   const agent = { id: 'TOP', session: sm }
   const calls = []
-  ctx.get = /** @type {any} */ (
+  ctx.get = /** @type {*} */ (
     (name) => {
       if (name === 'permissionPresets')
         return {

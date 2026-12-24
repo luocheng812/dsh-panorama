@@ -267,7 +267,7 @@ test('v4 replaces the coverage card with four system groups that state unavailab
 
 test('a second model re-introduces per-card chips and a model-count toolbar hint', () => {
   assert.match(page, /modelCount > 1/)
-  assert.match(sessionJs, /props\.modelCount > 1 && model\.id/)
+  assert.match(sessionJs, /\(props\.modelCount \|\| 0\) > 1 && model\.id/)
   assert.match(page, /toolbar\.models/)
   assert.match(data, /kpiSteps/)
 })
@@ -310,7 +310,7 @@ test('Today card is labelled as a local-day roll-up and never fakes unknown coun
 
 test('session list is flat (no workspace grouping) and uses the fixed status order', () => {
   const side = read('08-sidebars.ts')
-  const feed = side.slice(side.indexOf('function Feed(props: any) {'))
+  const feed = side.slice(side.indexOf('function Feed('))
   assert.doesNotMatch(feed, /dshpano-ws-head/)
   assert.doesNotMatch(feed, /dshpano-ws-title/)
   assert.match(feed, /filtered\.slice\(\)\.sort\(sessionSort\)|ordered = filtered\.slice\(\)\.sort\(sessionSort\)/)
@@ -374,7 +374,7 @@ test('v4 session tab right column has governance, todo, goal, boundary cards in 
   assert.match(proc, /function InspectorTodoCard\([^)]*\)/)
   assert.match(proc, /function InspectorGoalCard\([^)]*\)/)
   assert.match(proc, /function InspectorBoundariesCard\([^)]*\)/)
-  const pv = proc.slice(proc.indexOf('function ProcessView(props: any) {'))
+  const pv = proc.slice(proc.indexOf('function ProcessView('))
   const order = ['h(InspectorGovernanceCard', 'h(InspectorTodoCard', 'h(InspectorGoalCard', 'h(InspectorBoundariesCard'].map((n) => pv.indexOf(n))
   assert.ok(
     order.every((x) => x >= 0),
@@ -527,7 +527,7 @@ test('L2 governance inspector card reads session.governance and masks missing', 
   const proc = read('09-process.ts')
   assert.match(proc, /function InspectorGovernanceCard\([^)]*\)/)
   assert.match(proc, /var g = props\.session && props\.session\.governance/)
-  assert.match(proc, /h\(InspectorGovernanceCard, \{ session: session, t: t \}\)/)
+  assert.match(proc, /h\(InspectorGovernanceCard, \{ session: (?:session|sess), t: t \}\)/)
   assert.match(proc, /l2\.governance\.plan/)
   assert.match(proc, /l2\.governance\.permission/)
   assert.match(proc, /l2\.governance\.team/)
@@ -586,7 +586,7 @@ test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard
   assert.match(page, /window\.history\.replaceState\(null, '', next\)/)
   assert.match(page, /window\.addEventListener\('hashchange', onHashChange\)/)
   assert.match(page, /function readSavedTab\([^)]*\) \{ return readPref\(V4_TAB_KEY, V4_TABS, null\) \}/)
-  assert.match(page, /function readSavedDefaultTab\([^)]*\) \{ return readPref\(V4_DEFAULT_TAB_KEY, \['now', 'sessions', 'system'\], 'now'\) \}/)
+  assert.match(page, /function readSavedDefaultTab\([^)]*\)[^{]*\{ return readPref\(V4_DEFAULT_TAB_KEY, \['now', 'sessions', 'system'\], 'now'\)(?: \|\| 'now')? \}/)
   assert.match(page, /var initial = h0 \? h0\.tab : \(view === 'process' \? 'sessions' : \(saved \|\| readSavedDefaultTab\(\)\)\)/)
   assert.match(read('00-header.ts'), /var V4_TAB_KEY = 'dsh\.panorama\.tab'/)
   assert.match(page, /aria-selected': tab === id \? 'true' : 'false'/)
@@ -602,7 +602,7 @@ test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard
 
 test('v4 theme: light/dark token sets, auto via prefers-color-scheme, persisted preference', () => {
   assert.match(read('00-header.ts'), /var V4_THEME_KEY = 'dsh\.panorama\.theme'/)
-  assert.match(page, /function readSavedTheme\([^)]*\) \{ return readPref\(V4_THEME_KEY, \['auto', 'light', 'dark'\], 'auto'\) \}/)
+  assert.match(page, /function readSavedTheme\([^)]*\)[^{]*\{ return readPref\(V4_THEME_KEY, \['auto', 'light', 'dark'\], 'auto'\)(?: \|\| 'auto')? \}/)
   assert.match(page, /function saveTheme\([^)]*\)/)
   assert.match(page, /window\.matchMedia\('\(prefers-color-scheme: dark\)'\)/)
   assert.match(page, /'data-theme': resolvedTheme, 'data-density': density, 'data-tab': tab/)
@@ -627,11 +627,11 @@ test('v4 theme: light/dark token sets, auto via prefers-color-scheme, persisted 
 test('v4 settings tab: four preference rows, browser-local only, all option sets match storage', () => {
   assert.match(page, /function SettingsTab\([^)]*\)/)
   assert.match(page, /function ThemeSwitch\([^)]*\)/)
-  const st = page.slice(page.indexOf('function SettingsTab(props: any) {'))
+  const st = page.slice(page.indexOf('function SettingsTab('))
   assert.equal((st.match(/row\('v4\.settings\./g) || []).length, 4, 'exactly four rows')
   for (const k of ['v4.settings.theme', 'v4.settings.refresh', 'v4.settings.defaultTab', 'v4.settings.density']) assert.ok(st.includes("'" + k + "'"), k)
   assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
-  assert.match(page, /function readSavedDensity\([^)]*\) \{ return readPref\(V4_DENSITY_KEY, \['comfortable', 'compact'\], 'comfortable'\) \}/)
+  assert.match(page, /function readSavedDensity\([^)]*\)[^{]*\{ return readPref\(V4_DENSITY_KEY, \['comfortable', 'compact'\], 'comfortable'\)(?: \|\| 'comfortable')? \}/)
   assert.match(read('00-header.ts'), /var V4_DENSITY_KEY = 'dsh\.panorama\.density'/)
   assert.match(read('00-header.ts'), /var V4_DEFAULT_TAB_KEY = 'dsh\.panorama\.defaultTab'/)
   assert.match(read('00-header.ts'), /var REFRESH_OPTIONS = \[0, 10000, 30000, 60000\]/)
@@ -659,7 +659,7 @@ test('v4 会话 tab: left rail (search + filter), 2-turn window and earlier cont
   assert.match(processJs, /'aria-current': s\.id === selectedId \? 'true' : 'false'/)
   assert.match(processJs, /var turnWindowState = React\.useState\(V4_TURN_PAGE\)/)
   assert.match(processJs, /var shownStart = Math\.max\(0, allTurns\.length - turnWindow\)/)
-  assert.match(processJs, /setTurnWindow\(function \(n(: any)?\) \{ return n \+ V4_TURN_PAGE \}\)/)
+  assert.match(processJs, /setTurnWindow\(function \(n(: number)?\) \{ return n \+ V4_TURN_PAGE \}\)/)
   assert.match(processJs, /tr\(t, 'v4\.sessions\.earlier', \{ n: hiddenTurns \}\)/)
   assert.match(processJs, /h\(SessionRail, \{ sessions: railSessions/)
   assert.match(processJs, /dshpano-process dshpano-v4-process/)
@@ -680,10 +680,10 @@ test('v4 此刻 tab: compact card keeps context/jobs/todos/subagents/model meta 
   assert.match(sessionJs, /tr\(t, 'session\.jobsCount', \{ n: jobs\.length \}\)/)
   assert.match(sessionJs, /v4\.sessions\.todosN/)
   assert.match(sessionJs, /v4\.sessions\.subagentsN/)
-  assert.match(sessionJs, /props\.modelCount > 1 && model\.id/)
+  assert.match(sessionJs, /\(props\.modelCount \|\| 0\) > 1 && model\.id/)
   assert.match(sessionJs, /isIdle \? tr\(t, 'v4\.sessions\.idleLine'\) : stage\.label/)
   assert.match(sessionJs, /dshpano-v4-ctxbar/)
-  // the overview no longer has any fold/details markup
+  // the overview no longer carries fold/details markup
   assert.ok(!page.includes('function Fold'))
   assert.ok(!page.includes('FoldSessionRow'))
 })
@@ -730,7 +730,7 @@ test('v4 CSS keeps the visual rules: 12px floor, 12px radii on cards, responsive
 })
 
 test('tool step card renders nested PTC child calls (children[]) with count and error state', () => {
-  assert.match(processJs, /var children = arrOf\(tool\.children\)/)
+  assert.match(processJs, /var children = arrOf(?:<PanoTool>)?\(tool\.children\)/)
   assert.match(processJs, /dshpano-toolchildren/)
   assert.match(processJs, /dshpano-toolchild-name/)
   assert.match(processJs, /process\.childrenShort/)
@@ -744,7 +744,7 @@ test('tool step card renders nested PTC child calls (children[]) with count and 
 // ── v5 · DSH live config card (settings tab) ─────────────────────────────
 test('v5 settings tab mounts DshConfigCard; local preference rows stay fetch-free', () => {
   assert.match(page, /h\(DshConfigCard, \{ t: t \}\)/)
-  const st = page.slice(page.indexOf('function SettingsTab(props: any) {'), page.indexOf('// ── v4 · the page'))
+  const st = page.slice(page.indexOf('function SettingsTab('), page.indexOf('// ── v4 · the page'))
   assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
   assert.match(read('11-config.ts'), /function DshConfigCard\([^)]*\)/)
   assert.match(read('11-config.ts'), /function DshConfigForm\([^)]*\)/)
@@ -755,7 +755,7 @@ test('v5 config card only uses the dedicated config URL and same-origin credenti
   const cfg = read('11-config.ts')
   assert.match(read('00-header.ts'), /var CONFIG_URL = 'api\/dsh-panorama\/config'/)
   assert.match(cfg, /function dshConfigGet\(\)/)
-  assert.match(cfg, /function dshConfigPost\(payload: any\)/)
+  assert.match(cfg, /function dshConfigPost\(payload: PanoConfigPostPayload\)/)
   assert.match(cfg, /method: 'POST'/)
   assert.match(cfg, /'content-type': 'application\/json'/)
   assert.match(cfg, /credentials: 'same-origin'/)
@@ -764,8 +764,8 @@ test('v5 config card only uses the dedicated config URL and same-origin credenti
 
 test('v5 config card stages edits, validates inputs, reports conflicts and unsets nothing by accident', () => {
   const cfg = read('11-config.ts')
-  assert.match(cfg, /function dshParseText\(field: any, text: any\)/)
-  assert.match(cfg, /function dshFieldDraft\(field: any\)/)
+  assert.match(cfg, /function dshParseText\(field: PanoConfigField, text: unknown\)/)
+  assert.match(cfg, /function dshFieldDraft\(field: PanoConfigField\)/)
   assert.match(cfg, /ops\.push\(\{ op: 'set', path: \[key\], value: parsed \}\)/)
   assert.match(cfg, /if \(bad \|\| ops\.length === 0\)/)
   assert.match(cfg, /err\.code === 'conflict'/)

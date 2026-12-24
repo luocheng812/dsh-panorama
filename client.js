@@ -1303,7 +1303,7 @@
   function tr(t, key, params) {
     var s
     try {
-      s = t(key, params)
+      s = typeof t === 'function' ? t(key, params) : undefined
     } catch (err) {
       s = undefined
     }
@@ -1403,9 +1403,10 @@
   }
   function errorText(error, t) {
     if (!error) return ''
-    if (error.code === 'http') return tr(t, 'error.http', { status: error.status })
-    if (error.code === 'invalid') return tr(t, 'error.invalid')
-    if (error.code === 'network') return tr(t, 'error.network')
+    var e = error
+    if (e.code === 'http') return tr(t, 'error.http', { status: e.status })
+    if (e.code === 'invalid') return tr(t, 'error.invalid')
+    if (e.code === 'network') return tr(t, 'error.network')
     return tr(t, 'error.unknown')
   }
   /** GET the snapshot from the Host. Errors carry a `code` for the UI. */
@@ -2720,9 +2721,15 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   function arrOf(v) {
     return Array.isArray(v) ? v : []
   }
+  function recOf(v) {
+    return isObj(v) ? v : null
+  }
+  function strOf(v) {
+    return v === null || v === undefined ? '' : String(v)
+  }
   /** Pending items that genuinely block on the user (continued asks do not). */
   function blockingPendingCount(session) {
-    var p = (session && session.pending) || {}
+    var p = recOf(session && session.pending) || {}
     var approvals = arrOf(p.approvals).length
     var questions = arrOf(p.questions)
     var blocking = 0
@@ -2732,7 +2739,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     return approvals + blocking
   }
   function pendingInfo(session) {
-    var p = (session && session.pending) || {}
+    var p = recOf(session && session.pending) || {}
     var approvals = arrOf(p.approvals)
     var questions = arrOf(p.questions)
     var queued = arrOf(p.queued)
@@ -2750,7 +2757,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       continuedQ: continuedQ,
       queued: queued,
       count: approvals.length + blockingQ.length,
-      any: approvals.length + blockingQ.length + continuedQ.length + queued.length > 0
+      hasAny: approvals.length + blockingQ.length + continuedQ.length + queued.length > 0
     }
   }
   function shortId(id) {
@@ -2787,7 +2794,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     return parts[parts.length - 1] || String(s || '')
   }
   function tokensOf(session) {
-    var tk = (session && session.tokens) || {}
+    var tk = recOf(session && session.tokens) || {}
     var input = num(tk.input)
     var output = num(tk.output)
     var cacheRead = num(tk.cacheRead)
@@ -2922,8 +2929,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 
   /** Normalised process summary. Falls back to computing from process steps. */
   function summaryOf(session, now) {
-    var ps = isObj(session && session.processSummary) ? session.processSummary : null
-    var p = processOf(session)
+    var snap = session || {}
+    var ps = isObj(snap.processSummary) ? snap.processSummary : null
+    var p = processOf(snap)
     var out = { turns: 0, steps: 0, toolCalls: 0, toolErrors: 0, modelMs: 0, toolMs: 0, waitingMs: 0, otherMs: 0, totalMs: 0, currentTurnMs: 0, known: false, hasErrors: false }
     if (ps) {
       out.turns = num(ps.turns)
@@ -2938,7 +2946,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       out.currentTurnMs = num(ps.currentTurnMs)
       out.known = true
     }
-    if (p && p.turns.length) {
+    if (p && p.turns && p.turns.length) {
       var totalSteps = 0,
         totalTools = 0,
         totalErrors = 0,
@@ -2976,7 +2984,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       if (!out.steps) out.steps = totalSteps
       if (!out.toolCalls) out.toolCalls = totalTools
     }
-    var lastTurn = p && p.turns.length ? p.turns[p.turns.length - 1] : null
+    var lastTurn = p && p.turns && p.turns.length ? p.turns[p.turns.length - 1] : null
     if (!out.currentTurnMs && lastTurn) out.currentTurnMs = num(turnDuration(lastTurn, now))
     if (!out.totalMs) out.totalMs = out.modelMs + out.toolMs + out.waitingMs
     out.hasErrors = out.toolErrors > 0
@@ -2987,7 +2995,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       var since = num(session.activeSince)
       if (since > 0) return Math.max(0, now - since)
     }
-    if (p && p.turns.length) {
+    if (p && p.turns && p.turns.length) {
       var last = p.turns[p.turns.length - 1]
       var d = turnDuration(last, now)
       if (d != null) return d
@@ -3000,17 +3008,20 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   }
   /** Accumulate a bucket's usage breakdown (raw host buckets carry it; derived ones do not). */
   function addBucketUsage(slot, u) {
-    if (!u || typeof u !== 'object') return
+    var uu = recOf(u)
+    if (!uu) return
     if (!slot.usage) slot.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
-    slot.usage.input += num(u.input)
-    slot.usage.output += num(u.output)
-    slot.usage.cacheRead += num(u.cacheRead)
-    slot.usage.cacheWrite += num(u.cacheWrite)
-    slot.usage.total += num(u.total) || num(u.input) + num(u.output) + num(u.cacheRead) + num(u.cacheWrite)
+    slot.usage.input += num(uu.input)
+    slot.usage.output += num(uu.output)
+    slot.usage.cacheRead += num(uu.cacheRead)
+    slot.usage.cacheWrite += num(uu.cacheWrite)
+    slot.usage.total += num(uu.total) || num(uu.input) + num(uu.output) + num(uu.cacheRead) + num(uu.cacheWrite)
+    return
   }
   function normalizeActivity(data, sessions, generatedAt) {
-    var stats = isObj(data && data.stats) ? data.stats : null
-    var raw = stats && isObj(stats.activity) ? stats.activity : null
+    var snap = data || {}
+    var stats = isObj(snap.stats) ? snap.stats : {}
+    var raw = isObj(stats.activity) ? stats.activity : null
     var bucketMs = raw && num(raw.bucketMs) > 0 ? num(raw.bucketMs) : 60000
     var src = []
     var derived = false
@@ -3037,7 +3048,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
     var t0 = generatedAt || Date.now()
     if (!src.length) {
-      var tl = arrOf(data && data.timeline)
+      var tl = arrOf(snap.timeline)
       if (tl.length) {
         src = tl
         derived = true
@@ -3076,7 +3087,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
               break
             }
           if (found) found.count++
-          else calls.push({ name: item.title, count: 1 })
+          else calls.push({ name: strOf(item.title), count: 1 })
         }
       }
     } else {
@@ -3130,10 +3141,11 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
   }
   function deriveView(data, now) {
-    var sessions = arrOf(data && data.sessions)
-    var workspaces = arrOf(data && data.workspaces)
-    var jobs = arrOf(data && data.jobs)
-    var stats = isObj(data && data.stats) ? data.stats : {}
+    var snap = data || {}
+    var sessions = arrOf(snap.sessions)
+    var workspaces = arrOf(snap.workspaces)
+    var jobs = arrOf(snap.jobs)
+    var stats = isObj(snap.stats) ? snap.stats : {}
     var top = [],
       subs = []
     for (var i = 0; i < sessions.length; i++) {
@@ -3167,7 +3179,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       pendingApprovals = num(stats.pendingApprovals)
       pendingQuestions = num(stats.pendingQuestions)
     }
-    var activity = normalizeActivity(data, sessions, num(data && data.generatedAt) || now)
+    var activity = normalizeActivity(snap, sessions, num(snap.generatedAt) || now)
     // KPI reads the SAME 30-minute buckets as the Activity pulse — never
     // stats.steps/toolCalls/toolErrors, which are the retained-process window
     // (up to 4 turns / 40 steps) and used to disagree with the pulse on screen.
@@ -3242,7 +3254,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var toolMs = stats.toolMs !== undefined ? num(stats.toolMs) : summTool
     var waitingMs = stats.waitingMs !== undefined ? num(stats.waitingMs) : summWait
     var otherMs = stats.otherMs !== undefined ? num(stats.otherMs) : summOther
-    var mix = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0 }
+    var mix = { modelMs: modelMs, toolMs: toolMs, waitingMs: waitingMs, otherMs: otherMs, totalMs: stats.totalMs !== undefined ? num(stats.totalMs) : 0, sum: 0 }
     mix.sum = modelMs + toolMs + waitingMs + otherMs
     var activeSessions = stats.activeSessions !== undefined ? num(stats.activeSessions) : running + waiting + background
     // Local-day roll-up. Hosts that know the day send stats.today; older
@@ -3258,7 +3270,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         if (
           sessions[ts].origin !== 'subagent' &&
           isObj(td) &&
-          (num(td.turns) > 0 || num(td.steps) > 0 || num(td.toolCalls) > 0 || num(td.toolErrors) > 0 || num(td.usage && td.usage.total) > 0)
+          (num(td.turns) > 0 || num(td.steps) > 0 || num(td.toolCalls) > 0 || num(td.toolErrors) > 0 || num(recOf(td.usage)?.total) > 0)
         )
           todaySessions++
       }
@@ -3293,7 +3305,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       var gs = sessions[gi]
       var gv = gs && gs.goal
       if (!isObj(gv)) continue
-      var gphase = gv.phase || 'active'
+      var gphase = strOf(gv.phase) || 'active'
       goalSummary.total++
       if (goalSummary[gphase] !== undefined) goalSummary[gphase]++
       goalItems.push({
@@ -3341,8 +3353,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   }
   /** Children (subagents) of a session, active first then recent. */
   function sessionSort(a, b) {
-    var ra = STATUS_RANK[a.status] === undefined ? 9 : STATUS_RANK[a.status]
-    var rb = STATUS_RANK[b.status] === undefined ? 9 : STATUS_RANK[b.status]
+    var ra = STATUS_RANK[a.status || ''] === undefined ? 9 : STATUS_RANK[a.status || '']
+    var rb = STATUS_RANK[b.status || ''] === undefined ? 9 : STATUS_RANK[b.status || '']
     if (ra !== rb) return ra - rb
     return (b.lastEventAt || 0) - (a.lastEventAt || 0)
   }
@@ -3687,8 +3699,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   function stageView(session, t) {
     var stage = session.stage || {}
     var code = stage.code || 'idle'
-    var approvals = (session.pending && session.pending.approvals) || []
-    var questions = (session.pending && session.pending.questions) || []
+    var approvals = arrOf(session.pending && session.pending.approvals)
+    var questions = arrOf(session.pending && session.pending.questions)
     if (code === 'waiting') {
       if (approvals.length > 0) {
         return { glyph: 'shield', label: tr(t, 'stage.waitingApproval', { tool: approvals[0].toolName || 'tool' }), detail: approvals[0].reason || '' }
@@ -3820,7 +3832,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         { className: 'dshpano-v4-sess-meta' },
         meta,
         model.id
-          ? props.modelCount > 1 && model.id
+          ? (props.modelCount || 0) > 1 && model.id
             ? h('span', { key: 'model', className: 'dshpano-model-chip dshpano-v4-sess-model', title: tr(t, 'session.modelLabel', { model: model.id }) }, modelShort)
             : h('span', { key: 'model', className: 'dshpano-v4-sess-model' }, modelShort)
           : null
@@ -3929,7 +3941,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var rows = []
     rows.push({ key: 'sc', label: tr(t, 'today.sessions'), value: hasCounts ? fullNumber(today.sessions) + ' / ' + fullNumber(today.turns) : '—' })
     rows.push({ key: 'st', label: tr(t, 'today.steps'), value: hasCounts ? fullNumber(today.steps) + ' / ' + fullNumber(today.toolCalls) : '—' })
-    rows.push({ key: 'er', label: tr(t, 'today.errors'), value: hasCounts ? fullNumber(today.toolErrors) : '—', warn: hasCounts && today.toolErrors > 0 })
+    rows.push({ key: 'er', label: tr(t, 'today.errors'), value: hasCounts ? fullNumber(today.toolErrors) : '—', warn: hasCounts && num(today.toolErrors) > 0 })
     rows.push({ key: 'tk', label: tr(t, 'today.tokens'), value: compactNumber(u.input) + ' / ' + compactNumber(u.output) })
     return h(
       'section',
@@ -3961,8 +3973,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var totalJobs = d.jobs.length
     var autoAvail = auto && auto.available
     var autoText = autoAvail
-      ? auto.active > 0
-        ? tr(t, 'outside.autoValue', { active: auto.active, time: auto.nextRunAt ? fmtClock(auto.nextRunAt) : '—' })
+      ? num(auto.active) > 0
+        ? tr(t, 'outside.autoValue', { active: num(auto.active), time: auto.nextRunAt ? fmtClock(auto.nextRunAt) : '—' })
         : tr(t, 'outside.autoNone')
       : '—'
     var rows = [
@@ -4014,11 +4026,11 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       return s.origin !== 'subagent'
     })
     var topIds = {}
-    for (var t0 = 0; t0 < top.length; t0++) topIds[top[t0].id] = true
+    for (var t0 = 0; t0 < top.length; t0++) topIds[top[t0].id || ''] = true
     var extra = []
     for (var si = 0; si < sessions.length; si++) {
       var s = sessions[si]
-      if (s.origin === 'subagent' && s.status !== 'idle' && !topIds[s.id]) {
+      if (s.origin === 'subagent' && s.status !== 'idle' && !topIds[s.id || '']) {
         var pp = s.parentSessionId ? byId.get(s.parentSessionId) : null
         if (pp && pp.origin !== 'subagent' && pp.status !== 'idle') continue
         extra.push(s)
@@ -4070,7 +4082,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           'div',
           { key: 'list', className: 'dshpano-ws-body' },
           ordered.map(function (s) {
-            var kids = (childrenByParent[s.id] || []).filter(function (k) {
+            var kids = (childrenByParent[s.id || ''] || []).filter(function (k) {
               return k.status !== 'idle'
             })
             return h(SessionCard, { key: s.id, session: s, t: t, now: now, onOpen: onOpen, onProcess: onProcess, kids: kids, modelCount: props.modelCount })
@@ -4194,7 +4206,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           'div',
           { key: 'stream', className: 'dshpano-detail-line' },
           h('span', { className: 'dshpano-detail-key' }, tr(t, 'process.streamSpan')),
-          h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(step.streamStartAt) + ' → ' + fmtClock(step.streamEndAt))
+          h('span', { className: 'dshpano-detail-val is-plain' }, fmtClock(num(step.streamStartAt)) + ' → ' + fmtClock(num(step.streamEndAt)))
         )
       )
     }
@@ -4520,7 +4532,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
                 now: now,
                 expanded: expandedSteps[expKey] || {},
                 onToggleStep: function (sub) {
-                  onToggleStep(turn.turn, step.step, sub)
+                  if (onToggleStep) onToggleStep(turn.turn, step.step, sub)
                 },
                 flashKey: flashKey
               })
@@ -5014,12 +5026,13 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         )
       )
     }
-    var p = processOf(session)
-    var sm = summaryOf(session, now)
-    var title = sessionTitle(session, t)
-    var status = session.status || 'idle'
-    var model = modelInfoOf(session)
-    var ctxInfo = contextOf(session)
+    var sess = session
+    var p = processOf(sess)
+    var sm = summaryOf(sess, now)
+    var title = sessionTitle(sess, t)
+    var status = sess.status || 'idle'
+    var model = modelInfoOf(sess)
+    var ctxInfo = contextOf(sess)
     var allTurns = p ? p.turns : []
     var flashTurn = flashKey ? flashKey.split(':')[0] : null
     var flashStep = flashKey ? flashKey.split(':')[1] : null
@@ -5078,7 +5091,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
                 type: 'button',
                 className: 'dshpano-v4-softbtn',
                 onClick: function () {
-                  onOpen(session.id)
+                  onOpen(sess.id)
                 },
                 'aria-label': tr(t, 'session.open', { title: title })
               },
@@ -5108,7 +5121,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           ctxInfo ? h('span', null, tr(t, 'session.context', { pct: ctxInfo.pct })) : null,
           turnUsageTotal > 0 ? h('span', null, String(compactNumber(turnUsageTotal)) + ' tokens') : null
         ),
-        session.origin === 'subagent' && session.parentSessionId && byId.has(session.parentSessionId)
+        sess.origin === 'subagent' && sess.parentSessionId && byId.has(sess.parentSessionId)
           ? h(
               'div',
               { className: 'dshpano-v4-smeta', style: { marginTop: '2px' } },
@@ -5119,10 +5132,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
                   type: 'button',
                   className: 'dshpano-linkbtn',
                   onClick: function () {
-                    onSelect(session.parentSessionId)
+                    onSelect(sess.parentSessionId)
                   }
                 },
-                sessionTitle(byId.get(session.parentSessionId), t)
+                sessionTitle(byId.get(sess.parentSessionId), t)
               )
             )
           : null
@@ -5136,16 +5149,16 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           h('span', { className: 'dshpano-proc-empty-icon', 'aria-hidden': 'true' }, h(Glyph, { name: 'activity', size: 19 })),
           h('p', { className: 'dshpano-proc-empty-title' }, tr(t, 'process.empty.title')),
           h('p', { className: 'dshpano-proc-empty-body' }, tr(t, 'process.empty.body')),
-          arrOf(session.progress).length
+          arrOf(sess.progress).length
             ? h(
                 'div',
                 { style: { marginTop: '14px', textAlign: 'left', display: 'inline-block', maxWidth: '460px' } },
                 h('div', { className: 'dshpano-progress-block-label' }, tr(t, 'process.empty.legacy')),
-                arrOf(session.progress)
+                arrOf(sess.progress)
                   .slice(-6)
                   .reverse()
                   .map(function (item, idx) {
-                    var kind = item.kind || 'event'
+                    var kind = strOf(item.kind) || 'event'
                     var key = 'kind.' + kind
                     var label = tr(t, key)
                     return h(
@@ -5172,7 +5185,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
                 type: 'button',
                 className: 'dshpano-btn',
                 onClick: function () {
-                  onOpen(session.id)
+                  onOpen(sess.id)
                 }
               },
               tr(t, 'process.open'),
@@ -5255,7 +5268,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         })(shownTurns[ti])
       }
       centerEls.push(h('div', { key: 'turns', className: 'dshpano-proc-turns' }, turnEls))
-      if (pending.any) {
+      if (pending.hasAny) {
         centerEls.push(
           h(
             'div',
@@ -5277,7 +5290,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
                 type: 'button',
                 className: 'dshpano-btn',
                 onClick: function () {
-                  onOpen(session.id)
+                  onOpen(sess.id)
                 }
               },
               tr(t, 'state.goHandle'),
@@ -5298,15 +5311,15 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           )
         )
     }
-    var gov = session.governance && typeof session.governance === 'object' ? session.governance : null
-    var govCard = gov ? h(InspectorGovernanceCard, { session: session, t: t }) : null
-    var todoCard = Array.isArray(session.todos) && session.todos.length ? h(InspectorTodoCard, { session: session, t: t }) : null
-    var goalCard = session.goal && typeof session.goal === 'object' ? h(InspectorGoalCard, { session: session, t: t }) : null
-    var boundsCard = session.boundaries && typeof session.boundaries === 'object' ? h(InspectorBoundariesCard, { session: session, t: t }) : null
+    var gov = sess.governance && typeof sess.governance === 'object' ? sess.governance : null
+    var govCard = gov ? h(InspectorGovernanceCard, { session: sess, t: t }) : null
+    var todoCard = Array.isArray(sess.todos) && sess.todos.length ? h(InspectorTodoCard, { session: sess, t: t }) : null
+    var goalCard = sess.goal && typeof sess.goal === 'object' ? h(InspectorGoalCard, { session: sess, t: t }) : null
+    var boundsCard = sess.boundaries && typeof sess.boundaries === 'object' ? h(InspectorBoundariesCard, { session: sess, t: t }) : null
     return h(
       'div',
       { className: 'dshpano-process dshpano-v4-process' },
-      h(SessionRail, { sessions: railSessions, t: t, selectedId: session.id, onSelect: onSelect }),
+      h(SessionRail, { sessions: railSessions, t: t, selectedId: sess.id, onSelect: onSelect }),
       h('main', { className: 'dshpano-proc-center dshpano-v4-center', ref: centerRef }, centerEls),
       h(
         'aside',
@@ -5343,10 +5356,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     )
   }
   function SystemPage(props) {
-    var data = props.data
+    var data = props.data || {}
     var t = props.t
     var derived = props.derived
-    var slotsInfo = props.slotsInfo || { available: false, nodes: [] }
+    var slotsInfo = props.slotsInfo || { available: false, nodes: [], reason: null }
     var plugins = isObj(data && data.plugins) ? data.plugins : { available: false }
     var mcp = isObj(data && data.mcp) ? data.mcp : { available: false }
     var auto = isObj(data && data.automation) ? data.automation : { available: false }
@@ -5401,7 +5414,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
               'li',
               { key: 'ai' + i, className: 'dshpano-sysrow' },
               h('span', { className: 'dshpano-sysrow-main' }, it.title || it.id || ''),
-              h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.scheduledAt ? ' · ' + fmtClock(it.scheduledAt) : ''))
+              h('span', { className: 'dshpano-card-sub' }, (it.status || '') + (it.scheduledAt ? ' · ' + fmtClock(num(it.scheduledAt)) : ''))
             )
           })
         : auto.available !== false
@@ -5521,8 +5534,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var planOn = 0
     var planSessions = arrOf(derived && derived.sessions)
     for (var psi = 0; psi < planSessions.length; psi++) {
-      var pg = planSessions[psi] && planSessions[psi].governance
-      if (pg && pg.plan && pg.plan.available && pg.plan.active) planOn++
+      var pg = recOf(planSessions[psi] && planSessions[psi].governance)
+      var pgPlan = recOf(pg && pg.plan)
+      if (pgPlan && pgPlan.available && pgPlan.active) planOn++
     }
     var extSum = [
       plugins.available !== false
@@ -5814,7 +5828,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           h('span', { className: 'dshpano-slim-v' }, tr(t, 'slim.todoCount', { done: done, total: todos.length }))
         )
       )
-    if (subs && subs.total > 0)
+    if (subs && num(subs.total) > 0)
       rows.push(
         h(
           'div',
@@ -5842,7 +5856,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           type: 'button',
           className: 'dshpano-btn dshpano-slim-open',
           onClick: function () {
-            if (runtimeRef && typeof runtimeRef.openPanoramaSession === 'function') runtimeRef.openPanoramaSession(sessionId)
+            if (runtimeRef && typeof runtimeRef.openPanoramaSession === 'function') runtimeRef.openPanoramaSession(sessionId || '')
             else if (props.onOpenPanorama) props.onOpenPanorama(sessionId)
             if (props.dismissOverlay) props.dismissOverlay()
           }
@@ -6054,19 +6068,19 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     } catch (err) {}
   }
   function readSavedTheme() {
-    return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto')
+    return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto') || 'auto'
   }
   function saveTheme(value) {
     writePref(V4_THEME_KEY, value)
   }
   function readSavedDensity() {
-    return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable')
+    return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') || 'comfortable'
   }
   function saveDensity(value) {
     writePref(V4_DENSITY_KEY, value)
   }
   function readSavedDefaultTab() {
-    return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now')
+    return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') || 'now'
   }
   function saveDefaultTab(value) {
     writePref(V4_DEFAULT_TAB_KEY, value)
@@ -6081,7 +6095,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   // In-memory deep-link request shared by the slim section and the page in the
   // same browser realm. localStorage in the desktop shell is read-only from
   // plugin JS (setItem is silently refused), so the view request cannot ride on
-  // it; a module variable + window event works in any host with a shared realm.
+  // it; a module variable + window event works in every host with a shared realm.
   var viewRequest = null
   function requestPanoramaSession(sessionId) {
     viewRequest = { view: 'process', sessionId: sessionId }
@@ -6357,12 +6371,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         function walk(list, depth) {
           var xs = arrOf(list)
           for (var wi = 0; wi < xs.length && out.length < 160; wi++) {
-            var n = xs[wi]
+            var n = recOf(xs[wi])
             if (!n || n.type !== 'slot') {
               if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
               continue
             }
-            out.push({ name: n.name || '', kind: n.kind || '', scope: n.scope || '', occupants: arrOf(n.occupants) })
+            out.push({ name: strOf(n.name), kind: strOf(n.kind), scope: strOf(n.scope), occupants: arrOf(n.occupants) })
             if (arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
           }
         }
@@ -6572,7 +6586,11 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var sessionById = React.useMemo(
       function () {
         var map = new Map()
-        if (data) for (var i = 0; i < data.sessions.length; i++) map.set(data.sessions[i].id, data.sessions[i])
+        for (var i = 0; i < arrOf(data && data.sessions).length; i++) {
+          var sess = recOf(arrOf(data && data.sessions)[i])
+          var sid = strOf(sess && sess.id)
+          if (sid) map.set(sid, sess)
+        }
         return map
       },
       [data]
@@ -6587,11 +6605,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       for (var mi = 0; mi < derived.sessions.length; mi++) {
         var mm = derived.sessions[mi].model
         if (!mm) continue
-        var mid = mm.id || mm.model || ''
+        var mInfo = typeof mm === 'string' ? { id: mm, display: mm, model: mm } : recOf(mm) || {}
+        var mid = strOf(mInfo.id || mInfo.model)
         if (!mid) continue
         if (!modelIds[mid]) {
           modelIds[mid] = true
-          if (!modelLabel) modelLabel = mm.display || mm.id || mm.model || ''
+          if (!modelLabel) modelLabel = strOf(mInfo.display || mInfo.id || mInfo.model)
         }
       }
       modelCount = Object.keys(modelIds).length
@@ -6611,7 +6630,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     // away to the native chat). Clicking the open-in-chat button still does.
     var onOverviewOpen = React.useCallback(
       function (sessionId) {
-        onProcess(sessionId)
+        onProcess(sessionId, null, null)
       },
       [onProcess]
     )
@@ -6810,7 +6829,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   /** Runtime bridge handed to the page: timers/navigation/interval preference. */
   function makeRuntime(ctx) {
     var runtime = {
-      ctx: ctx,
+      ctx: ctx || null,
       defaultRefreshMs: readSavedRefresh(),
       saveRefreshMs: function (value) {
         saveRefresh(value)
@@ -6818,19 +6837,19 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       openPanoramaSession: function (sessionId) {
         requestPanoramaSession(sessionId)
         try {
-          ctx.layout.selectPanel(PANEL_ID)
+          if (ctx.layout && ctx.layout.selectPanel) ctx.layout.selectPanel(PANEL_ID)
         } catch (err) {}
       },
       openSession: function (sessionId) {
         try {
-          var uiWorkspace = ctx.get('uiWorkspace')
+          var uiWorkspace = recOf(ctx.get('uiWorkspace'))
           if (uiWorkspace && typeof uiWorkspace.openSession === 'function') {
             uiWorkspace.openSession(sessionId)
             return
           }
         } catch (err) {}
         try {
-          var sessions = ctx.get('sessions')
+          var sessions = recOf(ctx.get('sessions'))
           if (sessions && typeof sessions.select === 'function') {
             sessions.select(sessionId)
             ctx.layout.selectPanel(null)
@@ -6990,9 +7009,11 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           return null
         })
         .then(function (body) {
+          var b = recOf(body)
+          var berr = recOf(b && b.error)
           if (!res.ok) {
-            var error = new Error((body && body.error && body.error.message) || 'HTTP ' + res.status)
-            error.code = body && body.error && body.error.code
+            var error = new Error(strOf(berr && berr.message) || 'HTTP ' + res.status)
+            error.code = strOf(berr && berr.code)
             error.status = res.status
             throw error
           }
@@ -7014,12 +7035,14 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
           return null
         })
         .then(function (body) {
-          if (!res.ok || !body || body.ok !== true) {
-            var error = new Error((body && body.error && body.error.message) || 'HTTP ' + res.status)
-            error.code = body && body.error && body.error.code
+          var b = recOf(body)
+          var berr = recOf(b && b.error)
+          if (!res.ok || !b || b.ok !== true) {
+            var error = new Error(strOf(berr && berr.message) || 'HTTP ' + res.status)
+            error.code = strOf(berr && berr.code)
             error.status = res.status
-            error.expected = body && body.error && body.error.expected
-            error.actual = body && body.error && body.error.actual
+            error.expected = berr && berr.expected
+            error.actual = berr && berr.actual
             throw error
           }
           return body
@@ -7353,8 +7376,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         var snapshot = state
         var ownDrafts = (snapshot.drafts && snapshot.drafts[form.ns]) || {}
         var byPath = {}
-        for (var i = 0; i < arrOf(form.fields).length; i++) {
-          var field = form.fields[i]
+        var formFields = arrOf(form.fields)
+        for (var i = 0; i < formFields.length; i++) {
+          var field = formFields[i]
           if (field.type === 'secret' || field.type === 'complex') continue
           byPath[dshFieldKey(field)] = field
         }
@@ -7411,8 +7435,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
               function () {}
             )
           },
-          function (err) {
+          function (rawErr) {
             if (!aliveRef.current) return
+            var err = rawErr
             var status = err && err.code === 'conflict' ? 'conflict' : 'error'
             var text = status === 'conflict' ? tr(t, 'dshcfg.conflict', { expected: err.expected, actual: err.actual }) : (err && err.message) || tr(t, 'dshcfg.saveFailed')
             setState(function (prev) {
@@ -7444,6 +7469,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       )
     }
     if (!data) return null
+    var writableNow = data.writable === true
     var head = !data.available
       ? h(
           'div',
@@ -7483,7 +7509,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
                   t: t,
                   form: form,
                   state: formState,
-                  writable: data.writable === true,
+                  writable: writableNow,
                   onDraft: onDraft,
                   onDiscard: onDiscard,
                   onSave: onSave

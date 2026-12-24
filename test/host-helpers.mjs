@@ -4,7 +4,7 @@
 export const NOW = 1_800_000_000_000
 
 /**
- * @param {{ id?: string, events?: any[], seq?: number, header?: Record<string, any>, readImpl?: (from: number, to?: number) => any[] }} [options]
+ * @param {{ id?: string, events?: *[], seq?: number, header?: Record<string, unknown>, readImpl?: (from: number, to?: number) => *[] }} [options]
  */
 export function makeSession({ id = 'sess-test', events = [], seq, header = {}, readImpl } = {}) {
   const calls = []
@@ -101,7 +101,7 @@ export const toolCall = (seq, time, turn, step, callId, name = 'read', args = '{
  * @param {number} turn
  * @param {number} step
  * @param {string} callId
- * @param {{ isError?: boolean, text?: string, surfaceOp?: any, sourceEventSeqs?: number[] }} [options]
+ * @param {{ isError?: boolean, text?: string, surfaceOp?: *, sourceEventSeqs?: number[] }} [options]
  */
 export function toolResult(seq, time, turn, step, callId, { isError = false, text = 'ok', surfaceOp, sourceEventSeqs } = {}) {
   const event = {
