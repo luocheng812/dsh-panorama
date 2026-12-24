@@ -23,7 +23,8 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   const liveAgents = typeof agents?.list === 'function' ? arr(agents.list()) : []
   const liveById = new Map()
   for (const agent of liveAgents) {
-    const sid = str(agent?.id || agent?.session?.id, 160)
+    const a = rec(agent)
+    const sid = str(a?.id || rec(a?.session)?.id, 160)
     if (sid) liveById.set(sid, agent)
   }
   let records = []
@@ -38,14 +39,15 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   for (const record of records) {
     const r = rec(record)
     const header = rec(r?.header)
-    if (header && typeof header.id === 'string') headerById.set(header.id, { ...header, live: r.live === true })
+    if (header && typeof header.id === 'string' && r) headerById.set(header.id, { ...header, live: r.live === true })
   }
   // Live sessions whose record was not listed are still part of the overview.
   const liveSessions = typeof sessions?.list === 'function' ? arr(sessions.list()) : []
-  for (const s of liveSessions) {
+  for (const rawSession of liveSessions) {
+    const s = rec(rawSession)
     const sid = str(s?.id, 160)
     if (!sid || headerById.has(sid)) continue
-    const header = rec(s.header) || {}
+    const header = rec(s?.header) || {}
     headerById.set(sid, {
       id: sid,
       cwd: typeof header.cwd === 'string' ? header.cwd : undefined,
@@ -57,7 +59,7 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   }
   for (const sid of liveById.keys()) {
     if (headerById.has(sid)) continue
-    const header = rec(liveById.get(sid)?.session?.header) || {}
+    const header = rec(rec(liveById.get(sid))?.session ? rec(rec(rec(liveById.get(sid))?.session)?.header) : null) || {}
     headerById.set(sid, {
       id: sid,
       cwd: typeof header.cwd === 'string' ? header.cwd : undefined,
@@ -94,7 +96,9 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   let jobViews = []
   if (typeof jobsRegistry?.list === 'function') {
     try {
-      jobViews = arr(jobsRegistry.list()).map(rec).filter(Boolean)
+      jobViews = arr(jobsRegistry.list())
+        .map(rec)
+        .filter((j) => j !== null)
     } catch {
       jobViews = []
     }
@@ -144,8 +148,8 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   const activitySpanAcc = { model: [], tool: [], wait: [] }
   const todayStart = localDayStart(now)
   for (const [sid, header] of headerById) {
-    const agent = liveById.get(sid)
-    const liveSession = agent?.session || (typeof sessions?.get === 'function' ? sessions.get(sid) : undefined) || liveSessions.find((s) => s?.id === sid)
+    const agent = rec(liveById.get(sid))
+    const liveSession = rec(agent)?.session || (typeof sessions?.get === 'function' ? sessions.get(sid) : undefined) || liveSessions.find((s) => rec(s)?.id === sid)
     // Persisted, non-live sessions are history: they carry no current work.
     if (!agent && !liveSession && header.live !== true) continue
     let docs = null
@@ -397,9 +401,9 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
       const src = processData.activity
       const spans = processData.activitySpans
       if (spans) {
-        for (const span of arr(spans.model)) activitySpanAcc.model.push(span)
-        for (const span of arr(spans.tool)) activitySpanAcc.tool.push(span)
-        for (const span of arr(spans.wait)) activitySpanAcc.wait.push(span)
+        for (const span of spans.model) activitySpanAcc.model.push(span)
+        for (const span of spans.tool) activitySpanAcc.tool.push(span)
+        for (const span of spans.wait) activitySpanAcc.wait.push(span)
       }
       if (src && src.buckets && src.buckets.length === activityAgg.buckets.length && src.startAt === activityAgg.startAt) {
         for (let bi = 0; bi < src.buckets.length; bi++) {
@@ -411,13 +415,15 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
           b.steps += a.steps
           b.tokens += a.tokens
           addUsage(b.usage, a.usage)
-          for (const c of arr(a.calls)) {
+          for (const rawCall of arr(a.calls)) {
+            const c = rec(rawCall)
             if (!c || !c.name) continue
+            const cname = str(c.name, 80)
             const m = activityAggCalls[bi]
-            const cur = m.get(c.name) || { name: c.name, count: 0, ms: 0 }
+            const cur = m.get(cname) || { name: cname, count: 0, ms: 0 }
             cur.count += num(c.count)
             cur.ms += num(c.ms)
-            m.set(c.name, cur)
+            m.set(cname, cur)
           }
         }
       }

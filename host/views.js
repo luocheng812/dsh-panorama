@@ -5,7 +5,7 @@ export function todoList(value) {
   if (!Array.isArray(value)) return null
   return value
     .map(rec)
-    .filter(Boolean)
+    .filter((it) => it !== null)
     .slice(0, TODO_MAX)
     .map((it) => ({
       content: str(it.content, 200),
@@ -38,7 +38,8 @@ export function worktreeList(value) {
   const out = []
   for (const item of value.slice(0, 8)) {
     const it = rec(item)
-    const w = rec(it?.worktree)
+    if (!it) continue
+    const w = rec(it.worktree)
     if (!w) continue
     out.push({ path: str(w.path, 300), branch: str(w.branch, 120), owned: it.owned !== false })
   }
@@ -106,7 +107,7 @@ export function governanceFor(values, events, hasProjections) {
         ? { available: true, preset: 'custom', sandbox, approval }
         : { ...missing }
   const teamView = rec(v.agentTeam)
-  const tasks = arr(teamView?.tasks).filter((t) => rec(t))
+  const tasks = arr(teamView?.tasks).filter((t) => rec(t) !== null)
   const team = teamView
     ? {
         available: true,
@@ -152,7 +153,8 @@ export function governanceFor(values, events, hasProjections) {
       if (run) run.status = d.stopReason === 'completed' ? 'completed' : d.stopReason === 'cancelled' ? 'cancelled' : 'error'
     } else if (e.type === 'user/message' || e.type === 'tool/result' || e.type === 'assistant/message') {
       const msg = e.type === 'tool/result' ? rec(d.message) : rec(d)
-      for (const part of arr(msg?.content)) {
+      for (const rawPart of arr(msg?.content)) {
+        const part = rec(rawPart)
         const att = rec(part?.attachment)
         if (!att) continue
         attachments.push({ name: str(att.name, 120), mediaType: str(att.mediaType, 60), bytes: Math.max(0, num(att.bytes)) })

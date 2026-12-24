@@ -19,6 +19,7 @@ export interface SessionLike {
   readEvents?: (from: number, to: number) => unknown
   snapshotEvents?: (from: number, to: number) => unknown
   inbox?: unknown
+  [key: string]: unknown
 }
 
 /** One committed DSH log row, read defensively (all fields optional). */
@@ -89,10 +90,10 @@ export async function readSessionRange(session: SessionLike | null | undefined, 
   if (!session || !(to > from)) return []
   try {
     if (typeof session.readEvents === 'function') {
-      return arr(await session.readEvents(from, to)).filter((e) => sessionSeqInRange(e, from, to))
+      return arr(await session.readEvents(from, to)).filter((e) => sessionSeqInRange(e, from, to)) as SessionEvent[]
     }
     if (typeof session.snapshotEvents === 'function') {
-      return arr(session.snapshotEvents(from, to)).filter((e) => sessionSeqInRange(e, from, to))
+      return arr(session.snapshotEvents(from, to)).filter((e) => sessionSeqInRange(e, from, to)) as SessionEvent[]
     }
   } catch {}
   return []
@@ -197,18 +198,24 @@ export function collectTimeline(session: { id?: string } | null | undefined, eve
       turnOfSeq.push(curTurn)
       continue
     }
-    if (e.type === 'turn/start') curTurn = num(e.data?.turn) || curTurn
+    const data = rec(e.data) || {}
+    if (e.type === 'turn/start') curTurn = num(data.turn) || curTurn
     else if (e.type === 'turn/end') curTurn = null
     turnOfSeq.push(curTurn)
     if (isReplacementEvent(e)) continue
-    if (e.type === 'job/registered' && e.data?.jobId) jobTimes.set(String(e.data.jobId), num(e.time))
+    if (e.type === 'job/registered' && data.jobId) jobTimes.set(String(data.jobId), num(e.time))
   }
-  for (const tr of arr(rec(process)?.turns)) {
-    for (const st of arr(tr?.steps)) {
+  for (const rawTurn of arr(rec(process)?.turns)) {
+    const tr = rec(rawTurn)
+    if (!tr) continue
+    for (const rawStep of arr(tr.steps)) {
+      const st = rec(rawStep) as unknown as SnapshotStep | null
+      if (!st) continue
       const key = String(tr.turn) + ':' + String(st.step)
       stepInfo.set(key, st)
-      for (const tool of arr(st.tools)) {
-        if (tool.callId) toolInfo.set(String(tool.callId), { tool, turn: tr.turn, step: st.step })
+      for (const rawTool of arr(st.tools)) {
+        const tool = rec(rawTool) as unknown as SnapshotTool | null
+        if (tool && tool.callId) toolInfo.set(String(tool.callId), { tool, turn: tr.turn, step: st.step })
       }
     }
   }
@@ -247,7 +254,7 @@ export function collectTimeline(session: { id?: string } | null | undefined, eve
       case 'tool/result': {
         const msg = rec(data.message)
         if (msg?.isError) {
-          const cid = str(msg.source?.callId || msg.toolCallId, 120)
+          const cid = str(rec(msg.source)?.callId || msg.toolCallId, 120)
           const found = cid ? toolInfo.get(cid) : null
           const extra: Partial<SnapshotTimelineItem> = found
             ? { step: found.step, durationMs: found.tool.durationMs, isError: true, state: 'error' }
@@ -287,7 +294,7 @@ export function analyzeSession(
   docs: unknown,
   events: SessionEvent[],
   boundary: BoundaryLike | null | undefined,
-  agent: { inbox?: unknown; status?: unknown } | null | undefined
+  agent: Record<string, unknown> | null | undefined
 ): SessionAnalysis {
   const values = rec(docs) || {}
   // Inbox lives on the live Agent, not on the Session.
@@ -363,7 +370,7 @@ export function analyzeSession(
       case 'tool/result': {
         const msg = rec(data.message)
         lastToolResult = {
-          callId: str(msg?.source?.callId, 120),
+          callId: str(rec(msg?.source)?.callId, 120),
           isError: msg?.isError === true,
           text: textOfContent(msg?.content),
           at
@@ -485,7 +492,7 @@ export function analyzeSession(
   }
 }
 
-export function stageFor(agent: { status?: unknown } | null | undefined, analysis: SessionAnalysis, liveJobs: unknown[]): SnapshotStage {
+export function stageFor(agent: Record<string, unknown> | null | undefined, analysis: SessionAnalysis, liveJobs: unknown[]): SnapshotStage {
   const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
   if (pendingTotal > 0) {
     return {

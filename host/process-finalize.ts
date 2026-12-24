@@ -73,7 +73,7 @@ export function finalizeProcess(state: FinalizeState): FinalizeResult {
       const cs = numOrNull(ch.startedAt)
       const ce = numOrNull(ch.endedAt)
       children.push({
-        callId: ch.callId || null,
+        callId: str(ch.callId, 120) || null,
         name: str(ch.name, 80),
         summary: str(ch.summary, 140),
         startedAt: cs,

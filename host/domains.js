@@ -1,4 +1,9 @@
 import { arr, num, rec, str } from './util.js'
+function rowList(value) {
+  return arr(value)
+    .map(rec)
+    .filter((r) => r !== null)
+}
 /** Collect the append-only read-only system domains for the System page. */
 export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   // ── v2.2 append-only coverage domains: automation / plugins / mcp ────────
@@ -19,9 +24,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   try {
     const schedule = rec(ctx.get?.('schedule'))
     if (schedule && typeof schedule.catalog === 'function') {
-      const all = arr(await schedule.catalog())
-        .map(rec)
-        .filter(Boolean)
+      const all = rowList(await schedule.catalog())
       const byStatus = { active: [], paused: [], ended: [] }
       for (const e of all) byStatus[e.status === 'active' ? 'active' : e.status === 'paused' ? 'paused' : 'ended'].push(e)
       const when = (e) => {
@@ -49,7 +52,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
           kind: str(e.kind, 20),
           scheduledAt: when(e),
           lastDeliveredAt: (() => {
-            const t = Date.parse(String(e.lastDelivery?.deliveredAt || ''))
+            const t = Date.parse(String(rec(e.lastDelivery)?.deliveredAt || ''))
             return Number.isFinite(t) ? t : null
           })()
         }))
@@ -68,10 +71,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
         available: true,
         reason: null,
         defaultPreset: str(cat.defaultPreset, 60),
-        presets: arr(cat.options)
-          .map(rec)
-          .filter(Boolean)
-          .map((o) => ({ value: str(o.value, 60), name: str(o.name, 80), description: str(o.description, 160) })),
+        presets: rowList(cat.options).map((o) => ({ value: str(o.value, 60), name: str(o.name, 80), description: str(o.description, 160) })),
         defaultOptions: arr(cat.defaultOptions)
           .map((o) => str(rec(o)?.value, 60))
           .filter(Boolean)
@@ -98,7 +98,11 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
         acc.pending += num(t.pending)
         acc.inProgress += num(t.inProgress)
         acc.completed += num(t.completed)
-        for (const task of arr(t.tasks)) items.push({ ...task, sessionId: str(s.id, 160) })
+        for (const rawTask of arr(t.tasks)) {
+          const task = rec(rawTask)
+          if (!task) continue
+          items.push({ ...task, sessionId: str(s.id, 160) })
+        }
       }
       acc.items = items.slice(0, 12)
       team = acc
@@ -114,7 +118,11 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
     for (const g of sessionsOut) {
       const w = rec(g.governance && g.governance.workflows)
       if (!w || w.available !== true) continue
-      for (const run of arr(w.items)) items.push({ ...rec(run), sessionId: str(g.id, 160) })
+      for (const rawRun of arr(w.items)) {
+        const run = rec(rawRun)
+        if (!run) continue
+        items.push({ ...run, sessionId: str(g.id, 160) })
+      }
     }
     workflows = { available: true, total: items.length, active: items.filter((r) => r.status === 'running').length, items: items.slice(0, 8) }
   } catch {
@@ -129,7 +137,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
       const backends =
         typeof tm.listBackends === 'function'
           ? arr(tm.listBackends())
-              .map((b) => str(typeof b === 'string' ? b : b?.type, 40))
+              .map((b) => str(typeof b === 'string' ? b : rec(b)?.type, 40))
               .filter(Boolean)
           : []
       const all = []
@@ -178,9 +186,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   try {
     const cr = rec(ctx.get?.('credentials'))
     if (cr && typeof cr.listRecords === 'function') {
-      const rows = arr(await cr.listRecords())
-        .map(rec)
-        .filter(Boolean)
+      const rows = rowList(await cr.listRecords())
       const scopeCount = new Map()
       const items = []
       for (const row of rows.slice(0, 40)) {
@@ -217,9 +223,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   try {
     const sk = rec(ctx.get?.('skills'))
     if (sk && typeof sk.list === 'function') {
-      const list = arr(await sk.list())
-        .map(rec)
-        .filter(Boolean)
+      const list = rowList(await sk.list())
       const byProvider = new Map()
       for (const s of list) {
         const p1 = str(s.provider, 60) || 'unknown'
@@ -234,7 +238,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
           name: str(s.name, 80),
           description: str(s.description, 160),
           provider: str(s.provider, 60),
-          source: str(s.source && typeof s.source === 'object' ? s.source.kind || s.source.type : s.source, 60)
+          source: str(rec(s.source) ? rec(s.source)?.kind || rec(s.source)?.type : s.source, 60)
         }))
       }
     }
@@ -245,15 +249,13 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   try {
     const llm = rec(ctx.get?.('llm'))
     if (llm && typeof llm.listProviders === 'function') {
-      const providers = arr(llm.listProviders()).map(rec).filter(Boolean)
+      const providers = rowList(llm.listProviders())
       const items = []
       let listed = 0
       if (typeof llm.listModels === 'function') {
         for (const p2 of providers.slice(0, 12)) {
           try {
-            const ms = arr(await llm.listModels(str(p2.id, 80)))
-              .map(rec)
-              .filter(Boolean)
+            const ms = rowList(await llm.listModels(str(p2.id, 80)))
             listed += ms.length
             for (const m of ms.slice(0, 12)) items.push({ provider: str(m.provider || p2.id, 60), id: str(m.id, 120), name: str(m.name || m.id, 120) })
           } catch {}
@@ -275,7 +277,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
     const inv = rec(ctx.get?.('pluginInventory'))
     if (inv && typeof inv.list === 'function') {
       const snap = rec(await inv.list()) || {}
-      const entries = arr(snap.entries).map(rec).filter(Boolean)
+      const entries = rowList(snap.entries)
       const failed = entries.filter((e) => e.fiberPhase === 'failed')
       plugins = {
         available: true,
@@ -308,7 +310,7 @@ export async function collectDomains(ctx, sessionsOut, liveAgents, cfg) {
   try {
     const mm = rec(ctx.get?.('mcpManager'))
     if (mm && typeof mm.list === 'function') {
-      const views = arr(mm.list()).map(rec).filter(Boolean)
+      const views = rowList(mm.list())
       const stateOf = (v) => {
         const s = rec(rec(v)?.status)
         return s && typeof s.state === 'string' ? s.state : ''

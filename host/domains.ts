@@ -15,6 +15,14 @@ import type {
   SnapshotWorkflows
 } from './types.js'
 
+type Row = Record<string, unknown>
+
+function rowList(value: unknown): Row[] {
+  return arr(value)
+    .map(rec)
+    .filter((r): r is Row => r !== null)
+}
+
 /** DSH context surface this collector reads: only ctx.get(name). */
 interface DomainsContext {
   get?: (name: string) => unknown
@@ -40,10 +48,8 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   try {
     const schedule = rec(ctx.get?.('schedule'))
     if (schedule && typeof schedule.catalog === 'function') {
-      const all = arr(await schedule.catalog())
-        .map(rec)
-        .filter(Boolean)
-      const byStatus: { active: ReturnType<typeof rec>[]; paused: ReturnType<typeof rec>[]; ended: ReturnType<typeof rec>[] } = { active: [], paused: [], ended: [] }
+      const all = rowList(await schedule.catalog())
+      const byStatus: { active: Row[]; paused: Row[]; ended: Row[] } = { active: [], paused: [], ended: [] }
       for (const e of all) byStatus[e.status === 'active' ? 'active' : e.status === 'paused' ? 'paused' : 'ended'].push(e)
       const when = (e: Record<string, unknown>) => {
         const t = Date.parse(String(e.scheduledAt || ''))
@@ -70,7 +76,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
           kind: str(e.kind, 20),
           scheduledAt: when(e),
           lastDeliveredAt: (() => {
-            const t = Date.parse(String(e.lastDelivery?.deliveredAt || ''))
+            const t = Date.parse(String(rec(e.lastDelivery)?.deliveredAt || ''))
             return Number.isFinite(t) ? t : null
           })()
         }))
@@ -90,10 +96,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
         available: true,
         reason: null,
         defaultPreset: str(cat.defaultPreset, 60),
-        presets: arr(cat.options)
-          .map(rec)
-          .filter(Boolean)
-          .map((o) => ({ value: str(o.value, 60), name: str(o.name, 80), description: str(o.description, 160) })),
+        presets: rowList(cat.options).map((o) => ({ value: str(o.value, 60), name: str(o.name, 80), description: str(o.description, 160) })),
         defaultOptions: arr(cat.defaultOptions)
           .map((o) => str(rec(o)?.value, 60))
           .filter(Boolean)
@@ -113,7 +116,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
       if (t && t.available === true) have.push({ s: g, t })
     }
     if (have.length) {
-      const items = []
+      const items: SnapshotTeam['items'] = []
       const acc: SnapshotTeam = { available: true, reason: null, enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
       for (const { s, t } of have) {
         acc.enabledSessions += t.enabled === true ? 1 : 0
@@ -121,7 +124,11 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
         acc.pending += num(t.pending)
         acc.inProgress += num(t.inProgress)
         acc.completed += num(t.completed)
-        for (const task of arr(t.tasks)) items.push({ ...task, sessionId: str(s.id, 160) })
+        for (const rawTask of arr(t.tasks)) {
+          const task = rec(rawTask)
+          if (!task) continue
+          items.push({ ...(task as unknown as SnapshotTeam['items'][number]), sessionId: str(s.id, 160) })
+        }
       }
       acc.items = items.slice(0, 12)
       team = acc
@@ -134,11 +141,15 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   // already folded into each session's bounded window.
   let workflows: SnapshotWorkflows = { available: true, total: 0, active: 0, items: [] }
   try {
-    const items = []
+    const items: SnapshotWorkflows['items'] = []
     for (const g of sessionsOut) {
       const w = rec(g.governance && g.governance.workflows)
       if (!w || w.available !== true) continue
-      for (const run of arr(w.items)) items.push({ ...rec(run), sessionId: str(g.id, 160) })
+      for (const rawRun of arr(w.items)) {
+        const run = rec(rawRun)
+        if (!run) continue
+        items.push({ ...(run as unknown as SnapshotWorkflows['items'][number]), sessionId: str(g.id, 160) })
+      }
     }
     workflows = { available: true, total: items.length, active: items.filter((r) => r.status === 'running').length, items: items.slice(0, 8) }
   } catch {
@@ -154,10 +165,10 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
       const backends =
         typeof tm.listBackends === 'function'
           ? arr(tm.listBackends())
-              .map((b) => str(typeof b === 'string' ? b : b?.type, 40))
+              .map((b) => str(typeof b === 'string' ? b : rec(b)?.type, 40))
               .filter(Boolean)
           : []
-      const all = []
+      const all: Row[] = []
       for (const agent of liveAgents) {
         try {
           const a = rec(agent)
@@ -205,9 +216,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   try {
     const cr = rec(ctx.get?.('credentials'))
     if (cr && typeof cr.listRecords === 'function') {
-      const rows = arr(await cr.listRecords())
-        .map(rec)
-        .filter(Boolean)
+      const rows = rowList(await cr.listRecords())
       const scopeCount = new Map()
       const items = []
       for (const row of rows.slice(0, 40)) {
@@ -245,9 +254,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   try {
     const sk = rec(ctx.get?.('skills'))
     if (sk && typeof sk.list === 'function') {
-      const list = arr(await sk.list())
-        .map(rec)
-        .filter(Boolean)
+      const list = rowList(await sk.list())
       const byProvider = new Map()
       for (const s of list) {
         const p1 = str(s.provider, 60) || 'unknown'
@@ -262,7 +269,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
           name: str(s.name, 80),
           description: str(s.description, 160),
           provider: str(s.provider, 60),
-          source: str(s.source && typeof s.source === 'object' ? s.source.kind || s.source.type : s.source, 60)
+          source: str(rec(s.source) ? rec(s.source)?.kind || rec(s.source)?.type : s.source, 60)
         }))
       }
     }
@@ -274,15 +281,13 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   try {
     const llm = rec(ctx.get?.('llm'))
     if (llm && typeof llm.listProviders === 'function') {
-      const providers = arr(llm.listProviders()).map(rec).filter(Boolean)
+      const providers = rowList(llm.listProviders())
       const items = []
       let listed = 0
       if (typeof llm.listModels === 'function') {
         for (const p2 of providers.slice(0, 12)) {
           try {
-            const ms = arr(await llm.listModels(str(p2.id, 80)))
-              .map(rec)
-              .filter(Boolean)
+            const ms = rowList(await llm.listModels(str(p2.id, 80)))
             listed += ms.length
             for (const m of ms.slice(0, 12)) items.push({ provider: str(m.provider || p2.id, 60), id: str(m.id, 120), name: str(m.name || m.id, 120) })
           } catch {}
@@ -305,7 +310,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
     const inv = rec(ctx.get?.('pluginInventory'))
     if (inv && typeof inv.list === 'function') {
       const snap = rec(await inv.list()) || {}
-      const entries = arr(snap.entries).map(rec).filter(Boolean)
+      const entries = rowList(snap.entries)
       const failed = entries.filter((e) => e.fiberPhase === 'failed')
       plugins = {
         available: true,
@@ -339,7 +344,7 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   try {
     const mm = rec(ctx.get?.('mcpManager'))
     if (mm && typeof mm.list === 'function') {
-      const views = arr(mm.list()).map(rec).filter(Boolean)
+      const views = rowList(mm.list())
       const stateOf = (v: unknown) => {
         const s = rec(rec(v)?.status)
         return s && typeof s.state === 'string' ? s.state : ''

@@ -9,7 +9,7 @@ export function rec(value) {
 }
 /**
  * True for a compaction/surface rewrite copy: `surfaceOp.op === 'replace'`,
- * or any event that references earlier source events (sourceEventSeqs).
+ * or an event that references earlier source events (sourceEventSeqs).
  */
 export function isReplacementEvent(event) {
   const r = rec(event)

@@ -131,18 +131,24 @@ export function collectTimeline(session, events, title, process) {
       turnOfSeq.push(curTurn)
       continue
     }
-    if (e.type === 'turn/start') curTurn = num(e.data?.turn) || curTurn
+    const data = rec(e.data) || {}
+    if (e.type === 'turn/start') curTurn = num(data.turn) || curTurn
     else if (e.type === 'turn/end') curTurn = null
     turnOfSeq.push(curTurn)
     if (isReplacementEvent(e)) continue
-    if (e.type === 'job/registered' && e.data?.jobId) jobTimes.set(String(e.data.jobId), num(e.time))
+    if (e.type === 'job/registered' && data.jobId) jobTimes.set(String(data.jobId), num(e.time))
   }
-  for (const tr of arr(rec(process)?.turns)) {
-    for (const st of arr(tr?.steps)) {
+  for (const rawTurn of arr(rec(process)?.turns)) {
+    const tr = rec(rawTurn)
+    if (!tr) continue
+    for (const rawStep of arr(tr.steps)) {
+      const st = rec(rawStep)
+      if (!st) continue
       const key = String(tr.turn) + ':' + String(st.step)
       stepInfo.set(key, st)
-      for (const tool of arr(st.tools)) {
-        if (tool.callId) toolInfo.set(String(tool.callId), { tool, turn: tr.turn, step: st.step })
+      for (const rawTool of arr(st.tools)) {
+        const tool = rec(rawTool)
+        if (tool && tool.callId) toolInfo.set(String(tool.callId), { tool, turn: tr.turn, step: st.step })
       }
     }
   }
@@ -179,7 +185,7 @@ export function collectTimeline(session, events, title, process) {
       case 'tool/result': {
         const msg = rec(data.message)
         if (msg?.isError) {
-          const cid = str(msg.source?.callId || msg.toolCallId, 120)
+          const cid = str(rec(msg.source)?.callId || msg.toolCallId, 120)
           const found = cid ? toolInfo.get(cid) : null
           const extra = found ? { step: found.step, durationMs: found.tool.durationMs, isError: true, state: 'error' } : { step: stepNo, isError: true, state: 'error' }
           out.push({ ...base, ...extra, kind: 'tool-error', title, text: textOfContent(msg.content) })
@@ -286,7 +292,7 @@ export function analyzeSession(session, docs, events, boundary, agent) {
       case 'tool/result': {
         const msg = rec(data.message)
         lastToolResult = {
-          callId: str(msg?.source?.callId, 120),
+          callId: str(rec(msg?.source)?.callId, 120),
           isError: msg?.isError === true,
           text: textOfContent(msg?.content),
           at

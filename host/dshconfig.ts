@@ -208,7 +208,7 @@ function redactBySchema(schema: unknown, value: unknown): unknown {
   const root = json && typeof json.uid === 'number' ? json.uid : null
   if (!refs || root === null) return plain(value)
   function walk(uid: number, val: unknown, depth: number): unknown {
-    const node = rec(refs[uid])
+    const node = rec(refs ? refs[uid] : null)
     if (!node) return plain(val)
     if (rec(node.meta)?.role === 'secret') return undefined
     if (depth > 10) return '[depth]'
@@ -278,8 +278,10 @@ function redactBySchema(schema: unknown, value: unknown): unknown {
 function readSchema(entry: unknown): unknown {
   try {
     const e = rec(entry)
-    const Config = e?.fiber?.runtime?.Config
-    if (Config && typeof Config.toJSON === 'function') return Config.toJSON()
+    const Config = rec(rec(e?.fiber)?.runtime)?.Config
+    if (Config && typeof Config === 'object' && typeof (Config as { toJSON?: unknown }).toJSON === 'function') {
+      return (Config as { toJSON: () => unknown }).toJSON()
+    }
   } catch {}
   return undefined
 }
@@ -287,9 +289,10 @@ function readSchema(entry: unknown): unknown {
 function readEffective(entry: unknown): unknown {
   const e = rec(entry)
   try {
-    if (e?.fiber && e.fiber.effectiveConfig !== undefined) return plain(e.fiber.effectiveConfig)
+    const fiber = rec(e?.fiber)
+    if (fiber && fiber.effectiveConfig !== undefined) return plain(fiber.effectiveConfig)
   } catch {}
-  return plain(e?.options?.config)
+  return plain(rec(e?.options)?.config)
 }
 
 function boundConfig(redacted: unknown): unknown {
@@ -313,7 +316,7 @@ function readEntries(ctx: unknown): unknown[] {
 }
 
 /** Build the structured field list for one settings descriptor from its JSON schema. */
-function buildFields(descriptor: DshConfigDescriptorLike, hidden: string[]): DshConfigFieldView[] {
+function buildFields(descriptor: DshConfigDescriptorLike | Record<string, unknown>, hidden: string[]): DshConfigFieldView[] {
   const schema = rec(descriptor.schema)
   const refs = schema ? rec(schema.refs) : null
   const rootUid = schema && typeof schema.uid === 'number' ? schema.uid : null
@@ -325,7 +328,9 @@ function buildFields(descriptor: DshConfigDescriptorLike, hidden: string[]): Dsh
   const base = rec(descriptor.base) || {}
   const user = rec(descriptor.user) || {}
   const secretSet = new Map<string, boolean>()
-  for (const secret of arr(descriptor.secrets).map(rec).filter(Boolean)) {
+  for (const rawSecret of arr(descriptor.secrets)) {
+    const secret = rec(rawSecret)
+    if (!secret) continue
     const path = arr(secret.path).map(String)
     if (path.length === 1) secretSet.set(path[0], secret.set === true)
   }
@@ -404,7 +409,7 @@ export function describeDshConfig(ctx: unknown): DshConfigView {
     if (settings && typeof settings.describe === 'function') {
       const described = arr(settings.describe({ redactSecrets: true }))
         .map(rec)
-        .filter(Boolean)
+        .filter((d): d is Record<string, unknown> => d !== null)
       settingsOk = true
       for (const d of described) {
         const ns = str(d.ns, MAX_NS)
@@ -437,7 +442,7 @@ export function describeDshConfig(ctx: unknown): DshConfigView {
       const item: DshConfigEntryView = {
         id,
         name: str(options.name, 160),
-        phase: PHASES[Number(entry.fiber?.state)] || '',
+        phase: PHASES[Number(rec(entry.fiber)?.state)] || '',
         configurable: Boolean(form && form.fields.some((field) => field.type !== 'complex' && field.type !== 'secret'))
       }
       if (!form) {

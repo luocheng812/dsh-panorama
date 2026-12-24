@@ -170,7 +170,9 @@ export function activityTotals(buckets: unknown) {
   let totalTools = 0
   let totalErrors = 0
   let totalTokens = 0
-  for (const b of arr(buckets)) {
+  for (const raw of arr(buckets)) {
+    const b = rec(raw)
+    if (!b) continue
     totalSteps += num(b.steps)
     totalTools += num(b.tools)
     totalErrors += num(b.toolErrors !== undefined ? b.toolErrors : b.errors)

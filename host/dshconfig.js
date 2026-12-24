@@ -102,7 +102,7 @@ function redactBySchema(schema, value) {
   const root = json && typeof json.uid === 'number' ? json.uid : null
   if (!refs || root === null) return plain(value)
   function walk(uid, val, depth) {
-    const node = rec(refs[uid])
+    const node = rec(refs ? refs[uid] : null)
     if (!node) return plain(val)
     if (rec(node.meta)?.role === 'secret') return undefined
     if (depth > 10) return '[depth]'
@@ -171,17 +171,20 @@ function redactBySchema(schema, value) {
 function readSchema(entry) {
   try {
     const e = rec(entry)
-    const Config = e?.fiber?.runtime?.Config
-    if (Config && typeof Config.toJSON === 'function') return Config.toJSON()
+    const Config = rec(rec(e?.fiber)?.runtime)?.Config
+    if (Config && typeof Config === 'object' && typeof Config.toJSON === 'function') {
+      return Config.toJSON()
+    }
   } catch {}
   return undefined
 }
 function readEffective(entry) {
   const e = rec(entry)
   try {
-    if (e?.fiber && e.fiber.effectiveConfig !== undefined) return plain(e.fiber.effectiveConfig)
+    const fiber = rec(e?.fiber)
+    if (fiber && fiber.effectiveConfig !== undefined) return plain(fiber.effectiveConfig)
   } catch {}
-  return plain(e?.options?.config)
+  return plain(rec(e?.options)?.config)
 }
 function boundConfig(redacted) {
   try {
@@ -214,7 +217,9 @@ function buildFields(descriptor, hidden) {
   const base = rec(descriptor.base) || {}
   const user = rec(descriptor.user) || {}
   const secretSet = new Map()
-  for (const secret of arr(descriptor.secrets).map(rec).filter(Boolean)) {
+  for (const rawSecret of arr(descriptor.secrets)) {
+    const secret = rec(rawSecret)
+    if (!secret) continue
     const path = arr(secret.path).map(String)
     if (path.length === 1) secretSet.set(path[0], secret.set === true)
   }
@@ -291,7 +296,7 @@ export function describeDshConfig(ctx) {
     if (settings && typeof settings.describe === 'function') {
       const described = arr(settings.describe({ redactSecrets: true }))
         .map(rec)
-        .filter(Boolean)
+        .filter((d) => d !== null)
       settingsOk = true
       for (const d of described) {
         const ns = str(d.ns, MAX_NS)
@@ -323,7 +328,7 @@ export function describeDshConfig(ctx) {
       const item = {
         id,
         name: str(options.name, 160),
-        phase: PHASES[Number(entry.fiber?.state)] || '',
+        phase: PHASES[Number(rec(entry.fiber)?.state)] || '',
         configurable: Boolean(form && form.fields.some((field) => field.type !== 'complex' && field.type !== 'secret'))
       }
       if (!form) {

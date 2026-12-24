@@ -6,13 +6,13 @@ export function str(value: unknown, max = MAX_TEXT): string {
   return trimmed.length > max ? trimmed.slice(0, max - 1) + '…' : trimmed
 }
 
-export function rec(value: unknown): any {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : null
+export function rec(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null
 }
 
 /**
  * True for a compaction/surface rewrite copy: `surfaceOp.op === 'replace'`,
- * or any event that references earlier source events (sourceEventSeqs).
+ * or an event that references earlier source events (sourceEventSeqs).
  */
 export function isReplacementEvent(event: unknown) {
   const r = rec(event)
@@ -22,7 +22,7 @@ export function isReplacementEvent(event: unknown) {
   return src.length > 0
 }
 
-export function arr(value: unknown): any[] {
+export function arr(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
 

@@ -232,7 +232,7 @@ export function collectProcessData(events, options = {}) {
       if (isReplacementEvent(e)) {
         if (e.type === 'tool/result') {
           const msg = rec(data.message) || {}
-          const cid = str(msg.source?.callId || msg.toolCallId || data.callId, 120)
+          const cid = str(rec(msg.source)?.callId || msg.toolCallId || data.callId, 120)
           const tool = cid ? callById.get(cid) : null
           if (tool) {
             if (tool.endedAt === null) tool.endedAt = at
@@ -343,7 +343,7 @@ export function collectProcessData(events, options = {}) {
         case 'tool/result': {
           const msg = rec(data.message) || {}
           if (at >= todayStart && msg.isError === true) today.toolErrors += 1
-          const cid = str(msg.source?.callId || msg.toolCallId || data.callId, 120)
+          const cid = str(rec(msg.source)?.callId || msg.toolCallId || data.callId, 120)
           const tool = cid ? callById.get(cid) : null
           if (tool) {
             // First result wins for timing: a later duplicate/rewrite result
@@ -367,7 +367,7 @@ export function collectProcessData(events, options = {}) {
                 maxTurn = x
               }
             }
-            if (maxTurn && data.turn < maxNo) break
+            if (maxTurn && typeof data.turn === 'number' && data.turn < maxNo) break
             if (maxTurn && maxTurn._ended && maxTurn !== currentTurn) break
           }
           if (!t && turns.length > 0) {
@@ -508,7 +508,8 @@ export function collectProcessData(events, options = {}) {
       t = turnOf({ turn: -1 }, last ? last._lastAt : now)
       t._synthetic = true
     }
-    if (t && boundary.lastStepBoundary && boundary.lastStepBoundary.kind === 'start' && !t._currentStep) {
+    const lastStepBoundary = rec(boundary.lastStepBoundary)
+    if (t && lastStepBoundary && lastStepBoundary.kind === 'start' && !t._currentStep) {
       const s = stepOf(t, -1, t._lastAt || now)
       s._synthetic = true
       t._currentStep = s
