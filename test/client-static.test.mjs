@@ -27,7 +27,7 @@ const charts = read('charts.ts')
 const data = read('data-view.ts')
 // The three former monoliths are now split by concern; these aggregates keep
 // the static assertions readable ("the page slices") without renaming every one.
-const page = ['page-overview.ts', 'page-storage.ts', 'page-theme.ts', 'page-settings.ts', 'page-runtime.ts', 'page-hooks.ts', 'page.ts'].map(read).join('\n\n')
+const page = ['page-overview.ts', 'page-storage.ts', 'page-settings.ts', 'page-runtime.ts', 'page-hooks.ts', 'page.ts'].map(read).join('\n\n')
 const processJs = ['process-steps.ts', 'process-turn.ts', 'process-inspectors.ts', 'process-rail.ts', 'process-view.ts'].map(read).join('\n\n')
 const sysSrc = ['system-page.ts', 'system-slim.ts', 'system-settings.ts'].map(read).join('\n\n')
 const sessionJs = read('session-card.ts')
@@ -43,7 +43,7 @@ test('client.js is a generated bundle: one IIFE around the manifest-ordered TS s
   assert.ok(client.includes("'use strict'"), 'strict mode inside the IIFE')
   assert.ok(client.includes("var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'"), 'built artifact keeps the host route constant')
   assert.ok(!/\bimport\s/.test(client), 'browser script has no ESM imports')
-  assert.equal(parts.length, 26, '26 TS source fragments')
+  assert.equal(parts.length, 25, '25 TS source fragments')
 })
 
 test('src/manifest.json is the single ordered list of client fragments', () => {
@@ -338,6 +338,7 @@ test('theme colours are token-only: no hex fallbacks, no sub-12px font sizes', (
   const hex = css.match(/#[0-9a-fA-F]{3,8}\b/g) || []
   assert.equal(hex.length, 0, 'hex colours left: ' + hex.slice(0, 5).join(', '))
   assert.match(css, /var\(--dsw-alias-bg-base\)/, 'tokens still flow through --pano-*')
+  assert.equal((css.match(/rgba?\(|hsla?\(/g) || []).length, 0, 'no literal rgb/hsl colours: host tokens and color-mix only')
   const small = [...css.matchAll(/font-size:\s*([0-9.]+)px/g)].filter((m) => parseFloat(m[1]) < 12)
   assert.equal(small.length, 0, 'sub-12px font sizes: ' + small.map((m) => m[0]).join(', '))
   assert.doesNotMatch(css, /--ov-/)
@@ -616,36 +617,37 @@ test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard
   assert.match(en, /'v4\.tab\.now': 'Now'/)
 })
 
-test('v4 theme: light/dark token sets, auto via prefers-color-scheme, persisted preference', () => {
-  assert.match(read('header.ts'), /var V4_THEME_KEY = 'dsh\.panorama\.theme'/)
-  assert.match(page, /function readSavedTheme\([^)]*\)[^{]*\{ return readPref\(V4_THEME_KEY, \['auto', 'light', 'dark'\], 'auto'\)(?: \|\| 'auto')? \}/)
-  assert.match(page, /function saveTheme\([^)]*\)/)
-  assert.match(page, /window\.matchMedia\('\(prefers-color-scheme: dark\)'\)/)
-  assert.match(page, /'data-theme': resolvedTheme, 'data-density': density, 'data-tab': tab/)
-  assert.match(page, /var resolvedTheme = theme === 'auto' \? \(sysDark \? 'dark' : 'light'\) : theme/)
-  assert.match(page, /role: 'group', 'aria-label': tr\(t, 'v4\.theme\.aria'\)/)
-  assert.match(page, /'aria-pressed': props\.theme === id \? 'true' : 'false'/)
-  const light = css.slice(css.indexOf('.dshpano-root[data-theme="light"]'))
-  const dark = css.slice(css.indexOf('.dshpano-root[data-theme="dark"]'))
-  assert.ok(light.length > 400 && dark.length > 400, 'both theme blocks exist')
-  for (const token of ['--pano-bg:', '--pano-surface:', '--pano-text:', '--pano-accent:', '--pano-ok:', '--pano-warn:', '--pano-err:', '--pano-line:']) {
-    assert.ok(light.includes(token), 'light ' + token)
-    assert.ok(dark.includes(token), 'dark ' + token)
+test('theme is host-owned: no theme state, no data-theme attribute, only --dsw-alias-* tokens', () => {
+  // DSH owns light/dark, system preference and user theme override layers.
+  // The client keeps no palette and no theme preference of its own.
+  assert.ok(!/V4_THEME_KEY|readSavedTheme|saveTheme|function ThemeSwitch|sysDark|data-theme/.test(page), 'client source has no theme state')
+  assert.doesNotMatch(read('header.ts'), /V4_THEME_KEY|dsh\.panorama\.theme/)
+  assert.ok(!/prefers-color-scheme/.test(page), 'no OS-theme listener: the host theme service decides')
+  assert.ok(!/data-theme/.test(css), 'no self-managed light/dark token blocks in CSS')
+  assert.ok(!/rgba?\(|#[0-9a-fA-F]{3,8}\b/.test(css), 'no literal colours in CSS (tokens or color-mix only)')
+  const dws = [...new Set([...css.matchAll(/var\((--dsw-[a-z0-9-]+)/g)].map((m) => m[1]))]
+  assert.ok(dws.length >= 15, 'styles consume host theme tokens: ' + dws.length)
+  for (const token of [
+    '--dsw-alias-bg-base',
+    '--dsw-alias-bg-layer-1',
+    '--dsw-alias-border-l2',
+    '--dsw-alias-label-primary',
+    '--dsw-alias-state-business-primary',
+    '--dsw-alias-state-warn-primary',
+    '--dsw-alias-state-error-primary'
+  ]) {
+    assert.ok(dws.includes(token), 'host token wired: ' + token)
   }
-  assert.match(light, /color-scheme: light/)
-  assert.match(dark, /color-scheme: dark/)
-  // no purple/cyan leftovers in the v4 token names: model/tools map to accent
-  assert.match(light, /--pano-model: var\(--pano-accent\)/)
-  assert.match(light, /--pano-tools: var\(--pano-accent\)/)
-  assert.match(light, /--pano-other: var\(--pano-idle\)/)
+  assert.ok(css.includes('color-mix(in srgb, var(--pano-accent)'), 'derived alphas use color-mix over tokens')
+  assert.ok(!/--pano-[a-z-]+:\s*(?:#|rgb|hsl)/.test(css), '--pano-* layer only aliases tokens')
 })
 
-test('v4 settings tab: four preference rows, browser-local only, all option sets match storage', () => {
+test('v4 settings tab: three preference rows, browser-local only, all option sets match storage', () => {
   assert.match(page, /function SettingsTab\([^)]*\)/)
-  assert.match(page, /function ThemeSwitch\([^)]*\)/)
   const st = page.slice(page.indexOf('function SettingsTab('))
-  assert.equal((st.match(/row\('v4\.settings\./g) || []).length, 4, 'exactly four rows')
-  for (const k of ['v4.settings.theme', 'v4.settings.refresh', 'v4.settings.defaultTab', 'v4.settings.density']) assert.ok(st.includes("'" + k + "'"), k)
+  assert.equal((st.match(/row\('v4\.settings\./g) || []).length, 3, 'three preference rows (theme is host-owned)')
+  for (const k of ['v4.settings.refresh', 'v4.settings.defaultTab', 'v4.settings.density']) assert.ok(st.includes("'" + k + "'"), k)
+  assert.ok(!st.includes('v4.settings.theme'), 'no theme row: DSH Settings → Appearance owns it')
   assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
   assert.match(page, /function readSavedDensity\([^)]*\)[^{]*\{ return readPref\(V4_DENSITY_KEY, \['comfortable', 'compact'\], 'comfortable'\)(?: \|\| 'comfortable')? \}/)
   assert.match(read('header.ts'), /var V4_DENSITY_KEY = 'dsh\.panorama\.density'/)
@@ -736,8 +738,6 @@ test('v4 CSS keeps the visual rules: 12px floor, 12px radii on cards, responsive
   const small = [...css.matchAll(/font-size:\s*([0-9.]+)px/g)].filter((m) => parseFloat(m[1]) < 12)
   assert.equal(small.length, 0, 'sub-12px font sizes: ' + small.map((m) => m[0]).join(', '))
   assert.equal((css.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 0, 'no hex colours')
-  assert.match(css, /\.dshpano-root\[data-theme="light"\] \{/)
-  assert.match(css, /\.dshpano-root\[data-theme="dark"\] \{/)
   assert.match(css, /@media \(max-width: 1200px\)/)
   assert.match(css, /@media \(max-width: 900px\)/)
   assert.match(css, /@media \(max-width: 620px\)/)

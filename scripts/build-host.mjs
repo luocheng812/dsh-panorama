@@ -17,7 +17,7 @@ fs.writeFileSync(
   JSON.stringify({
     extends: path.join(root, 'tsconfig.json'),
     compilerOptions: { noEmit: false, outDir: path.join(tmp, 'out'), rootDir: root, declaration: false, typeRoots: [path.join(root, 'node_modules', '@types')] },
-    include: [path.join(root, 'index.ts'), path.join(root, 'host', '**', '*.ts')]
+    include: [path.join(root, 'index.ts'), path.join(root, 'host', '**', '*.ts'), path.join(root, 'shared', '**', '*.ts')]
   }),
   'utf8'
 )
@@ -37,7 +37,18 @@ try {
         .filter((f) => f.endsWith('.js'))
         .sort()
     : []
-  const pairs = [[path.join(outDir, 'index.js'), path.join(root, 'index.js')], ...hostMods.map((f) => [path.join(hostSrcDir, f), path.join(root, 'host', f)])]
+  const sharedSrcDir = path.join(outDir, 'shared')
+  const sharedMods = fs.existsSync(sharedSrcDir)
+    ? fs
+        .readdirSync(sharedSrcDir)
+        .filter((f) => f.endsWith('.js'))
+        .sort()
+    : []
+  const pairs = [
+    [path.join(outDir, 'index.js'), path.join(root, 'index.js')],
+    ...hostMods.map((f) => [path.join(hostSrcDir, f), path.join(root, 'host', f)]),
+    ...sharedMods.map((f) => [path.join(sharedSrcDir, f), path.join(root, 'shared', f)])
+  ]
   let stale = 0
   for (const [src, target] of pairs) {
     const emitted = fs.readFileSync(src, 'utf8')

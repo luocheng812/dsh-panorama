@@ -446,11 +446,9 @@ interface OverviewBodyProps {
 
 interface SettingsTabProps {
   t: PanoT
-  theme: string
   refreshMs: number
   defaultTab: string
   density: string
-  onTheme: (value: string) => void
   onRefreshPick: (value: string | number) => void
   onDefaultTab: (value: string) => void
   onDensity: (value: string) => void

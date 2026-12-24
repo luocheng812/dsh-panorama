@@ -45,8 +45,6 @@
   function writePref(key: string, value: string) {
     try { if (window.localStorage) window.localStorage.setItem(key, String(value)) } catch (err) {}
   }
-  function readSavedTheme(): string { return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto') || 'auto' }
-  function saveTheme(value: string) { writePref(V4_THEME_KEY, value) }
   function readSavedDensity(): string { return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') || 'comfortable' }
   function saveDensity(value: string) { writePref(V4_DENSITY_KEY, value) }
   function readSavedDefaultTab(): string { return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') || 'now' }

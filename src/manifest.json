@@ -21,7 +21,6 @@
     "system-settings.ts",
     "page-overview.ts",
     "page-storage.ts",
-    "page-theme.ts",
     "page-settings.ts",
     "page-runtime.ts",
     "page-hooks.ts",

@@ -13,11 +13,11 @@
 ## 现状（已就绪，0.1.0 实测）
 
 - 包名 `dsh-panorama`（不再用本机 `@dsh-local/…` 临时名）；`cordis.patch.yml` 的 row id / name、client `PACKAGE` 同步。
-- `package.json`：`repository` / `homepage` / `bugs` / 结构化 `author`；`engines.dsh ^0.3.0-rc.4`、`engines.node >=20`；MIT；`keywords` 含 `dsh-plugin`。**原型期 `private: true`**（真正发布到 npm 时再移除）。
+- `package.json`：`repository` / `homepage` / `bugs` / 结构化 `author`；`engines.dsh ^0.3.0-rc.4`、`engines.node ^24.22.3 || >=26.13.1`（对齐 DSH 自身要求）；MIT；`keywords` 含 `dsh-plugin`。**原型期 `private: true`**（真正发布到 npm 时再移除）。
 - `dsh.bundle.patch` + `dsh.client`；`locale/{zh,en}.json` 有 `meta.title`/`meta.description`，`meta.detail` 省略 → 详情页回退 README（符合 dsh-doc「detail 只能是单图」）。
-- 图标 `icon.svg`（36×36 v4 实底屏+白脉+live 点）；README 截图 `docs/screens/*.png`；`docs/ARCHITECTURE.md`、`DETAIL.md`、`INSTALL.md`。
+- 图标 `icon.svg`（36×36 v4 实底屏+白脉+live 点）；README 头图 `docs/preview.svg`（自包含示意，非 `meta.detail`）；`docs/ARCHITECTURE.md`、`DETAIL.md`、`INSTALL.md`。
 - 规范：ESLint 9（0 error / 0 warning）、Prettier 3、`.editorconfig`；`pnpm run check` / `pnpm run lint` / `pnpm run format:check` / `pnpm test`（171/171）/ `pnpm run verify` 全绿。
-- CI：`.github/workflows/ci.yml`（Node 20/22 × ubuntu/windows）。
+- CI：`.github/workflows/ci.yml`（Node 24/26 × ubuntu/windows）。
 - git：仓库 `D:\Projects\dsh-plugins\dsh-panorama`，远端 `https://github.com/luocheng812/dsh-panorama.git`，tag `v0.1.0`。
 
 ## 还差（需要发布账号的 npm 登录态）

@@ -4,40 +4,28 @@
 
 `dsh-panorama` · **v0.1.0**（原型）· DSH `^0.3.0-rc.4` · MIT
 
-全景是 DeepSeek Harness（DSH）的一个只读观测插件：把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一个**一套骨架 · 浅 / 深两主题 · 四个 tab** 的值班台。会话与系统域始终**只读**——不会审批、停止、继续或修改任何会话；设置 tab 额外提供一块「DSH 配置」面板，只通过 DSH 官方 `settings` 服务热更新插件 schema 声明为 `volatile` 的字段（详见下文）。
+全景是 DeepSeek Harness（DSH）的一个只读观测插件：把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一个**一套骨架 · 跟随 DSH 主题 · 四个 tab** 的值班台。会话与系统域始终**只读**——不会审批、停止、继续或修改任何会话；设置 tab 额外提供一块「DSH 配置」面板，只通过 DSH 官方 `settings` 服务热更新插件 schema 声明为 `volatile` 的字段（详见下文）。
 
 ## 界面
 
-四个 tab 共享同一副骨架（页头 / 标签栏 / 内容 / 页脚），主题切换只替换 `--pano-*` token：
+![全景四个 tab 的布局示意（此刻 / 会话 / 系统 / 设置）](docs/preview.svg)
 
-| 此刻（默认）                                     | 会话                                               |
-| ------------------------------------------------ | -------------------------------------------------- |
-| ![此刻 · 浅色](docs/screens/v4-light-now.png)    | ![会话 · 浅色](docs/screens/v4-light-sessions.png) |
-| **系统**                                         | **设置**                                           |
-| ![系统 · 浅色](docs/screens/v4-light-system.png) | ![设置 · 浅色](docs/screens/v4-light-settings.png) |
-
-深色两主题：
-
-| 此刻                                         | 会话                                              | 系统                                            | 设置                                              |
-| -------------------------------------------- | ------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
-| ![此刻 · 深色](docs/screens/v4-dark-now.png) | ![会话 · 深色](docs/screens/v4-dark-sessions.png) | ![系统 · 深色](docs/screens/v4-dark-system.png) | ![设置 · 深色](docs/screens/v4-dark-settings.png) |
-
-> 截图摄于 2026-12-23（v4 界面，早于「DSH 配置」卡落地）；设置 tab 现已在偏好卡下方多出「DSH 配置」卡，界面以当前版本为准。
+四个 tab 共享同一副骨架（页头 / 标签栏 / 内容 / 页脚），配色全部来自 DSH 宿主主题 token（`--dsw-alias-*`）。这是一张自包含示意插图，不是宿主截图；`locale/*.json` 没有声明 `meta.detail`，插件详情页正文回退为 README，不使用这张图。
 
 ## 四个 tab
 
 - **此刻（Now）**：4 格「此刻条」（待你处理 / 运行中 / 今天完成 / 异常）→ 只有阻塞的审批 / 提问才出现的「现在需要你」→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills；固定排序 需要你 → 运行中 → 后台 → 空闲）→ 右栏活动脉搏 / 今天 / 主线之外。会话卡一条含：状态点、标题、阶段、**上下文水位条**、后台 / 待办 / 子代理 / 工具失败数、模型、本轮耗时。点卡或「查看过程」进入**会话** tab 并选中该会话；点标题（或会话页的「打开会话 ↗」）才跳原生 DSH 会话。
 - **会话（Sessions）**：三栏工作区。左「会话轨道」：搜索框 + 全部 / 运行中 / 空闲过滤，点行就地切换。中「本会话」：标题 + 状态 / 模型 / 轮次·步骤 / 上下文 + 轮次窗口（**默认最近 2 轮**，「加载更早」每次 +2 轮；最近一轮默认展开，步骤默认最近 8 步可展开更早；截断时脚注写清已读事件 / 窗口前 N）。右「检查器」固定四卡：**治理与协作 → 待办 → 目标 → 边界与压缩**（无数据时显示一行「这个会话还没有这项数据」）。
 - **系统（System）**：12 个只读域收进 4 个可折叠组：**扩展**（插件 / MCP / 技能 / 模型）、**自动化**（定时 / 工作流）、**治理**（权限预设 / 团队任务 / 凭据状态）、**运行时**（终端 / 遥测 / 占座）。每组 `summary` 一行汇总（如「插件 282（255 启用 · 1 失败）· MCP 4/5 已连」），首组默认展开，其余点开。服务不可用时如实标注，不伪装成 0。
-- **设置（Settings）**：上半卡是全景自己的显示偏好（主题、刷新间隔、默认 tab、密度，只写本机 `localStorage`）；下半卡是**「DSH 配置」**：列出当前 profile 中所有可热更新插件的 volatile 字段（下拉 / 数字 / 布尔 / 文本），改动先暂存、点「保存到 DSH」才由 DSH 官方 `settings` 服务原子写入并热应用；其余条目折叠展示脱敏后的配置摘要。密钥字段只显示「已配置 / 未配置」，永不进入浏览器。
+- **设置（Settings）**：上半卡是全景自己的显示偏好（刷新间隔、默认 tab、密度，只写本机 `localStorage`；主题在 DSH 的 Settings → Appearance 里改）；下半卡是**「DSH 配置」**：列出当前 profile 中所有可热更新插件的 volatile 字段（下拉 / 数字 / 布尔 / 文本），改动先暂存、点「保存到 DSH」才由 DSH 官方 `settings` 服务原子写入并热应用；其余条目折叠展示脱敏后的配置摘要。密钥字段只显示「已配置 / 未配置」，永不进入浏览器。
 
-页头常驻：主题分段（跟随系统 / 浅色 / 深色）、立即刷新、更新时间；标签栏右侧一行当前 tab 的说明；页脚写只读来源与刷新状态。
+页头常驻：立即刷新、更新时间；标签栏右侧一行当前 tab 的说明；页脚写只读来源与刷新状态。
 
 ## 主题、刷新与记忆
 
-- **主题**：`data-theme="light" | "dark"` 两套 `--pano-*` token；`auto` 跟随 `prefers-color-scheme` 并**实时**响应系统切换。无 hex，对比度按 WCAG AA 校过。
+- **主题**：由 DSH 宿主主题服务拥有——浅 / 深色、跟随系统、用户主题覆盖层都走 `--dsw-alias-*` token。本插件不自管主题、无 `data-theme`、无主题 localStorage；CSS 无字面色（SVG mask 的 `#fff/#000` 是插画例外）。
 - **刷新**：默认每 10 秒自动刷新；可选 0（手动）/ 10 / 30 / 60 秒；也可点「立即刷新」。页面在后台 tab 时跳过自动轮询。
-- **本机偏好**（`localStorage`）：`dsh.panorama.theme`、`dsh.panorama.tab`、`dsh.panorama.defaultTab`、`dsh.panorama.density`；刷新间隔 `dsh-panorama.refreshMs`；选中会话 `dsh-panorama.session`。写失败时静默回退到默认值。
+- **本机偏好**（`localStorage`）：`dsh.panorama.tab`、`dsh.panorama.defaultTab`、`dsh.panorama.density`；刷新间隔 `dsh-panorama.refreshMs`；选中会话 `dsh-panorama.session`。写失败时静默回退到默认值。
 - **URL hash**：`#now | #sessions | #system | #settings` 与 `#sessions/<id>`；`hashchange` 同步（前进 / 后退 / 手改地址）。
 - **键盘**：标签栏 `role=tablist`，←/→ 切换并移动焦点，roving tabindex；活动脉搏可聚焦后逐分钟 ←/→ / Home / End；系统组是原生 `<details>`；`prefers-reduced-motion` 下动效全关；字号下限 12px；中 / 英双语。
 
@@ -67,7 +55,7 @@ Host 读取量可以在插件行的 `config` 里调（不改代码、不写 prof
     maxSteps: 60
 ```
 
-另：设置页里的主题 / 刷新间隔 / 默认 tab / 密度仍是 **Client 本机偏好**（localStorage，只影响显示），不是 Host Config。
+另：设置页里的刷新间隔 / 默认 tab / 密度仍是 **Client 本机偏好**（localStorage，只影响显示），不是 Host Config；主题由 DSH 的 Settings → Appearance 管。
 
 ## DSH 配置（设置 tab）
 
@@ -107,34 +95,35 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.1.0.tgz
 
 ## 兼容性与版本
 
-| 项目     | 值                                                                                                                                                                                                         |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                                                                                                                                                 |
-| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                                                                          |
-| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测（2026-12-24 在真实 DSH 窗口用 UIA 无障碍树复核了此刻 / 会话 / 系统 / 设置四个 tab 与 DSH 配置卡的暂存→放弃流程；未点「保存到 DSH」） |
-| 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom                                                           |
-| 语言     | 简体中文、English                                                                                                                                                                                          |
+| 项目     | 值                                                                                                                                                                                                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                                                                                                                                                                                                                                                |
+| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                                                                                                                                                                         |
+| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测（2026-12-24 在真实 DSH 窗口用 UIA 无障碍树复核了此刻 / 会话 / 系统 / 设置四个 tab 与 DSH 配置卡的暂存→放弃流程；未点「保存到 DSH」。该次复核之后主题改为宿主 token、移除了主题切换，**这一版尚未在真实窗口重新做 UIA / 视觉复核**） |
+| 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom                                                                                                                                                          |
+| 语言     | 简体中文、English                                                                                                                                                                                                                                                                                         |
 
 ## 开发
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build      # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（26 片段）→ client.js
+pnpm run build      # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（25 片段）→ client.js
 pnpm run check      # build:check → format:check → typecheck → lint → test → verify:pack
 pnpm test           # node --test test/ —— Host 边界 / 真实日志回归 + 客户端静态断言
-pnpm run verify:pack # 元数据 / 导出 / locale / icon / 文档完整性检查
-pnpm run pack:dist  # pnpm pack --pack-destination dist
+pnpm run verify:pack # 真实 pnpm pack → 解包 → 校验清单 / manifest / 入口 / 泄漏（verify-packed.mjs）
+pnpm run pack:dist  # 仅正式发版时：pnpm pack --pack-destination dist
 pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包内）
 ```
 
 - `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig）；`pnpm run build` 生成 `index.js` + `host/*.js`。`host/dshconfig.ts` 是 DSH 配置的读取、脱敏、请求校验与 `settings.mutate()` 调用。
-- `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，26 个片段共享一个浏览器全局作用域，拼接顺序由 `src/manifest.json` 显式声明；`config.ts` 是设置 tab 的「DSH 配置」卡；页面类拆成 `page*.ts`、过程类拆成 `process-*.ts`、系统类拆成 `system-*.ts`）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
+- `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，25 个片段共享一个浏览器全局作用域，拼接顺序由 `src/manifest.json` 显式声明；`config.ts` 是设置 tab 的「DSH 配置」卡；页面类拆成 `page*.ts`、过程类拆成 `process-*.ts`、系统类拆成 `system-*.ts`）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
 - 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
-- **类型边界**：快照的完整输出契约唯一来源是 `shared/contract.ts`（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等；`host/types.ts` 只做 `export *` 转出）；采集侧（overview / session / process / process-finalize / domains）用结构化接口接收 DSH 的服务与事件、返回这些契约；`host/util.ts` 的 `rec()` 返回 `Record<string, unknown> | null`、`arr()` 返回 `unknown[]`，调用点显式收窄，host 与 `index.ts` 已无 `any` 标注。Client 的 `src/types.d.ts` 从同一份契约派生宽容视图（legacy 字段白名单 + 派生视图 / 配置卡 / 最小 React-like 运行时类型；26 个片段与 `globals.d.ts` 均纳入严格类型检查）。**全仓 `\bany\b`（TS / MJS 源码）为 0**；新增快照字段只改 `shared/contract.ts`。
+- **类型边界**：快照的完整输出契约唯一来源是 `shared/contract.ts`（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等；`host/types.ts` 只做 `export *` 转出）；采集侧（overview / session / process / process-finalize / domains）用结构化接口接收 DSH 的服务与事件、返回这些契约；`host/util.ts` 的 `rec()` 返回 `Record<string, unknown> | null`、`arr()` 返回 `unknown[]`，调用点显式收窄，host 与 `index.ts` 已无 `any` 标注。Client 的 `src/types.d.ts` 从同一份契约派生宽容视图（legacy 字段白名单 + 派生视图 / 配置卡 / 最小 React-like 运行时类型；25 个片段与 `globals.d.ts` 均纳入严格类型检查）。**全仓 `\bany\b`（TS / MJS 源码）为 0**；新增快照字段只改 `shared/contract.ts`。
 - `test/` —— `node:test` 测试，随包发布：**171 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 24 条 + 客户端静态断言 64 条 + jsdom 运行时断言 7 条 + 契约对拍 6 条 + Host 拆分回归 7 条 + DSH 清单合规 5 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
 - `shared/contract.ts` —— Host 与 Client 共用的快照 wire 契约（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等）。`host/types.ts` 只做转出，Client 的 `src/types.d.ts` 由它派生宽容视图；改快照字段只改这一处。
-- `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`screens/`（v4 双主题实拍）。
-- `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。
+- [`AGENTS.md`](AGENTS.md) —— 项目开发规范（DSH 标准基线 + 工程纪律，改代码前先读）。
+- `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`preview.svg`（布局示意）。
+- `scripts/` —— `build-client.mjs`、`build-host.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`verify-packed.mjs`、`release-manifest.mjs`。
 
 ```sh
 pnpm run lint        # ESLint 9（flat config）—— 0 error / 0 warning 门槛
@@ -144,7 +133,7 @@ pnpm run build:host  # 仅重建 index.js + host/*.js（TS → tsc → prettier�
 pnpm run build:client # 仅重建 client.js（src/*.ts → tsc → IIFE 包装 → prettier）
 ```
 
-代码规范：ESLint（`eslint.config.mjs`）+ Prettier（`.prettierrc.json`）+ `.editorconfig`；CI（pnpm + frozen-lockfile）在 Node 20/22 × Ubuntu/Windows 上跑全套。仓库：[github.com/luocheng812/dsh-panorama](https://github.com/luocheng812/dsh-panorama)。
+代码规范：ESLint（`eslint.config.mjs`）+ Prettier（`.prettierrc.json`）+ `.editorconfig`；CI（pnpm + frozen-lockfile）在 Node 24/26 × Ubuntu/Windows 上跑全套（与 DSH 0.3.0-rc.4 的 `engines.node` 一致）。仓库：[github.com/luocheng812/dsh-panorama](https://github.com/luocheng812/dsh-panorama)。
 
 ## 仓库结构
 
@@ -154,14 +143,15 @@ dsh-panorama/
 ├── host/*.ts           Host 实现：config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig
 ├── host/*.js           生成物：host/*.ts 经 tsc 编译 + prettier（勿手改）
 ├── index.js            生成物：index.ts 经 tsc 编译 + prettier（勿手改）
-├── client.js           生成物：src/*.ts 26 片段（manifest 排序）经 tsc → IIFE 包装 → prettier（勿手改）
-├── src/*.ts            Client 源码 26 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面 / DSH 配置）+ manifest.json + globals.d.ts
+├── client.js           生成物：src/*.ts 25 片段（manifest 排序）经 tsc → IIFE 包装 → prettier（勿手改）
+├── src/*.ts            Client 源码 25 片段（header / i18n / CSS / 数据 / 图表 / 会话卡 / 侧栏 / 过程 / 系统 / 页面 / DSH 配置）+ manifest.json + globals.d.ts
 ├── shared/contract.ts  Host 与 Client 共用的快照 wire 契约（单一来源）
 ├── tsconfig*.json      严格类型检查（host+client）与 tests（.mjs checkJs）配置
 ├── cordis.patch.yml    bundle patch（dsh-panorama:overview）
 ├── locale/{zh,en}.json meta.title / meta.description
 ├── icon.svg            36×36 应用图标
-├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · screens/
+├── README.zh.md        中文 README 入口（内容以 README.md 为准）
+├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · preview.svg
 ├── test/               node:test 测试（171 用例）
 ├── scripts/            build / check / verify / release-manifest
 └── .github/workflows/  ci.yml

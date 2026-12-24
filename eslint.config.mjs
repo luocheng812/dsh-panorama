@@ -8,7 +8,7 @@ import globals from 'globals'
  * (index.js, host/*.js, client.js), tests and scripts.
  */
 export default [
-  { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'docs/screens/**', 'src/**', 'shared/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'src/**', 'shared/**'] },
   js.configs.recommended,
   {
     files: ['index.js', 'host/*.js'],

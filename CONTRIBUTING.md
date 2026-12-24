@@ -11,7 +11,7 @@
 
 ```sh
 pnpm install --frozen-lockfile   # 开发依赖：eslint / prettier / typescript / @types/node / schemastery + react / react-dom / jsdom（仅测试，运行时不需要）
-pnpm run build        # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（26 片段，顺序见 src/manifest.json）→ client.js
+pnpm run build        # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（25 片段，顺序见 src/manifest.json）→ client.js
 pnpm run check        # build:check → format:check → typecheck → lint → test → verify:pack（等价于 CI）
 pnpm run typecheck    # tsc -p tsconfig.json（strict：index.ts + host/*.ts + shared/*.ts + src/*.ts）+ tsconfig.tests.json（scripts/test .mjs）
 pnpm test             # node --test test/ → 171 用例
@@ -20,8 +20,10 @@ pnpm test             # node --test test/ → 171 用例
 ## 约定
 
 - 改 `src/*.ts`、`host/*.ts` 或 `index.ts` 后必须 `pnpm run build`；**不要手改 `client.js` / `index.js` / `host/*.js`**（都是生成物）。
-- 新的行为加测试；UI 行为在真实 DSH 中核对（1440×900 首屏预算、键盘、亮/暗）。
+- 新的行为加测试；UI 行为在真实 DSH 中核对（1440×900 首屏预算、键盘、亮/暗——浅 / 深色在 DSH 的 Settings → Appearance 里切）。
 - UI 文案走 `src/i18n.ts` 的 zh/en 双字典；`meta.title` / `meta.description` 走 `locale/*.json`。
+- 主题：颜色只能来自 DSH 的 `--dsw-alias-*` token；用 `color-mix(...)` 派生 alpha。不要加回 `data-theme`、主题 localStorage 或 `prefers-color-scheme` 监听——主题（浅/深/跟随系统/用户主题层）由 DSH 主题服务拥有。
+- 规范门禁：动 `package.json#dsh`、`index.ts` 导出、`client.js` 入口、slot 注册或 CSS 时，先读 `docs/ARCHITECTURE.md` §6.3 对照表，并跑 `pnpm run check`（含 `verify:pack` 真实打包校验）。
 - 版本：**0.1.0 原型线**。当前唯一的发布版本是 0.1.0；正式发布前只在 `CHANGELOG.md` 的 `[Unreleased]` 记改动（见 docs/PUBLISHING.md §版本策略）。
 - 只读边界：会话 / 系统数据只读；唯一写路径是 DSH 官方 `settings.mutate()`（volatile 字段，设置 tab 的「DSH 配置」）。不新增其它写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`；密钥只下发 `secretSet`。
 - 类型边界：快照的结构化契约唯一来源是 `shared/contract.ts`（Host 经 `host/types.ts` 的 `export *` 使用，Client 的 `src/types.d.ts` 从它派生宽容视图）；采集侧（overview / session / process / process-finalize / domains）的入参用 `unknown` + `rec()` / `arr()` 收窄、出参用契约接口。**全仓 TS / MJS 源码 `\bany\b` 为 0**，不要新增 `any` 标注；JS 测试的 JSDoc 用具体类型或 `*`。

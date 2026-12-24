@@ -192,44 +192,17 @@
     return { view: view, setView: setView, selectedId: selectedId, setSelectedId: setSelectedId, focus: focus, setFocus: setFocus, tab: tab, setTabState: setTabState, applyTab: applyTab, onTabKeyDown: onTabKeyDown }
   }
 
-  // ── v4 · appearance / preference hook (theme, density, default tab, OS theme) ──
+  // ── v4 · appearance / preference hook (density, default tab) ────────────
+  // Theme (light/dark/system, user override layers) is owned by DSH; this
+  // plugin reads --dsw-alias-* tokens only and keeps no theme state.
 
   function useAppearance() {
-    var themeTuple = React.useState<string>(function () { return readSavedTheme() })
-    var theme = themeTuple[0]
-    var setThemeState = themeTuple[1]
     var densityTuple = React.useState<string>(function () { return readSavedDensity() })
     var density = densityTuple[0]
     var setDensityState = densityTuple[1]
     var defaultTabTuple = React.useState<string>(function () { return readSavedDefaultTab() })
     var defaultTab = defaultTabTuple[0]
     var setDefaultTabState = defaultTabTuple[1]
-    var sysDarkTuple = React.useState(function () {
-      try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) } catch (err) { return false }
-    })
-    var sysDark = sysDarkTuple[0]
-    var setSysDark = sysDarkTuple[1]
-    // Follow the OS theme while the preference is "auto".
-    React.useEffect(function () {
-      try {
-        if (!window.matchMedia) return undefined
-        var mq = window.matchMedia('(prefers-color-scheme: dark)')
-        var onChange = function (event: { matches: boolean }) { setSysDark(!!event.matches) }
-        if (mq.addEventListener) mq.addEventListener('change', onChange)
-        else if (mq.addListener) mq.addListener(onChange)
-        return function () {
-          try {
-            if (mq.removeEventListener) mq.removeEventListener('change', onChange)
-            else if (mq.removeListener) mq.removeListener(onChange)
-          } catch (err) {}
-        }
-      } catch (err) { return undefined }
-    }, [])
-    var onTheme = React.useCallback(function (value: string) {
-      if (['auto', 'light', 'dark'].indexOf(value) < 0) return
-      setThemeState(value)
-      saveTheme(value)
-    }, [])
     var onDensity = React.useCallback(function (value: string) {
       if (value !== 'comfortable' && value !== 'compact') return
       setDensityState(value)
@@ -240,5 +213,5 @@
       setDefaultTabState(value)
       saveDefaultTab(value)
     }, [])
-    return { theme: theme, onTheme: onTheme, density: density, onDensity: onDensity, defaultTab: defaultTab, onDefaultTab: onDefaultTab, sysDark: sysDark }
+    return { density: density, onDensity: onDensity, defaultTab: defaultTab, onDefaultTab: onDefaultTab }
   }

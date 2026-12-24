@@ -7,7 +7,8 @@
  * the host's normal session-opening service.
  *
  * v4: four tabs — 此刻 (now) / 会话 (sessions) / 系统 (system) / 设置 (settings) —
- * over one skeleton, with light and dark token sets (data-theme).
+ * over one skeleton. Colours are DSH --dsw-alias-* theme tokens only; the host
+ * theme service owns light/dark, system preference and user theme layers.
  * Plain browser JavaScript delivered through the DSH client ModuleLoader: no
  * build step and no runtime imports beyond react.
  */
@@ -26,7 +27,6 @@
   var REFRESH_OPTIONS = [0, 10000, 30000, 60000]
   var V4_TABS = ['now', 'sessions', 'system', 'settings']
   var V4_TURN_PAGE = 2
-  var V4_THEME_KEY = 'dsh.panorama.theme'
   var V4_TAB_KEY = 'dsh.panorama.tab'
   var V4_DEFAULT_TAB_KEY = 'dsh.panorama.defaultTab'
   var V4_DENSITY_KEY = 'dsh.panorama.density'

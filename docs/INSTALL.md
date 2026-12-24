@@ -7,63 +7,55 @@
 ## 0. 准备
 
 - 已安装 DeepSeek Harness **0.3.0-rc.4 或 0.3.x 的后续版本**。DSH 版本不在 `engines.dsh`（`^0.3.0-rc.4`）范围内时，安装/启用会被拒绝并报 `incompatible-version`（带 `runtimeVersion` 与未满足的 `requirements`）。**不要**用 `dsh plugin … allow-version` 绕过——插件的事件解析依赖该版本的事件形状，越过护栏只会在运行时静默错值。
-- 发布物：仓库根部的 `dist/dsh-panorama-0.1.0.tgz`（`pnpm pack` 产物，解包后的 `package/` 目录即 bundle 根目录，里面有 `package.json`、`cordis.patch.yml`、`index.js`、`client.js` 等）。
+- 安装源：本仓库目录 `D:\Projects\dsh-plugins\dsh-panorama`（当前桌面 profile 就是 `link:` 这种方式）；需要 tarball 时在仓库根跑 `pnpm run pack:dist` 重新打包（`dist/` 是 gitignore 的本地产物，不随仓库提交）。
 - 不需要 `pnpm install`，插件运行时**零第三方依赖**。
 
 安装前自检（可选，推荐做一次）：
 
 ```sh
-tar -tzf dsh-panorama-0.1.0.tgz | head -40
-# 应包含 package/index.js、package/client.js、package/cordis.patch.yml、package/locale/*.json、package/docs/、package/test/、package/icon.svg
+pnpm run check        # 语法 + 类型 + lint + 171 用例 + 真实打包校验（verify:pack）
 ```
 
 ## 1. 首次安装
 
-### 方式 A：从解包后的本地目录安装（桌面版推荐）
+### 方式 A：从仓库目录安装（桌面版推荐，也是当前 profile 的方式）
 
-1. 在一个**固定、不会被清理**的目录解包 tarball：
-
-   ```powershell
-   New-Item -ItemType Directory -Force C:\dsh-plugins | Out-Null
-   tar -xzf .\dist\dsh-panorama-0.1.0.tgz -C C:\dsh-plugins
-   # 得到 C:\dsh-plugins\package\ —— 之后不要移动或删除这个目录
-   ```
-
-2. 打开 DSH 桌面版 → 左侧栏 **插件** → **添加插件** → **安装第三方插件**。
-3. 在「包名或地址」填入解压后的目录绝对路径：`C:\dsh-plugins\package`，点 **安装**，确认。
-   - 也可以填 npm 包名或 GitHub 仓库地址；本插件当前只以 tarball 分发。
+1. 打开 DSH 桌面版 → 左侧栏 **插件** → **添加插件** → **安装第三方插件**。
+2. 在「包名或地址」填入仓库目录的绝对路径：`D:\Projects\dsh-plugins\dsh-panorama`，点 **安装**，确认。
    - 安装时不允许执行包脚本：本包没有 `postinstall` 之类的脚本，不会向你索取 build 权限。
-4. 安装完成后在已安装列表里确认出现 **全景**（英文界面：**Panorama**）及其图标、说明；bundle 默认会被启用。
-5. 左侧栏出现入口 **全景**；点击打开页面。
+3. 安装完成后在已安装列表里确认出现 **全景**（英文界面：**Panorama**）及其图标、说明；bundle 默认会被启用。
+4. 左侧栏出现入口 **全景**；点击打开页面。
 
-> 提示：桌面版的插件页把该目录以 `link:` 形式记进 profile 的 `package.json`。所以解压目录必须长期保留；删掉它等于删除插件文件。
+> 提示：桌面版的插件页把该目录以 `link:` 形式记进 profile 的 `package.json`。所以这个目录必须长期保留；删掉它等于删除插件文件。源码改动后，对 **全景** 重新开关一次（或等下次 profile 重组）即可热重载。
 
-### 方式 B：直接安装 tarball（CLI）
+### 方式 B：使用 tarball（需要时）
 
-先**完全退出 DSH**（托盘退出，不留后台进程），然后在终端执行：
+`dist/` 是 gitignore 的本地产物，**不随仓库提交**；仓库里不再保留旧 tarball（旧产物曾指向已修复的旧构建）。需要 tarball 时在仓库根重新生成并校验：
 
 ```powershell
-dsh plugin --profile desktop add C:\path\to\dsh-panorama-0.1.0.tgz
+pnpm run pack:dist     # pnpm pack --pack-destination dist → dist/dsh-panorama-0.1.0.tgz
+pnpm run verify:pack   # 真实 pnpm pack → 解包 → 校验清单 / manifest / 入口 / 泄漏
 ```
 
-再启动 DSH。非桌面 profile 把 `desktop` 换成目标 profile 名即可（例如 `web`、`demo`）。桌面 profile 的 `dsh plugin` 要求 profile 已由应用初始化过，并且退出 DSH 后再运行。
-
-### 方式 C：使用发布物解包目录（CLI，等价于方式 A）
+然后任选一种安装：
 
 ```powershell
-dsh plugin --profile desktop add C:\dsh-plugins\package
+# 1) 桌面版插件页填 tarball 解包后的 package/ 目录路径
+tar -xzf .\dist\dsh-panorama-0.1.0.tgz -C C:\dsh-plugins
+# 2) 或完全退出 DSH 后，用 CLI 直接装 tarball
+dsh plugin --profile desktop add C:\path\to\dsh-panorama-0.1.0.tgz
 ```
 
 ### 安装后确认
 
 - 侧栏 → **插件** → 已安装插件中出现 **全景**，图标是 36×36 的「屏中脉 v4」：实心渐变圆角屏（#4A86F0→#2E58D6）+ 白色脉搏线 + 右上 live 白点。
-- 点开插件详情：标题「全景」、说明指向 0.1.0 原型（四个 tab + 双主题），下方可见 `docs/DETAIL.md` 的详细文档。英文界面下标题为「Panorama」。
-- 左侧栏入口 **全景** 打开后：标题「全景」、四个 tab「此刻 / 会话 / 系统 / 设置」（默认此刻）；顶部有主题切换（跟随系统 / 浅色 / 深色）与立即刷新。
+- 点开插件详情：标题「全景」、说明是 0.1.0 原型的四个 tab。`locale/*.json` 没有声明 `meta.detail`，所以详情页正文回退为包 **README**（不是 `docs/DETAIL.md`；后者是仓库内的深度说明）。英文界面下标题为「Panorama」。
+- 左侧栏入口 **全景** 打开后：标题「全景」、四个 tab「此刻 / 会话 / 系统 / 设置」（默认此刻）；页头有「立即刷新」与更新时间。**主题跟随 DSH 的 Settings → Appearance**（浅 / 深色 / 跟随系统），全景没有自己的主题开关。
 - 若刚重启过且 `engines.dsh` 不匹配，插件页会显示不兼容信息而不是页面空白。
 
 ## 1.1 历史版本说明
 
-本插件 2026-12-20 → 12-22 曾以 2.x / 3.x / 4.x 等工作标签迭代原型（改过名、拆过界面）；**2026-12-23 起统一为一个原型版本 `0.1.0`**，那些工作标签从未正式发版，也不再作为安装/升级目标。旧 tarball / 旧 tag 已清理；当前只需按 §1 安装 `dist/dsh-panorama-0.1.0.tgz`。若本机已装旧的 link 目录，直接覆盖 / 重装覆盖即可（storage 键仍兼容 `.dsh-panorama.refreshMs` / `.session` 与 `dsh.panorama.*`）。
+本插件 2026-12-20 → 12-22 曾以 2.x / 3.x / 4.x 等工作标签迭代原型（改过名、拆过界面）；**2026-12-23 起统一为一个原型版本 `0.1.0`**，那些工作标签从未正式发版，也不再作为安装/升级目标。旧 tarball / 旧 tag 已清理；当前按 §1 从仓库目录安装（或需要时重新 `pnpm run pack:dist`）。若本机已装旧的 link 目录，直接覆盖 / 重装覆盖即可（storage 键仍兼容 `.dsh-panorama.refreshMs` / `.session` 与 `dsh.panorama.*`）。
 
 ## 2. 升级
 
@@ -121,13 +113,13 @@ dsh plugin --profile desktop remove dsh-panorama
 ### 卸载后的残留
 
 - **不残留会话数据**：插件从不写入会话或任务；正常快照不写 profile 配置。**如果你在设置 tab 的「DSH 配置」卡中保存过改动**，这些改动按 DSH 官方 settings 服务的规则写在当前 profile 的 `cordis.patch.yml`（或 home patch）里，与官方设置页的改动同处一层——它们属于你的 profile 配置，卸载插件不会自动删除，需自行在 `~/.dsh/profiles/<profile>/cordis.patch.yml` 中删除对应行（改前先备份）
-- 卸载后还可能留下浏览器 `localStorage` 里的 UI 偏好键（`dsh.panorama.theme` / `.tab` / `.defaultTab` / `.density`、`dsh-panorama.refreshMs`、`dsh-panorama.session`）以及磁盘上的 tarball / 解压目录。需要清除偏好在浏览器 devtools 里删除这些键即可（`session` 键可能随重装指向一个不存在的会话，页面会回退到默认选择）。
+- 卸载后还可能留下浏览器 `localStorage` 里的 UI 偏好键（`dsh.panorama.tab` / `.defaultTab` / `.density`、`dsh-panorama.refreshMs`、`dsh-panorama.session`；主题键随主题改为宿主所有而不再写入）以及磁盘上的 tarball / 解压目录。需要清除偏好在浏览器 devtools 里删除这些键即可（`session` 键可能随重装指向一个不存在的会话，页面会回退到默认选择）。
 
 ## 5. 回滚
 
-### 5.1 回滚到上一个 tarball
+### 5.1 回滚到上一个快照
 
-保留旧 tarball（如需回滚到上一个原型快照）。按 §4 卸载当前版本 → 按 §1 安装旧 tarball（解包目录或 CLI add）→ 重启 / 重新启用。UI 偏好键不变，无需迁移。
+保留旧目录快照或旧 tarball（如需回滚到上一个原型快照）。按 §4 卸载当前版本 → 按 §1 安装旧快照 → 重启 / 重新启用。UI 偏好键不变，无需迁移。
 
 ### 5.2 回滚到更早版本
 

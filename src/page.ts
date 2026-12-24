@@ -25,13 +25,10 @@
     var applyTab = nav.applyTab
     var onTabKeyDown = nav.onTabKeyDown
     var look = useAppearance()
-    var theme = look.theme
-    var onTheme = look.onTheme
     var density = look.density
     var onDensity = look.onDensity
     var defaultTab = look.defaultTab
     var onDefaultTab = look.onDefaultTab
-    var sysDark = look.sysDark
     var filterTuple = React.useState('all')
     var filter = filterTuple[0]
     var setFilter = filterTuple[1]
@@ -104,8 +101,6 @@
         ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) })
         : tr(t, 'state.refreshed', { time: fmtClock(state.updatedAt) })
     }
-    var resolvedTheme = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme
-
     var bodyEl = null
     if (data === null) {
       bodyEl = state.loading
@@ -126,7 +121,7 @@
       })
     } else if (tab === 'settings') {
       bodyEl = h(SettingsTab, {
-        t: t, theme: theme, onTheme: onTheme,
+        t: t,
         refreshMs: refreshMs, onRefreshPick: onRefreshPick,
         defaultTab: defaultTab, onDefaultTab: onDefaultTab,
         density: density, onDensity: onDensity,
@@ -149,7 +144,7 @@
       h('style', null, CSS_TEXT),
       h('div', {
         className: 'dshpano-root', ref: rootRef,
-        'data-theme': resolvedTheme, 'data-density': density, 'data-tab': tab,
+        'data-density': density, 'data-tab': tab,
       },
         h('div', { className: 'dshpano-shell' },
           h('header', { className: 'dshpano-header dshpano-v4-head' },
@@ -159,7 +154,6 @@
               h('p', { className: 'dshpano-v4-tagline' }, tr(t, 'v4.tagline'))),
             h('div', { className: 'dshpano-controls' },
               h('div', { className: 'dshpano-controls-row' },
-                h(ThemeSwitch, { theme: theme, t: t, onTheme: onTheme }),
                 h('button', {
                   type: 'button', className: 'dshpano-v4-refreshbtn', onClick: onRefresh, disabled: !!state.refreshing,
                   'aria-busy': state.refreshing ? 'true' : undefined,

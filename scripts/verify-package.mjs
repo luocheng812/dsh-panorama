@@ -2,7 +2,7 @@
 // Usage: node scripts/verify-package.mjs
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const errors = []
@@ -17,7 +17,7 @@ ok(pkg.name === 'dsh-panorama', 'package name is dsh-panorama: ' + pkg.name)
 ok(pkg.repository && String(pkg.repository.url).includes('github.com/luocheng812/dsh-panorama'), 'repository points at the public GitHub repo')
 ok(pkg.homepage && String(pkg.homepage).includes('github.com/luocheng812/dsh-panorama'), 'homepage points at the repo readme')
 ok(pkg.bugs && String(pkg.bugs.url).includes('/issues'), 'bugs points at the issue tracker')
-ok(pkg.version === '0.1.0', 'version is the 0.1.0 prototype line: ' + pkg.version)
+ok(typeof pkg.version === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(pkg.version), 'version is valid SemVer: ' + pkg.version)
 ok(pkg.private === true, 'prototype: package is private (not published to npm yet)')
 ok(pkg.license === 'MIT', 'license is MIT')
 ok(Boolean(pkg.description) && pkg.description.includes('全景'), 'description describes the v2 product')
@@ -38,7 +38,7 @@ const requiredClientInject = [
   '@deepseek-ai/dsh-client-ui-renderer',
   '@deepseek-ai/dsh-client-ui-sidebar',
   '@deepseek-ai/dsh-client-ui-session-panel',
-  '@deepseek-ai/dsh-client-ui-settings'
+  '@deepseek-ai/dsh-client-ui-settings-general'
 ]
 const clientInject = (pkg.dsh && pkg.dsh.client && pkg.dsh.client.inject) || []
 ok(Array.isArray(clientInject) && clientInject.length === new Set(clientInject).size, 'dsh.client.inject has no duplicates')
@@ -76,8 +76,11 @@ const requiredFiles = [
   'cordis.patch.yml',
   'icon.svg',
   'README.md',
+  'README.zh.md',
   'CHANGELOG.md',
   'LICENSE',
+  'docs/preview.svg',
+  'shared/contract.js',
   'docs/DETAIL.md',
   'docs/INSTALL.md',
   'locale/zh.json',
@@ -86,15 +89,31 @@ const requiredFiles = [
 for (const f of requiredFiles) ok(exists(f), 'file exists: ' + f)
 ok(Array.isArray(pkg.files), 'files is an array')
 const files = pkg.files || []
-for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/*.json', 'docs', 'test', 'scripts', 'src', 'host', 'icon.svg', 'README.md', 'CHANGELOG.md', 'LICENSE']) {
+for (const f of [
+  'index.js',
+  'client.js',
+  'cordis.patch.yml',
+  'locale/*.json',
+  'docs',
+  'test',
+  'scripts',
+  'src',
+  'host',
+  'shared',
+  'icon.svg',
+  'README.md',
+  'README.zh.md',
+  'CHANGELOG.md',
+  'LICENSE'
+]) {
   ok(files.includes(f), 'files includes ' + f)
 }
 ok(fs.existsSync(path.join(root, 'test')) && fs.readdirSync(path.join(root, 'test')).some((f) => f.endsWith('.mjs')), 'test/ contains tests (shipped in the tarball)')
 const manifestParts = JSON.parse(fs.readFileSync(path.join(root, 'src', 'manifest.json'), 'utf8')).parts
 const clientParts = fs.existsSync(path.join(root, 'src')) ? fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')) : []
 ok(
-  Array.isArray(manifestParts) && manifestParts.length === 26 && clientParts.length === manifestParts.length && manifestParts.every((f) => clientParts.includes(f)),
-  'src/manifest.json lists the 26 TS client parts in build order (client.js is reproducible)'
+  Array.isArray(manifestParts) && manifestParts.length === 25 && clientParts.length === manifestParts.length && manifestParts.every((f) => clientParts.includes(f)),
+  'src/manifest.json lists the 25 TS client parts in build order (client.js is reproducible)'
 )
 ok(exists('index.ts'), 'file exists: index.ts (host TypeScript entry)')
 ok(exists('tsconfig.json') && exists('tsconfig.tests.json'), 'tsconfig files exist (strict host+client + tests)')
@@ -138,6 +157,29 @@ const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
 ok(readme.includes('docs/INSTALL.md') && readme.includes('engines.dsh'), 'README points to INSTALL and the DSH compatibility range')
 ok(readme.includes(pkg.version), 'README mentions the current version')
 ok(fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').startsWith('MIT License'), 'LICENSE is the MIT license text')
+ok(exists('AGENTS.md') && fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8').includes('dsh-doc'), 'AGENTS.md records the DSH standards baseline')
+
+// Host runtime imports must resolve: build-host emits shared/*.js so host/types.js's
+// `export * from '../shared/contract.js'` is not a dangling import.
+try {
+  const mod = await import(pathToFileURL(path.join(root, 'index.js')).href)
+  ok(
+    typeof mod.apply === 'function' && mod.name === 'dsh-panorama' && Array.isArray(mod.inject) && mod.inject.includes('connection'),
+    'index.js imports and exposes the documented named exports'
+  )
+  ok(mod.default === undefined, 'index.js has no default export')
+  const hostJs = fs.readdirSync(path.join(root, 'host')).filter((f) => f.endsWith('.js'))
+  for (const f of hostJs) await import(pathToFileURL(path.join(root, 'host', f)).href)
+  ok(hostJs.length === 12, 'all ' + hostJs.length + ' host/*.js modules import without error')
+} catch (e) {
+  errors.push('host runtime import failed: ' + e.message)
+}
+
+// Theme: styles consume host alias tokens only (no self-managed palette).
+const cssSource = fs.readFileSync(path.join(root, 'src', 'css.ts'), 'utf8')
+ok(!/data-theme/.test(cssSource), 'src/css.ts has no self-managed light/dark token blocks')
+ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(cssSource), 'src/css.ts has no literal colours (--dsw-alias-* / color-mix only)')
+ok(cssSource.includes('--dsw-alias-bg-base') && cssSource.includes('--dsw-alias-label-primary'), 'src/css.ts consumes host --dsw-alias-* tokens')
 
 if (errors.length) {
   console.error('\nFAILED ' + errors.length + ' check(s):')

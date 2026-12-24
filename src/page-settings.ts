@@ -1,4 +1,4 @@
-// Client fragment — 设置 tab：四行本机偏好 + 挂载 DshConfigCard。
+// Client fragment — 设置 tab：三行本机偏好 + 挂载 DshConfigCard。
 // Order and boundaries are declared in src/manifest.json.
 
   function SettingsTab(props: SettingsTabProps) {
@@ -22,7 +22,6 @@
         h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'v4.settings.title')),
         h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'v4.settings.sub'))),
       h('div', { className: 'dshpano-card dshpano-v4-setcard' },
-        row('v4.settings.theme', 'v4.settings.themeDesc', [['auto', 'v4.theme.auto'], ['light', 'v4.theme.light'], ['dark', 'v4.theme.dark']], props.theme, props.onTheme),
         row('v4.settings.refresh', 'v4.settings.refreshDesc', [[10000, 'v4.settings.sec10'], [30000, 'v4.settings.sec30'], [60000, 'v4.settings.sec60']], props.refreshMs, props.onRefreshPick),
         row('v4.settings.defaultTab', 'v4.settings.defaultTabDesc', [['now', 'v4.tab.now'], ['sessions', 'v4.tab.sessions'], ['system', 'v4.tab.system']], props.defaultTab, props.onDefaultTab),
         row('v4.settings.density', 'v4.settings.densityDesc', [['comfortable', 'v4.settings.densityComfortable'], ['compact', 'v4.settings.densityCompact']], props.density, props.onDensity)),

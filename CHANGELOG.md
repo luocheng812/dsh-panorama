@@ -6,6 +6,18 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Changed — 按 DSH bundle 规范全面收紧（2026-12-24）
+
+- **主题交给 DSH**：删除自管主题（`src/page-theme.ts` 的 ThemeSwitch、`data-theme` 属性、`dsh.panorama.theme` localStorage、`prefers-color-scheme` 监听、两套字面色板）。`src/css.ts` 的 `--pano-*` 层改为只映射宿主 `--dsw-alias-*`，alpha 用 `color-mix(...)` 派生；CSS 无字面色（SVG mask 的 `#fff/#000` 属插画例外）。设置 tab 只留刷新间隔 / 默认 tab / 密度三行；主题在 DSH Settings → Appearance 切换。片段数 26 → 25。
+- **修 `host/types.js` 断链**：`build-host.mjs` 同时 emit `shared/contract.js`，`host/types.js` 的 `export * from '../shared/contract.js'` 不再 ERR_MODULE_NOT_FOUND；`verify:pack` 现在会 import `index.js` 与全部 12 个 `host/*.js`。
+- **`dsh.client.inject` owner 更正**：`settings.section` / `settings.section.icon` 的实际声明方是 `@deepseek-ai/dsh-client-ui-settings-general`（不是 ui-settings），inject 列表与文档同步。
+- **`verify:pack` 名实相符**：新增 `scripts/verify-packed.mjs` —— 真实 `pnpm pack` → 解包 → 校验文件清单 / packed manifest / 入口形状 / 禁止 `node_modules`、`dist`、`.git` 泄漏 / `files` 覆盖所有打包条目。`pnpm run verify:pack` 与 `pnpm run check` 都跑它。
+- **移除过期发布物**：`dist/dsh-panorama-0.1.0.tgz`（12-23 旧构建：旧 inject 4 项、仍有 default export、缺 `host/dshconfig.js` 与 `shared/`）已移出仓库（备份在仓库外 `D:\Projects\dsh-plugins\_stale-dist-backup-*`），`docs/INSTALL.md` 的安装源改为仓库目录（当前 profile 即 link 安装），需要 tarball 时 `pnpm run pack:dist` + `verify:pack` 现打现验。
+- **清理过期素材与旧叙事**：删除 8 张主题迁移前截图（`docs/screens/`，已移至仓库外备份）；新增自包含 `docs/preview.svg`（640×300 布局示意，README 头图，不是 `meta.detail`）；新增 `README.zh.md`（中文主 README 入口）；`package.json#files` 补 `README.zh.md` / `CONTRIBUTING.md` / `SECURITY.md`（修 `docs/ARCHITECTURE.md` 里打包后断链的 `../SECURITY.md`）。
+- **Node 版本对齐 DSH**：`engines.node` 从 `>=20` 改为 `^24.22.3 || >=26.13.1`（与 DSH 0.3.0-rc.4 的 engines 相同）；CI matrix Node 20/22 → 24/26。`verify-package.mjs` 的 `pkg.version === '0.1.0'` 硬编码改为 SemVer 格式检查（版本号仍 0.1.0）。
+- **UX 评审跟进**：清掉文案与 locale 中残留的「主题」/「四行」说法（`locale/{zh,en}.json`、`package.json#description`、`README.md`、`DETAIL.md`、`page-settings.ts` 注释、测试名）；删除已无 UI 使用的 `.dshpano-v4-seg*` 样式和 `--pano-surface-2` / `--pano-radius-sm`；`--pano-shadow` 改用宿主 `--dsw-alias-bg-mask-2`；README 不再声明 WCAG AA（迁移后对比度由宿主 token 决定，未做像素级复测）。
+- **文档更正**：`ARCHITECTURE.md` §6.3 重写为当前事实（主题 token / inject owner / 打包校验）；`DETAIL.md` 去掉 `04c-data.ts` 等过期文件名、改主题说明；`INSTALL.md` 不再声称详情页显示 `docs/DETAIL.md`（实际 README 回退）、不再有主题切换；`PUBLISHING.md` / `CONTRIBUTING.md` 同步。171 用例全绿，`pnpm run check` 通过，版本号仍 0.1.0。
+
 ### Fixed — 对齐 dsh-doc 插件规范（2026-12-24）
 
 - **Host 导出形态**：`index.ts` 去掉 `export default { name, inject, Config, apply, collectOverview }`，只保留 dsh-doc 规定的 `export function apply(ctx, config)` + 可选 `inject` / `Config` 命名导出（cordis `unwrapExports` 会优先取 `.default`，混用两种形态会让命名导出的身份/注入失效）。`index.js` 已重建。

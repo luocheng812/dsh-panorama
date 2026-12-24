@@ -26,7 +26,7 @@ const OWNERS = [
   '@deepseek-ai/dsh-client-ui-renderer',
   '@deepseek-ai/dsh-client-ui-sidebar',
   '@deepseek-ai/dsh-client-ui-session-panel',
-  '@deepseek-ai/dsh-client-ui-settings'
+  '@deepseek-ai/dsh-client-ui-settings-general'
 ]
 
 test('bundle manifest: dsh.bundle.patch + dsh.client.web are declared, engines.dsh uses the running prerelease as lower bound', () => {

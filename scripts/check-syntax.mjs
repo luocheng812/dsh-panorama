@@ -46,9 +46,9 @@ const parts = Array.isArray(manifest.parts) ? manifest.parts : []
 const onDisk = fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
 const missing = parts.filter((f) => !onDisk.includes(f))
 const extra = onDisk.filter((f) => !parts.includes(f))
-if (parts.length !== 26 || missing.length || extra.length) {
+if (parts.length !== 25 || missing.length || extra.length) {
   failed++
-  console.error('FAIL src/manifest.json must list 26 src/*.ts parts; missing: ' + missing.join(', ') + '; extra: ' + extra.join(', '))
+  console.error('FAIL src/manifest.json must list 25 src/*.ts parts; missing: ' + missing.join(', ') + '; extra: ' + extra.join(', '))
 } else console.log('ok   src has', parts.length, 'TS parts in manifest order + globals.d.ts')
 // Host TS modules (entry + 6 modules) stay explicit too.
 const hostTs = fs

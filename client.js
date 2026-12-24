@@ -7,7 +7,8 @@
  * the host's normal session-opening service.
  *
  * v4: four tabs — 此刻 (now) / 会话 (sessions) / 系统 (system) / 设置 (settings) —
- * over one skeleton, with light and dark token sets (data-theme).
+ * over one skeleton. Colours are DSH --dsw-alias-* theme tokens only; the host
+ * theme service owns light/dark, system preference and user theme layers.
  * Plain browser JavaScript delivered through the DSH client ModuleLoader: no
  * build step and no runtime imports beyond react.
  */
@@ -27,7 +28,6 @@
   var REFRESH_OPTIONS = [0, 10000, 30000, 60000]
   var V4_TABS = ['now', 'sessions', 'system', 'settings']
   var V4_TURN_PAGE = 2
-  var V4_THEME_KEY = 'dsh.panorama.theme'
   var V4_TAB_KEY = 'dsh.panorama.tab'
   var V4_DEFAULT_TAB_KEY = 'dsh.panorama.defaultTab'
   var V4_DENSITY_KEY = 'dsh.panorama.density'
@@ -566,10 +566,6 @@
     'v4.tab.sessions': '会话',
     'v4.tab.system': '系统',
     'v4.tab.settings': '设置',
-    'v4.theme.aria': '主题',
-    'v4.theme.auto': '跟随系统',
-    'v4.theme.light': '浅色',
-    'v4.theme.dark': '深色',
     'v4.meta.now': '每 {seconds} 秒自动刷新',
     'v4.meta.manual': '手动刷新',
     'v4.meta.sessions': '查看一个会话怎么走到现在 · 只读',
@@ -649,8 +645,6 @@
     'v4.settings.sub': '偏好 · 只影响全景的显示；DSH 配置可在此直接查看与热更新',
     'v4.settings.foot': '偏好仅存本机 · DSH 配置写入由官方服务原子完成',
     'v4.foot.readonly': '会话快照只读 · 来自本机 DSH 实时数据',
-    'v4.settings.theme': '主题',
-    'v4.settings.themeDesc': '浅色 / 深色 / 跟随系统 —— 同一骨架的两套 token',
     'v4.settings.sec10': '10 秒',
     'v4.settings.sec30': '30 秒',
     'v4.settings.sec60': '60 秒',
@@ -1199,10 +1193,6 @@
     'v4.tab.sessions': 'Sessions',
     'v4.tab.system': 'System',
     'v4.tab.settings': 'Settings',
-    'v4.theme.aria': 'Theme',
-    'v4.theme.auto': 'System',
-    'v4.theme.light': 'Light',
-    'v4.theme.dark': 'Dark',
     'v4.meta.now': 'Auto refresh every {seconds}s',
     'v4.meta.manual': 'Manual refresh',
     'v4.meta.sessions': 'How one session got here · read-only',
@@ -1283,8 +1273,6 @@
     'v4.settings.sub': 'Preferences · display only; DSH config is viewable and live-editable here',
     'v4.settings.foot': 'Preferences stay local · DSH config writes go through the official service',
     'v4.foot.readonly': 'Session snapshot is read-only · live data from local DSH',
-    'v4.settings.theme': 'Theme',
-    'v4.settings.themeDesc': 'Light / Dark / System — two token sets over one skeleton',
     'v4.settings.sec10': '10s',
     'v4.settings.sec30': '30s',
     'v4.settings.sec60': '60s',
@@ -1301,12 +1289,14 @@
 
   var CSS_TEXT = `
 .dshpano-root {
+  /* Every colour below is a host theme token (--dsw-alias-*), or a color-mix
+     derived from one. Light/dark switching and user theme overrides come from
+     the host theme service; this plugin keeps no palette and no theme state. */
   --pano-bg: var(--dsw-alias-bg-base);
   --pano-surface: var(--dsw-alias-bg-layer-1);
-  --pano-surface-2: var(--dsw-alias-bg-layer-2);
-  --pano-well: var(--dsw-alias-bg-module-platform, var(--dsw-alias-bg-layer-2));
-  --pano-line: var(--dsw-alias-border-l2, rgba(20, 30, 50, .11));
-  --pano-line-strong: var(--dsw-alias-border-l3, rgba(20, 30, 50, .2));
+  --pano-well: var(--dsw-alias-bg-module-platform);
+  --pano-line: var(--dsw-alias-border-l2);
+  --pano-line-strong: var(--dsw-alias-border-l3);
   --pano-text: var(--dsw-alias-label-primary);
   --pano-text-2: var(--dsw-alias-label-secondary);
   --pano-text-3: var(--dsw-alias-label-tertiary);
@@ -1321,15 +1311,12 @@
   --pano-done: var(--dsw-alias-state-done-primary);
   --pano-mono: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace);
   --pano-radius: 16px;
-  --pano-radius-sm: 10px;
-  --pano-accent-weak: rgba(65, 118, 230, .09);
-  --pano-accent-weak: color-mix(in srgb, var(--pano-accent) 9%, transparent);
-  --pano-warn-weak: rgba(227, 154, 28, .08);
-  --pano-warn-weak: color-mix(in srgb, var(--pano-warn) 8%, transparent);
-  --pano-err-weak: rgba(224, 71, 71, .07);
-  --pano-err-weak: color-mix(in srgb, var(--pano-err) 7%, transparent);
-  --pano-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .055));
-  --pano-shadow: 0 2px 8px rgba(0, 0, 0, .1);
+  --pano-accent-weak: color-mix(in srgb, var(--pano-accent) 11%, var(--pano-surface));
+  --pano-accent-line: color-mix(in srgb, var(--pano-accent) 38%, var(--pano-line));
+  --pano-warn-weak: color-mix(in srgb, var(--pano-warn) 14%, var(--pano-surface));
+  --pano-err-weak: color-mix(in srgb, var(--pano-err) 12%, var(--pano-surface));
+  --pano-hover: var(--dsw-alias-interactive-bg-hover);
+  --pano-shadow: 0 1px 2px var(--dsw-alias-bg-mask-2);
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
@@ -1381,7 +1368,7 @@ html[data-platform='darwin'] .dshpano-header { padding-top: var(--dsh-frame-top-
 .dshpano-tabs { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 10px; background: var(--pano-well); border: 1px solid var(--pano-line); }
 .dshpano-tab { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px; border: 0; border-radius: 7px; background: transparent; color: var(--pano-text-2); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .dshpano-tab:hover { color: var(--pano-text); }
-.dshpano-tab[aria-selected="true"] { background: var(--pano-surface); color: var(--pano-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.dshpano-tab[aria-selected="true"] { background: var(--pano-surface); color: var(--pano-text); box-shadow: var(--pano-shadow); }
 .dshpano-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--pano-accent-weak); color: var(--pano-text); font-size: 12px; font-weight: 600; }
 .dshpano-toolbar-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--pano-text-2); font-size: 12px; }
 .dshpano-sum-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -1461,7 +1448,7 @@ html[data-platform='darwin'] .dshpano-header { padding-top: var(--dsh-frame-top-
 .dshpano-pulse-xaxis { position: relative; height: 20px; grid-column: 2; }
 .dshpano-pulse-xtick { position: absolute; top: 3px; font-size: 12px; line-height: 16px; color: var(--pano-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dshpano-pulse-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--pano-text-2); pointer-events: none; }
-.dshpano-pulse-tip { position: absolute; z-index: 20; top: -4px; transform: translate(-50%, -100%); background: var(--pano-surface); border: 1px solid var(--pano-line-strong); border-radius: 10px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: none; color: var(--pano-text); }
+.dshpano-pulse-tip { position: absolute; z-index: 20; top: -4px; transform: translate(-50%, -100%); background: var(--pano-surface); border: 1px solid var(--pano-line-strong); border-radius: 10px; padding: 8px 10px; box-shadow: var(--pano-shadow); font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: none; color: var(--pano-text); }
 .dshpano-pulse-tip-row { display: flex; align-items: center; gap: 8px; }
 .dshpano-pulse-tip-title { font-weight: 600; font-variant-numeric: tabular-nums; }
 .dshpano-pulse-tip-meta { color: var(--pano-text-2); }
@@ -2146,66 +2133,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-settings .dshpano-select { border: 1px solid var(--pano-line); border-radius: 8px; height: 30px; padding: 0 8px; background: var(--pano-surface); max-width: none; }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   v4.0.0 — one skeleton, two themes, four tabs.
-   Theme tokens override only the --pano-* layer at the root; components are
-   unchanged between light and dark. No hex anywhere (WCAG AA checked).
+   v4 — one skeleton, four tabs. Colours are host theme tokens only; light/dark,
+   system preference and user theme override layers are owned by DSH.
    ══════════════════════════════════════════════════════════════════════════ */
-.dshpano-root[data-theme="light"] {
-  color-scheme: light;
-  --pano-bg: rgb(244, 246, 250);
-  --pano-surface: rgb(255, 255, 255);
-  --pano-surface-2: rgb(244, 246, 250);
-  --pano-well: rgb(233, 237, 244);
-  --pano-line: rgb(226, 231, 239);
-  --pano-line-strong: rgb(200, 208, 222);
-  --pano-text: rgb(20, 27, 41);
-  --pano-text-2: rgb(77, 89, 108);
-  --pano-text-3: rgb(92, 104, 124);
-  --pano-accent: rgb(37, 95, 212);
-  --pano-accent-weak: rgb(234, 241, 255);
-  --pano-accent-line: rgb(185, 205, 251);
-  --pano-ok: rgb(16, 118, 84);
-  --pano-ok-weak: rgb(230, 246, 239);
-  --pano-warn: rgb(150, 90, 6);
-  --pano-warn-weak: rgb(255, 244, 222);
-  --pano-err: rgb(186, 50, 50);
-  --pano-err-weak: rgb(253, 236, 236);
-  --pano-idle: rgb(107, 118, 137);
-  --pano-done: rgb(16, 118, 84);
-  --pano-model: var(--pano-accent);
-  --pano-tools: var(--pano-accent);
-  --pano-other: var(--pano-idle);
-  --pano-hover: rgb(237, 240, 245);
-  --pano-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .05);
-}
-.dshpano-root[data-theme="dark"] {
-  color-scheme: dark;
-  --pano-bg: rgb(13, 17, 24);
-  --pano-surface: rgb(22, 27, 37);
-  --pano-surface-2: rgb(26, 33, 48);
-  --pano-well: rgb(35, 44, 61);
-  --pano-line: rgb(39, 50, 70);
-  --pano-line-strong: rgb(64, 80, 109);
-  --pano-text: rgb(233, 237, 245);
-  --pano-text-2: rgb(154, 165, 184);
-  --pano-text-3: rgb(139, 151, 173);
-  --pano-accent: rgb(124, 140, 255);
-  --pano-accent-weak: rgb(29, 37, 71);
-  --pano-accent-line: rgb(58, 73, 141);
-  --pano-ok: rgb(53, 199, 156);
-  --pano-ok-weak: rgb(18, 49, 40);
-  --pano-warn: rgb(224, 166, 61);
-  --pano-warn-weak: rgb(47, 36, 14);
-  --pano-err: rgb(240, 106, 106);
-  --pano-err-weak: rgb(54, 26, 28);
-  --pano-idle: rgb(125, 137, 158);
-  --pano-done: rgb(53, 199, 156);
-  --pano-model: var(--pano-accent);
-  --pano-tools: var(--pano-accent);
-  --pano-other: var(--pano-idle);
-  --pano-hover: rgba(255, 255, 255, .06);
-  --pano-shadow: 0 1px 2px rgba(0, 0, 0, .35);
-}
 
 /* shell + masthead */
 .dshpano-root .dshpano-shell { max-width: 1440px; padding: 20px clamp(16px, 2vw, 28px) 18px; }
@@ -2214,9 +2144,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 .dshpano-v4-brand .dshpano-eyebrow { margin: 0; color: var(--pano-text-3); font-weight: 650; letter-spacing: .08em; }
 .dshpano-v4-brand .dshpano-title { font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: .01em; margin: 0; display: inline; }
 .dshpano-v4-tagline { margin: 0; font-size: 13px; line-height: 20px; color: var(--pano-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dshpano-v4-seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--pano-well); gap: 1px; }
-.dshpano-v4-segbtn { border: 0; background: transparent; border-radius: 7px; padding: 4px 10px; font-size: 12px; line-height: 18px; color: var(--pano-text-2); cursor: pointer; white-space: nowrap; }
-.dshpano-v4-segbtn[aria-pressed="true"] { background: var(--pano-surface); color: var(--pano-text); box-shadow: var(--pano-shadow); font-weight: 600; }
 .dshpano-v4-refreshbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--pano-line); background: var(--pano-surface); border-radius: 8px; padding: 5px 12px; font-size: 12px; line-height: 18px; color: var(--pano-text-2); cursor: pointer; white-space: nowrap; }
 .dshpano-v4-refreshbtn:hover { border-color: var(--pano-accent-line); color: var(--pano-text); }
 .dshpano-v4-refreshbtn:disabled { opacity: .7; cursor: default; }
@@ -6101,12 +6028,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       if (window.localStorage) window.localStorage.setItem(key, String(value))
     } catch (err) {}
   }
-  function readSavedTheme() {
-    return readPref(V4_THEME_KEY, ['auto', 'light', 'dark'], 'auto') || 'auto'
-  }
-  function saveTheme(value) {
-    writePref(V4_THEME_KEY, value)
-  }
   function readSavedDensity() {
     return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') || 'comfortable'
   }
@@ -6201,34 +6122,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     } catch (err) {}
   }
 
-  // Client fragment — 主题切换分段按钮 ThemeSwitch。
-  // Order and boundaries are declared in src/manifest.json.
-  // ── v4 · theme switch / settings tab ────────────────────────────────────
-  function ThemeSwitch(props) {
-    var t = props.t
-    return h(
-      'div',
-      { className: 'dshpano-v4-seg', role: 'group', 'aria-label': tr(t, 'v4.theme.aria') },
-      ['auto', 'light', 'dark'].map(function (id) {
-        return h(
-          'button',
-          {
-            key: id,
-            type: 'button',
-            className: 'dshpano-v4-segbtn',
-            'aria-pressed': props.theme === id ? 'true' : 'false',
-            title: tr(t, 'v4.theme.' + id),
-            onClick: function () {
-              props.onTheme(id)
-            }
-          },
-          tr(t, 'v4.theme.' + id)
-        )
-      })
-    )
-  }
-
-  // Client fragment — 设置 tab：四行本机偏好 + 挂载 DshConfigCard。
+  // Client fragment — 设置 tab：三行本机偏好 + 挂载 DshConfigCard。
   // Order and boundaries are declared in src/manifest.json.
   function SettingsTab(props) {
     var t = props.t
@@ -6275,17 +6169,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h(
         'div',
         { className: 'dshpano-card dshpano-v4-setcard' },
-        row(
-          'v4.settings.theme',
-          'v4.settings.themeDesc',
-          [
-            ['auto', 'v4.theme.auto'],
-            ['light', 'v4.theme.light'],
-            ['dark', 'v4.theme.dark']
-          ],
-          props.theme,
-          props.onTheme
-        ),
         row(
           'v4.settings.refresh',
           'v4.settings.refreshDesc',
@@ -6630,13 +6513,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       onTabKeyDown: onTabKeyDown
     }
   }
-  // ── v4 · appearance / preference hook (theme, density, default tab, OS theme) ──
+  // ── v4 · appearance / preference hook (density, default tab) ────────────
+  // Theme (light/dark/system, user override layers) is owned by DSH; this
+  // plugin reads --dsw-alias-* tokens only and keeps no theme state.
   function useAppearance() {
-    var themeTuple = React.useState(function () {
-      return readSavedTheme()
-    })
-    var theme = themeTuple[0]
-    var setThemeState = themeTuple[1]
     var densityTuple = React.useState(function () {
       return readSavedDensity()
     })
@@ -6647,40 +6527,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     })
     var defaultTab = defaultTabTuple[0]
     var setDefaultTabState = defaultTabTuple[1]
-    var sysDarkTuple = React.useState(function () {
-      try {
-        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
-      } catch (err) {
-        return false
-      }
-    })
-    var sysDark = sysDarkTuple[0]
-    var setSysDark = sysDarkTuple[1]
-    // Follow the OS theme while the preference is "auto".
-    React.useEffect(function () {
-      try {
-        if (!window.matchMedia) return undefined
-        var mq = window.matchMedia('(prefers-color-scheme: dark)')
-        var onChange = function (event) {
-          setSysDark(!!event.matches)
-        }
-        if (mq.addEventListener) mq.addEventListener('change', onChange)
-        else if (mq.addListener) mq.addListener(onChange)
-        return function () {
-          try {
-            if (mq.removeEventListener) mq.removeEventListener('change', onChange)
-            else if (mq.removeListener) mq.removeListener(onChange)
-          } catch (err) {}
-        }
-      } catch (err) {
-        return undefined
-      }
-    }, [])
-    var onTheme = React.useCallback(function (value) {
-      if (['auto', 'light', 'dark'].indexOf(value) < 0) return
-      setThemeState(value)
-      saveTheme(value)
-    }, [])
     var onDensity = React.useCallback(function (value) {
       if (value !== 'comfortable' && value !== 'compact') return
       setDensityState(value)
@@ -6691,7 +6537,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       setDefaultTabState(value)
       saveDefaultTab(value)
     }, [])
-    return { theme: theme, onTheme: onTheme, density: density, onDensity: onDensity, defaultTab: defaultTab, onDefaultTab: onDefaultTab, sysDark: sysDark }
+    return { density: density, onDensity: onDensity, defaultTab: defaultTab, onDefaultTab: onDefaultTab }
   }
 
   // Client fragment — 页面根组件 OverviewPage，以及 factory / slot 注册 / ModuleLoader 入口。
@@ -6719,13 +6565,10 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var applyTab = nav.applyTab
     var onTabKeyDown = nav.onTabKeyDown
     var look = useAppearance()
-    var theme = look.theme
-    var onTheme = look.onTheme
     var density = look.density
     var onDensity = look.onDensity
     var defaultTab = look.defaultTab
     var onDefaultTab = look.onDefaultTab
-    var sysDark = look.sysDark
     var filterTuple = React.useState('all')
     var filter = filterTuple[0]
     var setFilter = filterTuple[1]
@@ -6802,7 +6645,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     if (data) {
       liveText = state.error ? tr(t, 'header.stale', { time: fmtClock(state.updatedAt) }) : tr(t, 'state.refreshed', { time: fmtClock(state.updatedAt) })
     }
-    var resolvedTheme = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme
     var bodyEl = null
     if (data === null) {
       bodyEl = state.loading ? h(LoadingSkeleton, { t: t }) : state.error ? h(ErrorState, { error: state.error, t: t, onRetry: onRetry }) : null
@@ -6832,8 +6674,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     } else if (tab === 'settings') {
       bodyEl = h(SettingsTab, {
         t: t,
-        theme: theme,
-        onTheme: onTheme,
         refreshMs: refreshMs,
         onRefreshPick: onRefreshPick,
         defaultTab: defaultTab,
@@ -6869,7 +6709,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         {
           className: 'dshpano-root',
           ref: rootRef,
-          'data-theme': resolvedTheme,
           'data-density': density,
           'data-tab': tab
         },
@@ -6892,7 +6731,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
               h(
                 'div',
                 { className: 'dshpano-controls-row' },
-                h(ThemeSwitch, { theme: theme, t: t, onTheme: onTheme }),
                 h(
                   'button',
                   {
