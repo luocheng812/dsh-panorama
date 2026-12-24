@@ -20,6 +20,7 @@
   var React = null
   var h = null
   var PACKAGE = 'dsh-panorama'
+  var PANO_VERSION = '0.2.0'
   var PANEL_ID = 'dsh-panorama'
   var NS = 'dshPanorama'
   var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'
@@ -6203,7 +6204,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
         )
       ),
       h(DshConfigCard, { t: t }),
-      h('div', { className: 'dshpano-v4-about' }, h('span', null, 'dsh-panorama 0.1.0 · ' + tr(t, 'v4.settings.foot')), h('span', null, tr(t, 'v4.foot.shortcut')))
+      h('div', { className: 'dshpano-v4-about' }, h('span', null, PACKAGE + ' ' + PANO_VERSION + ' · ' + tr(t, 'v4.settings.foot')), h('span', null, tr(t, 'v4.foot.shortcut')))
     )
   }
 

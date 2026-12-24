@@ -27,6 +27,6 @@
         row('v4.settings.density', 'v4.settings.densityDesc', [['comfortable', 'v4.settings.densityComfortable'], ['compact', 'v4.settings.densityCompact']], props.density, props.onDensity)),
       h(DshConfigCard, { t: t }),
       h('div', { className: 'dshpano-v4-about' },
-        h('span', null, 'dsh-panorama 0.1.0 · ' + tr(t, 'v4.settings.foot')),
+        h('span', null, PACKAGE + ' ' + PANO_VERSION + ' · ' + tr(t, 'v4.settings.foot')),
         h('span', null, tr(t, 'v4.foot.shortcut'))))
   }

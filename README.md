@@ -2,7 +2,7 @@
 
 > 给同时开很多会话与子智能体的人：一屏看清**谁在跑、谁在等你、什么快满了、时间与 Token 花在哪**。
 
-`dsh-panorama` · **v0.1.0**（原型）· DSH `^0.3.0-rc.4` · MIT
+`dsh-panorama` · **v0.2.0** · DSH `^0.3.0-rc.4` · MIT
 
 全景是 DeepSeek Harness（DSH）的一个只读观测插件：把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一个**一套骨架 · 跟随 DSH 主题 · 四个 tab** 的值班台。会话与系统域始终**只读**——不会审批、停止、继续或修改任何会话；设置 tab 额外提供一块「DSH 配置」面板，只通过 DSH 官方 `settings` 服务热更新插件 schema 声明为 `volatile` 的字段（详见下文）。
 
@@ -83,10 +83,10 @@ Host 读取量可以在插件行的 `config` 里调（不改代码、不写 prof
 
 ```sh
 # 先解包到任意目录（文件夹里是 package/）
-tar -xzf dsh-panorama-0.1.0.tgz -C C:\\dsh-plugins
+tar -xzf dsh-panorama-0.2.0.tgz -C C:\\dsh-plugins
 # 打开 DSH → 侧栏「插件」→「添加插件」→「安装第三方插件」→ 填入解压后的目录路径
 # 或在 DSH 完全退出后，用 CLI 直接安装 tarball：
-dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.1.0.tgz
+dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.2.0.tgz
 ```
 
 安装后侧栏出现「全景」入口（zh）/「Panorama」（en）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
@@ -97,7 +97,7 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.1.0.tgz
 
 | 项目     | 值                                                                                                                                                                                                                                                                                                        |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                                                                                                                                                                                                                                                |
+| 当前版本 | `0.2.0`（[CHANGELOG](CHANGELOG.md)）                                                                                                                                                                                                                                                                      |
 | DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                                                                                                                                                                         |
 | 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测（2026-12-24 在真实 DSH 窗口用 UIA 无障碍树复核了此刻 / 会话 / 系统 / 设置四个 tab 与 DSH 配置卡的暂存→放弃流程；未点「保存到 DSH」。该次复核之后主题改为宿主 token、移除了主题切换，**这一版尚未在真实窗口重新做 UIA / 视觉复核**） |
 | 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom                                                                                                                                                          |
@@ -119,7 +119,7 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 - `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，25 个片段共享一个浏览器全局作用域，拼接顺序由 `src/manifest.json` 显式声明；`config.ts` 是设置 tab 的「DSH 配置」卡；页面类拆成 `page*.ts`、过程类拆成 `process-*.ts`、系统类拆成 `system-*.ts`）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
 - 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
 - **类型边界**：快照的完整输出契约唯一来源是 `shared/contract.ts`（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等；`host/types.ts` 只做 `export *` 转出）；采集侧（overview / session / process / process-finalize / domains）用结构化接口接收 DSH 的服务与事件、返回这些契约；`host/util.ts` 的 `rec()` 返回 `Record<string, unknown> | null`、`arr()` 返回 `unknown[]`，调用点显式收窄，host 与 `index.ts` 已无 `any` 标注。Client 的 `src/types.d.ts` 从同一份契约派生宽容视图（legacy 字段白名单 + 派生视图 / 配置卡 / 最小 React-like 运行时类型；25 个片段与 `globals.d.ts` 均纳入严格类型检查）。**全仓 `\bany\b`（TS / MJS 源码）为 0**；新增快照字段只改 `shared/contract.ts`。
-- `test/` —— `node:test` 测试，随包发布：**171 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 24 条 + 客户端静态断言 64 条 + jsdom 运行时断言 7 条 + 契约对拍 6 条 + Host 拆分回归 7 条 + DSH 清单合规 5 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
+- `test/` —— `node:test` 测试，随包发布：**172 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 24 条 + 客户端静态断言 64 条 + jsdom 运行时断言 7 条 + 契约对拍 6 条 + Host 拆分回归 7 条 + DSH 清单合规 5 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
 - `shared/contract.ts` —— Host 与 Client 共用的快照 wire 契约（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等）。`host/types.ts` 只做转出，Client 的 `src/types.d.ts` 由它派生宽容视图；改快照字段只改这一处。
 - [`AGENTS.md`](AGENTS.md) —— 项目开发规范（DSH 标准基线 + 工程纪律，改代码前先读）。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`preview.svg`（布局示意）。
@@ -152,7 +152,7 @@ dsh-panorama/
 ├── icon.svg            36×36 应用图标
 ├── README.zh.md        中文 README 入口（内容以 README.md 为准）
 ├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · preview.svg
-├── test/               node:test 测试（171 用例）
+├── test/               node:test 测试（172 用例）
 ├── scripts/            build / check / verify / release-manifest
 └── .github/workflows/  ci.yml
 ```

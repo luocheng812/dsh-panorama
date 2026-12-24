@@ -2,12 +2,19 @@
 
 All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
-> **版本策略（2026-12-23 起）**：当前是 **0.1.0 原型**，这是唯一的发布版本号。此前 2026-12-20 → 12-22 的 1.0.0–4.0.0 标记只是原型迭代的工作标签，从未正式发版；本轮全部并入 `0.1.0`，不再单独打 tag / Release / 发 tarball。下一次真正发布前只在 `[Unreleased]` 记改动。
+> **版本策略**：当前发布版本 **0.2.0**（2026-12-24，tag `v0.2.0`）。0.1.0 是 2026-12-23 的首个原型版本；2026-12-20 → 12-22 的 1.0.0–4.0.0 只是未发版的工作标签，已并入 0.1.0。开发中改动仍先写 `[Unreleased]`，只有用户明确要求发版才动 `package.json#version`、打 tag、建 Release。
 
 ## [Unreleased]
 
+> 尚无未发布改动。
+
+## [0.2.0] — 2026-12-24
+
+**合规与主题归位：按 DSH bundle 规范收紧，主题交给宿主。** 从 0.1.0 之后的 12 个提交收进这一个版本：DSH 配置卡、全仓去 `any`、契约单一来源、Host/Client 拆分、以及按 dsh-doc 的合规收紧。无数据契约破坏（schemaVersion 仍 3）；用户可见变化：设置 tab 的主题开关移除，主题统一由 DSH 的 Settings → Appearance 管。
+
 ### Changed — 按 DSH bundle 规范全面收紧（2026-12-24）
 
+- **发版 0.2.0**：`package.json#version` 0.1.0 → 0.2.0；客户端页脚版本号改为 `src/header.ts` 的 `PANO_VERSION` 单一常量（`identity.test.mjs` 断言它与 `package.json#version` 一致）——之前 `page-settings.ts` 里的硬编码 `0.1.0` 会与版本脱节。新增 1 条测试（171 → 172）。
 - **主题交给 DSH**：删除自管主题（`src/page-theme.ts` 的 ThemeSwitch、`data-theme` 属性、`dsh.panorama.theme` localStorage、`prefers-color-scheme` 监听、两套字面色板）。`src/css.ts` 的 `--pano-*` 层改为只映射宿主 `--dsw-alias-*`，alpha 用 `color-mix(...)` 派生；CSS 无字面色（SVG mask 的 `#fff/#000` 属插画例外）。设置 tab 只留刷新间隔 / 默认 tab / 密度三行；主题在 DSH Settings → Appearance 切换。片段数 26 → 25。
 - **修 `host/types.js` 断链**：`build-host.mjs` 同时 emit `shared/contract.js`，`host/types.js` 的 `export * from '../shared/contract.js'` 不再 ERR_MODULE_NOT_FOUND；`verify:pack` 现在会 import `index.js` 与全部 12 个 `host/*.js`。
 - **`dsh.client.inject` owner 更正**：`settings.section` / `settings.section.icon` 的实际声明方是 `@deepseek-ai/dsh-client-ui-settings-general`（不是 ui-settings），inject 列表与文档同步。
@@ -16,7 +23,7 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 - **清理过期素材与旧叙事**：删除 8 张主题迁移前截图（`docs/screens/`，已移至仓库外备份）；新增自包含 `docs/preview.svg`（640×300 布局示意，README 头图，不是 `meta.detail`）；新增 `README.zh.md`（中文主 README 入口）；`package.json#files` 补 `README.zh.md` / `CONTRIBUTING.md` / `SECURITY.md`（修 `docs/ARCHITECTURE.md` 里打包后断链的 `../SECURITY.md`）。
 - **Node 版本对齐 DSH**：`engines.node` 从 `>=20` 改为 `^24.22.3 || >=26.13.1`（与 DSH 0.3.0-rc.4 的 engines 相同）；CI matrix Node 20/22 → 24/26。`verify-package.mjs` 的 `pkg.version === '0.1.0'` 硬编码改为 SemVer 格式检查（版本号仍 0.1.0）。
 - **UX 评审跟进**：清掉文案与 locale 中残留的「主题」/「四行」说法（`locale/{zh,en}.json`、`package.json#description`、`README.md`、`DETAIL.md`、`page-settings.ts` 注释、测试名）；删除已无 UI 使用的 `.dshpano-v4-seg*` 样式和 `--pano-surface-2` / `--pano-radius-sm`；`--pano-shadow` 改用宿主 `--dsw-alias-bg-mask-2`；README 不再声明 WCAG AA（迁移后对比度由宿主 token 决定，未做像素级复测）。
-- **文档更正**：`ARCHITECTURE.md` §6.3 重写为当前事实（主题 token / inject owner / 打包校验）；`DETAIL.md` 去掉 `04c-data.ts` 等过期文件名、改主题说明；`INSTALL.md` 不再声称详情页显示 `docs/DETAIL.md`（实际 README 回退）、不再有主题切换；`PUBLISHING.md` / `CONTRIBUTING.md` 同步。171 用例全绿，`pnpm run check` 通过，版本号仍 0.1.0。
+- **文档更正**：`ARCHITECTURE.md` §6.3 重写为当前事实（主题 token / inject owner / 打包校验）；`DETAIL.md` 去掉 `04c-data.ts` 等过期文件名、改主题说明；`INSTALL.md` 不再声称详情页显示 `docs/DETAIL.md`（实际 README 回退）、不再有主题切换；`PUBLISHING.md` / `CONTRIBUTING.md` 同步。172 用例全绿，`pnpm run check` 通过。
 
 ### Fixed — 对齐 dsh-doc 插件规范（2026-12-24）
 

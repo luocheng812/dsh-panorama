@@ -18,6 +18,12 @@ const host = read('index.js')
 const client = read('client.js')
 const patch = read('cordis.patch.yml')
 
+test('client footer version constant matches package.json#version', () => {
+  const m = src.match(/var PANO_VERSION = '([0-9.]+)'/)
+  assert.ok(m, 'PANO_VERSION is declared in src/header.ts')
+  assert.equal(m[1], pkg.version, 'PANO_VERSION tracks package.json#version')
+})
+
 test('package name is dsh-panorama', () => {
   assert.equal(pkg.name, 'dsh-panorama')
 })

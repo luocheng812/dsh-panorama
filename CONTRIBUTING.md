@@ -14,7 +14,7 @@ pnpm install --frozen-lockfile   # 开发依赖：eslint / prettier / typescript
 pnpm run build        # tsc 严格 emit：index.ts + host/*.ts → index.js + host/*.js；src/*.ts（25 片段，顺序见 src/manifest.json）→ client.js
 pnpm run check        # build:check → format:check → typecheck → lint → test → verify:pack（等价于 CI）
 pnpm run typecheck    # tsc -p tsconfig.json（strict：index.ts + host/*.ts + shared/*.ts + src/*.ts）+ tsconfig.tests.json（scripts/test .mjs）
-pnpm test             # node --test test/ → 171 用例
+pnpm test             # node --test test/ → 172 用例
 ```
 
 ## 约定
@@ -24,7 +24,7 @@ pnpm test             # node --test test/ → 171 用例
 - UI 文案走 `src/i18n.ts` 的 zh/en 双字典；`meta.title` / `meta.description` 走 `locale/*.json`。
 - 主题：颜色只能来自 DSH 的 `--dsw-alias-*` token；用 `color-mix(...)` 派生 alpha。不要加回 `data-theme`、主题 localStorage 或 `prefers-color-scheme` 监听——主题（浅/深/跟随系统/用户主题层）由 DSH 主题服务拥有。
 - 规范门禁：动 `package.json#dsh`、`index.ts` 导出、`client.js` 入口、slot 注册或 CSS 时，先读 `docs/ARCHITECTURE.md` §6.3 对照表，并跑 `pnpm run check`（含 `verify:pack` 真实打包校验）。
-- 版本：**0.1.0 原型线**。当前唯一的发布版本是 0.1.0；正式发布前只在 `CHANGELOG.md` 的 `[Unreleased]` 记改动（见 docs/PUBLISHING.md §版本策略）。
+- 版本：当前发布版本 **0.2.0**（tag `v0.2.0`，2026-12-24）；开发中改动先记 `CHANGELOG.md` 的 `[Unreleased]`，只有用户明确要求发版才升版本（见 docs/PUBLISHING.md §版本策略）。
 - 只读边界：会话 / 系统数据只读；唯一写路径是 DSH 官方 `settings.mutate()`（volatile 字段，设置 tab 的「DSH 配置」）。不新增其它写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`；密钥只下发 `secretSet`。
 - 类型边界：快照的结构化契约唯一来源是 `shared/contract.ts`（Host 经 `host/types.ts` 的 `export *` 使用，Client 的 `src/types.d.ts` 从它派生宽容视图）；采集侧（overview / session / process / process-finalize / domains）的入参用 `unknown` + `rec()` / `arr()` 收窄、出参用契约接口。**全仓 TS / MJS 源码 `\bany\b` 为 0**，不要新增 `any` 标注；JS 测试的 JSDoc 用具体类型或 `*`。
 - Client 片段顺序由 `src/manifest.json` 显式声明（`header.ts` 首、`config.ts` 尾）；新增片段要同时加进 manifest。
@@ -38,10 +38,10 @@ pnpm test             # node --test test/ → 171 用例
 
 ## 发布（维护者）
 
-**当前是 0.1.0 原型，不发布、不每轮 bump。** 日常改动只记 `CHANGELOG.md` 的 `[Unreleased]`；只有用户确认要正式发版时才走下面流程（详见 [docs/PUBLISHING.md](docs/PUBLISHING.md)）：
+**当前发布 0.2.0，不每轮 bump。** 日常改动只记 `CHANGELOG.md` 的 `[Unreleased]`；只有用户确认要正式发版时才走下面流程（详见 [docs/PUBLISHING.md](docs/PUBLISHING.md)）：
 
-1. 用户确认后改 `package.json` 的 `version` + 把 `CHANGELOG.md` 的 `[Unreleased]` 改成新版本段。
+1. 用户确认后改 `package.json` 的 `version`（`src/header.ts` 的 `PANO_VERSION` 同步，测试会校验）+ 把 `CHANGELOG.md` 的 `[Unreleased]` 改成新版本段。
 2. `pnpm run check`。
 3. `pnpm run build && pnpm run pack:dist && pnpm run manifest` → 记 sha256。
-4. `git commit -am "release: vX.Y.Z" && git tag vX.Y.Z && git push --follow-tags`。
+4. `git commit -am "release: vX.Y.Z" && git tag -a vX.Y.Z -m "…" && git push --follow-tags`（发版提交如需过 version-guard：`DSH_ALLOW_VERSION_BUMP=1`）。
 5. 正式发布时再移除 `package.json` 的 `private: true`，用 `pnpm publish --access public`（需 npm 登录态）。

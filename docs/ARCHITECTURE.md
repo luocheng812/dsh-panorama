@@ -1,6 +1,6 @@
-# 架构（全景 / Panorama · v0.1.0 原型）
+# 架构（全景 / Panorama · v0.2.0）
 
-> 以 0.1.0 原型为准。全景是 DSH 的只读跨会话值班台：Host 半部分读 DSH live 状态生成快照，Client 半部分渲染「一套骨架 · 跟随 DSH 主题 · 四个 tab（此刻 / 会话 / 系统 / 设置）」。
+> 以 0.2.0 为准。全景是 DSH 的只读跨会话值班台：Host 半部分读 DSH live 状态生成快照，Client 半部分渲染「一套骨架 · 跟随 DSH 主题 · 四个 tab（此刻 / 会话 / 系统 / 设置）」。
 
 ## 1. 一句话
 
@@ -63,7 +63,7 @@ cordis.patch.yml         bundle patch：插入 dsh-panorama:overview 行
 locale/zh.json, en.json  meta.title / meta.description
 icon.svg                 36×36 应用图标（屏中脉）
 docs/                    ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · preview.svg
-test/                    171 个 node:test 用例（host-*.test.mjs + client-static.test.mjs + client-runtime.test.mjs + contract-parity.test.mjs + dsh-manifest.test.mjs）
+test/                    172 个 node:test 用例（host-*.test.mjs + client-static.test.mjs + client-runtime.test.mjs + contract-parity.test.mjs + dsh-manifest.test.mjs）
 scripts/                 build-host · build-client · check-syntax · verify-package · verify-packed · release-manifest
 .github/workflows/ci.yml Node 24/26 × ubuntu/windows
 ```
@@ -74,7 +74,7 @@ scripts/                 build-host · build-client · check-syntax · verify-pa
 - **snapshot 派生在 Host 做**：Client 只拿归一后的结构，避免把 DSH 事件格式泄漏到 UI；完整事件留在 Host 侧。
 - **无打包器、无运行时依赖**：Client 是纯 `React.createElement` + 内联 CSS + 手写 SVG，25 个 TS 片段按 `src/manifest.json` 的显式顺序共享一个浏览器全局作用域（非 ESM），`tsc` 去掉类型后用 Prettier 重排并包进一个 IIFE。构建可复现、可读、可审计（`pnpm run build:check` 校验 `client.js == build(src/manifest.json)`，`index.js == build(index.ts)`）。
 - **可访问性**：标签栏是 `role=tablist/tab/tabpanel` + roving tabindex（←/→ 切 tab 并移焦点）；系统组是原生 `<details>`；脉搏可聚焦后逐分钟键盘查看；字号下限 12px；reduced-motion 生效。
-- **一套骨架 · 跟随 DSH 主题 · 四个 tab**（0.1.0）：颜色只来自宿主 `--dsw-alias-*` token（经 `--pano-*` 别名层），组件不按主题分支；浅 / 深色、跟随系统与用户主题层由 DSH 主题服务拥有。所有 tab 共用页头 / 标签栏 / 页脚；选中会话、密度、默认 tab 是本机偏好（localStorage 失败时回退默认）。
+- **一套骨架 · 跟随 DSH 主题 · 四个 tab**（0.2.0）：颜色只来自宿主 `--dsw-alias-*` token（经 `--pano-*` 别名层），组件不按主题分支；浅 / 深色、跟随系统与用户主题层由 DSH 主题服务拥有。所有 tab 共用页头 / 标签栏 / 页脚；选中会话、密度、默认 tab 是本机偏好（localStorage 失败时回退默认）。
 - **诚实边界**：缺 service 明确 `available:false` 而非 0；过程时间线明确标注截断。
 
 ## 6.1 类型契约
@@ -117,7 +117,7 @@ scripts/                 build-host · build-client · check-syntax · verify-pa
 
 ## 7. 测试与规范
 
-- `pnpm test`：171 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema / 键名兜底脱敏、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言、契约单一来源对拍、Host 拆分回归、DSH 清单合规）。
+- `pnpm test`：172 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema / 键名兜底脱敏、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言、契约单一来源对拍、Host 拆分回归、DSH 清单合规）。
 - `pnpm run lint`：ESLint 9 flat config（`eslint.config.mjs`），`--max-warnings=0`。
 - `pnpm run format:check`：Prettier 3（`.prettierrc.json`；`src` 为拼接片段，不进 Prettier）。
 - CI：`.github/workflows/ci.yml`（Node 24/26 × ubuntu/windows，对齐 DSH 0.3.0-rc.4 的 `engines.node`）跑 `pnpm run check + pnpm run coverage`；`verify:pack` 内含真实 `pnpm pack` 校验。

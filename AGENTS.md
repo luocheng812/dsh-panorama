@@ -22,13 +22,13 @@
 ## 必须遵守的工程纪律
 
 - 改 `index.ts` / `host/*.ts` / `src/*.ts` 后必须 `pnpm run build`；**不要手改** `index.js`、`host/*.js`、`client.js`、`shared/contract.js`。
-- **不要改版本号**，除非用户明确说发版：只写 `CHANGELOG.md` 的 `[Unreleased]`；不打 tag、不建 Release、不重新打包当发布物。`package.json#version` 是唯一来源（当前 0.1.0 原型）。
+- **不要改版本号**，除非用户明确说发版：只写 `CHANGELOG.md` 的 `[Unreleased]`；不打 tag、不建 Release、不重新打包当发布物。`package.json#version` 是唯一来源（当前 0.2.0，tag `v0.2.0`）。
 - 不提交 `dist/`（gitignore 的本地产物）。旧 `dist/*.tgz` 曾过期并被移除；需要 tarball 时现跑 `pnpm run pack:dist`，再 `pnpm run verify:pack`。
 - 全仓 TS/MJS 源码 `\bany\b` 为 0；不新增 `any`。
 - Client 片段顺序由 `src/manifest.json` 显式声明（当前 25 个）；新增/删除片段要同步 manifest、`test/client-static.test.mjs`、`scripts/check-syntax.mjs`、`scripts/verify-package.mjs`。
 - 只读边界：会话 / 系统数据只读；唯一写路径是 DSH 官方 `settings.mutate()`（volatile 字段）；不新增写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`。
 - 新行为加测试；涉及 UI 的改动用真实 DSH 窗口验证（无法验证时如实报告未验证）。
-- 收尾必须：`pnpm run check` 全绿（build:check → format:check → typecheck → lint → 171 tests → verify:pack 真实打包）→ `git diff` 自查 → 提交 → 等 CI success。
+- 收尾必须：`pnpm run check` 全绿（build:check → format:check → typecheck → lint → 172 tests → verify:pack 真实打包）→ `git diff` 自查 → 提交 → 等 CI success。
 
 ## 校验命令
 
