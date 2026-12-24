@@ -24,6 +24,7 @@ pnpm test             # node --test test/ → 148 用例
 - UI 文案走 `src/01-i18n.ts` 的 zh/en 双字典；`meta.title` / `meta.description` 走 `locale/*.json`。
 - 版本：**0.1.0 原型线**。当前唯一的发布版本是 0.1.0；正式发布前只在 `CHANGELOG.md` 的 `[Unreleased]` 记改动（见 docs/PUBLISHING.md §版本策略）。
 - 只读边界：会话 / 系统数据只读；唯一写路径是 DSH 官方 `settings.mutate()`（volatile 字段，设置 tab 的「DSH 配置」）。不新增其它写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`；密钥只下发 `secretSet`。
+- 类型边界：快照的结构化契约在 `host/types.ts`；采集侧（overview / session / process / process-finalize / domains）的入参用 `unknown` + `rec()` 收窄、出参用契约接口。不要新增 `any` 标注——host 与 `index.ts` 目前仅 `host/util.ts` 的 `rec()` / `arr()` 两个通用 helper 保留 `any`。
 - 提交前跑一遍 `pnpm run check`（等价于 CI）。
 
 ## 提交与 PR

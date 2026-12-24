@@ -11,8 +11,8 @@
  * All effect-scoped registrations unwind on unload.
  */
 
-import { collectOverview } from './host/overview.js'
-import { Config, resolveConfig } from './host/config.js'
+import { collectOverview, type OverviewServices } from './host/overview.js'
+import { Config, resolveConfig, type PanoramaConfig } from './host/config.js'
 import { CONFIG_PATH, handleDshConfig } from './host/dshconfig.js'
 
 export const name = 'dsh-panorama'
@@ -20,25 +20,45 @@ export const inject = ['connection']
 
 const ROUTE = '/api/dsh-panorama/snapshot'
 
-export function apply(ctx: any, rawConfig?: any) {
+/** One route descriptor accepted by connection.fetch.register(). */
+interface RouteRegistration {
+  path: string
+  methods: string[]
+  requestBody: 'buffered' | string
+  fetch: (request: Request) => Promise<Response> | Response
+}
+
+/** The slice of DSH's Connection service this plugin registers routes on. */
+interface ConnectionService {
+  fetch?: { register?: (route: RouteRegistration) => (() => void) | void }
+}
+
+/** The plugin context surface apply() reads: ctx.get(name) and ctx.effect(). */
+export interface PanoramaApplyContext {
+  get?: (name: string) => unknown
+  effect?: (fn: () => (() => void) | void, label?: string) => unknown
+}
+
+export function apply(ctx: PanoramaApplyContext, rawConfig?: Partial<PanoramaConfig>) {
   const config = resolveConfig(rawConfig)
-  const connection = ctx.get('connection')
+  const connection = ctx.get?.('connection') as ConnectionService | null | undefined
   if (!connection || typeof connection.fetch?.register !== 'function') return
   // Resolve the six core services once per snapshot (cheap get, no caching
   // across reads: a reloaded service is picked up next poll). Optional domains
   // (schedule, pluginInventory, mcpManager, skills, llm) stay ctx.get inside
   // collectOverview because a deployment may not mount them at all.
-  const coreServices = () => ({
-    agents: ctx.get('agents'),
-    sessions: ctx.get('sessions'),
-    sessionQuery: ctx.get('sessionQuery'),
-    sessionProjections: ctx.get('sessionProjections'),
-    jobs: ctx.get('jobs'),
-    workspaceRegistry: ctx.get('workspaceRegistry')
+  const coreServices = (): OverviewServices => ({
+    agents: ctx.get?.('agents') as OverviewServices['agents'],
+    sessions: ctx.get?.('sessions') as OverviewServices['sessions'],
+    sessionQuery: ctx.get?.('sessionQuery') as OverviewServices['sessionQuery'],
+    sessionProjections: ctx.get?.('sessionProjections') as OverviewServices['sessionProjections'],
+    jobs: ctx.get?.('jobs') as OverviewServices['jobs'],
+    workspaceRegistry: ctx.get?.('workspaceRegistry') as OverviewServices['workspaceRegistry']
   })
-  ctx.effect(
+  const registerRoute = (route: RouteRegistration) => connection.fetch?.register?.(route)
+  ctx.effect?.(
     () =>
-      connection.fetch.register({
+      registerRoute({
         path: ROUTE,
         methods: ['GET'],
         requestBody: 'buffered',
@@ -53,9 +73,9 @@ export function apply(ctx: any, rawConfig?: any) {
       }),
     'dsh-panorama: read-only snapshot route'
   )
-  ctx.effect(
+  ctx.effect?.(
     () =>
-      connection.fetch.register({
+      registerRoute({
         path: CONFIG_PATH,
         methods: ['GET', 'POST'],
         requestBody: 'buffered',

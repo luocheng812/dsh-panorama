@@ -77,6 +77,12 @@ scripts/                 build-host · build-client · check-syntax · verify-pa
 - **一套骨架 · 两套主题 · 四个 tab**（0.1.0）：主题只覆盖根上的 `--pano-*` token，组件不分支；所有 tab 共用页头 / 标签栏 / 页脚；选中会话、主题、密度、默认 tab 都是本机偏好（localStorage 失败时回退默认）。
 - **诚实边界**：缺 service 明确 `available:false` 而非 0；过程时间线明确标注截断。
 
+## 6.1 类型契约
+
+- **快照输出契约**：`host/types.ts` 是唯一来源——`Snapshot`、`SnapshotSession`、`SnapshotTurn` / `SnapshotStep` / `SnapshotTool`、`SnapshotActivity`、`SnapshotGovernance`、`SnapshotTimelineItem`，以及 `automation` / `permissions` / `team` / `workflows` / `terminals` / `telemetry` / `credentials` / `skills` / `models` / `plugins` / `mcp` 11 个系统域视图接口；`activity.buckets` 复用 `host/activity.ts` 的 `ActivityBucket`，`deliverables` 复用 `host/views.ts` 的 `DeliverablesView`。改快照字段先改这里。
+- **采集边界**：`host/overview.ts` 的 `OverviewServices` / `OverviewContext`、`host/session.ts` 的 `SessionEvent` / `SessionLike` / `SessionAnalysis`、`host/process.ts` 的 `ProcessTurnBuilder` / `ProcessStepBuilder` / `ProcessToolBuilder`、`host/process-finalize.ts` 的 `FinalizeState` / `FinalizeResult`、`host/domains.ts` 的 `DomainsContext`。DSH 服务与事件在边界用 `unknown` / `rec()` 收窄，之后按上述契约流转。
+- **`any` 政策**：host 与 `index.ts` 的类型标注已清零；仅 `host/util.ts` 的 `rec(value: unknown): any` 与 `arr(value: unknown): any[]` 两个通用收窄 helper 保留 `any`（改成 `unknown` 会新增 135 处 TS 错误），新增代码不得再加 `any`。Client 源码（`src/*.ts`，共享浏览器全局作用域）仍使用宽松类型，尚未做严格化。
+
 ## 7. 测试与规范
 
 - `pnpm test`：148 个用例（Host 生命周期、快照、边界/幽灵轮次回归、真实日志口径、覆盖域、DSH 配置读取 / 脱敏 / 校验 / 写入 / 冲突 / 嵌套 schema / 键名兜底脱敏、客户端静态断言含 DSH 配置卡、jsdom + React 19 的 `client-runtime` 交互断言）。

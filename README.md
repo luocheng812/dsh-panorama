@@ -107,13 +107,13 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.1.0.tgz
 
 ## 兼容性与版本
 
-| 项目     | 值                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                                                                                       |
-| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                |
-| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测                                                                            |
-| 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom |
-| 语言     | 简体中文、English                                                                                                                                |
+| 项目     | 值                                                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 当前版本 | `0.1.0`（原型；[CHANGELOG](CHANGELOG.md)）                                                                                                                                                                 |
+| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                                                                          |
+| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测（2026-12-24 在真实 DSH 窗口用 UIA 无障碍树复核了此刻 / 会话 / 系统 / 设置四个 tab 与 DSH 配置卡的暂存→放弃流程；未点「保存到 DSH」） |
+| 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom                                                           |
+| 语言     | 简体中文、English                                                                                                                                                                                          |
 
 ## 开发
 
@@ -130,6 +130,7 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 - `index.ts` + `host/*.ts` —— Host 半部分源码（严格 TypeScript，ES module）：入口 `index.ts` 只做装配（`name`/`inject`/`apply`），实现按职责拆进 `host/`（config / constants / types / util / views / activity / process / process-finalize / session / overview / domains / dshconfig）；`pnpm run build` 生成 `index.js` + `host/*.js`。`host/dshconfig.ts` 是 DSH 配置的读取、脱敏、请求校验与 `settings.mutate()` 调用。
 - `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，15 个片段共享一个浏览器全局作用域；`11-config.ts` 是设置 tab 的「DSH 配置」卡）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
 - 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
+- **类型边界**：快照的完整输出契约在 `host/types.ts`（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等），采集侧（overview / session / process / process-finalize / domains）用结构化接口接收 DSH 的服务与事件、返回这些契约；host 层仅剩 `host/util.ts` 的 `rec()` / `arr()` 两个通用收窄 helper 保留 `any`（约 3 处 `\bany\b`，含一条注释）。新增快照字段时先改 `host/types.ts`。
 - `test/` —— `node:test` 测试，随包发布：**148 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 24 条 + 客户端静态断言 + jsdom 运行时断言 6 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`screens/`（v4 双主题实拍）。
 - `scripts/` —— `build-client.mjs`、`check-syntax.mjs`、`verify-package.mjs`、`release-manifest.mjs`。

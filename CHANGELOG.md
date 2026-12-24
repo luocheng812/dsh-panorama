@@ -6,6 +6,13 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Changed — index.ts 入口去 any + 真实 DSH 页面复核（2026-12-24）
+
+- `index.ts`（2 → 0）：新增 `PanoramaApplyContext`（`get` / `effect` 可选面）与 `ConnectionService` / `RouteRegistration` 接口；`apply(ctx: PanoramaApplyContext, rawConfig?: Partial<PanoramaConfig>)`；`coreServices()` 标注 `OverviewServices` 返回类型；`ctx.get?.()` / `ctx.effect?.()` 改为可选调用（与既有测试里不完整的 proxy ctx 兼容）。**至此 `index.ts` + 12 个 `host/*.ts` 的类型标注 any 为 0**，仅 `host/util.ts` 的 `rec()` / `arr()` 两个通用收窄 helper 还有 3 处 `\bany\b`（含一条注释）。
+- **文档**：README「开发」新增「类型边界」段并更新平台行的实测说明；ARCHITECTURE 新增「6.1 类型契约」（快照契约唯一来源 = `host/types.ts`、采集边界接口清单、any 政策）；CONTRIBUTING 的约定新增类型边界一条。
+- **真实 DSH 页面复核（UIA 无障碍树）**：在运行中的 DSH 窗口（端口 53368）经辅助功能树打开侧栏「全景」→ 四个 tab 均正常渲染：**此刻**（已刷新 · 09:32:54、活动脉搏「共 639 步、657 次工具调用、0 次失败」、今天卡）；**会话**（会话轨道 9 行 + 子智能体 2 条、轮次「第 9 轮 运行中 4m 14s 40 步 · 39 次工具 · 15.1M tokens」、四张检查器卡「治理与协作 / 待办 / 目标 / 边界与压缩」）；**系统**（扩展组「插件 282（255 启用 · 0 失败）· MCP 0/0 已连 · 技能 12 · 模型 46」）；**设置**（「DSH 配置」卡：`40 个可编辑插件 · 共 240 个条目`、profile path、必填/已自定义标记、`apiKeyEnv` 等键名可编辑而 `apiKey` 类字段只读、secret 只显示「已配置 / 未配置」、展开「查看全部 240 个条目的配置摘要（脱敏）」后列出条目只读摘要）。实测**暂存→放弃**：把 `reasoningEffort` 的 high 改为 low 后「保存到 DSH」/「放弃改动」从 disabled 变可用，点「放弃改动」后值恢复 high、按钮回到 disabled。**未点「保存到 DSH」**，本轮没有写入任何 DSH 配置。截图调用仍返回 `WINDOW_CHANGED`，以上为无障碍树文本证据，不是像素截图；复核后已切回原会话。
+- 148 用例全绿，`pnpm run check` 通过，coverage **93.90% line / 80.84% branch / 89.47% funcs**（`index.js` 100% line）。
+
 ### Added — 设置 tab 的「DSH 配置」：只读查看 + volatile 字段热更新（2026-12-24）
 
 - **Host 配置面**：新增 `host/dshconfig.ts`（+ `host/dshconfig.js`）与 `GET/POST /api/dsh-panorama/config` 路由。`GET` 用 DSH 官方 `settings.describe({ redactSecrets: true })` 拿 volatile 字段的 schema / value / base / user / revision，并用 `configEditor.configuration()` 补齐不可配置条目的摘要；`POST` 只调用 `ctx.get('settings').mutate(ns, ops, expectedRevision)`，由 DSH `configEditor` 原子写入当前 profile patch 并热重载，失败自动回滚。

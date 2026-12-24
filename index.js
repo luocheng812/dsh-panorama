@@ -18,23 +18,24 @@ export const inject = ['connection']
 const ROUTE = '/api/dsh-panorama/snapshot'
 export function apply(ctx, rawConfig) {
   const config = resolveConfig(rawConfig)
-  const connection = ctx.get('connection')
+  const connection = ctx.get?.('connection')
   if (!connection || typeof connection.fetch?.register !== 'function') return
   // Resolve the six core services once per snapshot (cheap get, no caching
   // across reads: a reloaded service is picked up next poll). Optional domains
   // (schedule, pluginInventory, mcpManager, skills, llm) stay ctx.get inside
   // collectOverview because a deployment may not mount them at all.
   const coreServices = () => ({
-    agents: ctx.get('agents'),
-    sessions: ctx.get('sessions'),
-    sessionQuery: ctx.get('sessionQuery'),
-    sessionProjections: ctx.get('sessionProjections'),
-    jobs: ctx.get('jobs'),
-    workspaceRegistry: ctx.get('workspaceRegistry')
+    agents: ctx.get?.('agents'),
+    sessions: ctx.get?.('sessions'),
+    sessionQuery: ctx.get?.('sessionQuery'),
+    sessionProjections: ctx.get?.('sessionProjections'),
+    jobs: ctx.get?.('jobs'),
+    workspaceRegistry: ctx.get?.('workspaceRegistry')
   })
-  ctx.effect(
+  const registerRoute = (route) => connection.fetch?.register?.(route)
+  ctx.effect?.(
     () =>
-      connection.fetch.register({
+      registerRoute({
         path: ROUTE,
         methods: ['GET'],
         requestBody: 'buffered',
@@ -49,9 +50,9 @@ export function apply(ctx, rawConfig) {
       }),
     'dsh-panorama: read-only snapshot route'
   )
-  ctx.effect(
+  ctx.effect?.(
     () =>
-      connection.fetch.register({
+      registerRoute({
         path: CONFIG_PATH,
         methods: ['GET', 'POST'],
         requestBody: 'buffered',
