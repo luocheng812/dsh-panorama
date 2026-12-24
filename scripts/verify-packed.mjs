@@ -3,7 +3,7 @@
 // match the checkout. `verify-package.mjs` checks the source tree; this checks
 // what a user would actually install (host-plugin.md: verify the packed file list).
 // Usage: node scripts/verify-packed.mjs
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -18,7 +18,16 @@ const ok = (cond, msg) => {
 }
 
 try {
-  execFileSync('pnpm', ['pack', '--pack-destination', tmp], { cwd: root, stdio: 'pipe' })
+  // Prefer the pnpm that launched this script (npm_execpath is an absolute
+  // path set by every pnpm run script); fall back to PATH. On GitHub's Windows
+  // runners the pnpm shim is not on the Node child-process PATH, so spawning
+  // the bare word fails (spawnSync pnpm ENOENT). Using shell:true resolves both
+  // the npm_execpath absolute path and a PATH lookup on every platform.
+  const pnpmBin = process.env.npm_execpath && fs.existsSync(process.env.npm_execpath) ? process.env.npm_execpath : 'pnpm'
+  const packResult = spawnSync(pnpmBin, ['pack', '--pack-destination', tmp], { cwd: root, stdio: 'inherit', shell: true })
+  if (packResult.error) throw packResult.error
+  if (packResult.status !== 0) throw new Error('pnpm pack failed with exit ' + packResult.status)
+
   const tgz = fs.readdirSync(tmp).find((f) => f.endsWith('.tgz'))
   ok(Boolean(tgz), 'pnpm pack produced a tarball')
   if (!tgz) throw new Error('no tarball')
