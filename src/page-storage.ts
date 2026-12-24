@@ -47,6 +47,8 @@
   }
   function readSavedDensity(): string { return readPref(V4_DENSITY_KEY, ['comfortable', 'compact'], 'comfortable') || 'comfortable' }
   function saveDensity(value: string) { writePref(V4_DENSITY_KEY, value) }
+  function readSavedSettingsSub(): string { return readPref(V4_SETTINGS_SUB_KEY, SETTINGS_SUBTABS, 'prefs') || 'prefs' }
+  function saveSettingsSub(value: string) { writePref(V4_SETTINGS_SUB_KEY, value) }
   function readSavedDefaultTab(): string { return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') || 'now' }
   function saveDefaultTab(value: string) { writePref(V4_DEFAULT_TAB_KEY, value) }
   function readSavedTab() { return readPref(V4_TAB_KEY, V4_TABS, null) }

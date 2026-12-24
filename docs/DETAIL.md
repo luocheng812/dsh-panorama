@@ -11,8 +11,8 @@
 - **此刻**：4 格此刻条（待你处理 / 运行中 / 今天完成 / 异常）→ 仅阻塞时出现的「现在需要你」→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills）→ 右栏活动脉搏 / 今天 / 主线之外。会话卡一行阶段，一行上下文水位条 + 后台 / 待办 / 子代理 / 工具失败 / 模型。点卡或「查看过程」进入**会话** tab；点标题进原生 DSH 会话。
 - **会话**：三栏 —— 左「会话轨道」（搜索 + 全部 / 运行中 / 空闲，点行就地切换）；中「本会话」（标题 + 状态 / 模型 / 轮次·步骤 / 上下文；轮次窗口默认最近 **2** 轮，「加载更早」+2 轮，最近一轮默认展开；每轮默认最近 8 步可再展开）；右「检查器」四卡 —— **治理与协作 → 待办 → 目标 → 边界与压缩**。无数据的卡显示一行提示而不是消失。
 - **系统**：12 个只读域收进 4 个可折叠组 —— **扩展**（插件 / MCP / 技能 / 模型）、**自动化**（定时 / 工作流）、**治理**（权限预设 / 团队任务 / 凭据状态）、**运行时**（终端 / 遥测 / 占座）。`summary` 一行汇总；首组默认展开。
-- **设置**：上半卡是全景自己的显示偏好（刷新间隔 / 默认 tab / 密度，只写本机 `localStorage`；主题由 DSH 的 Settings → Appearance 管）；下半卡是「DSH 配置」（见下节）。
-- **DSH 配置（设置 tab）**：读取当前 profile 的 `settings.describe()`，把每个插件被 schema 声明为 `volatile` 的字段渲染成表单（下拉 / 数字 / 布尔 / 文本框）；改动先暂存，点「保存到 DSH」才提交 `{ns, expectedRevision, ops}` 给 `POST /api/dsh-panorama/config`，由 DSH 官方 `settings.mutate()` 原子落盘并热应用。冲突（其它窗口已改）会提示重新读取；密钥字段只显示「已配置 / 未配置」。「查看全部 N 个条目的配置摘要」折叠列出其余条目经 schema 脱敏的配置。服务缺失时显示不可用，不影响其余页面。
+- **设置**：顶上一排 **6 个子 tab**：**偏好**（刷新间隔 / 默认 tab / 密度，只写本机 `localStorage`；主题由 DSH 的 Settings → Appearance 管）· **模型与智能体** · **工具与权限** · **界面与交互** · **扩展与其它**（这四类把「DSH 配置」的可编辑插件按命名空间分类，每类带数量徽标）· **只读摘要**（全部条目的脱敏配置）。子 tab 可点，也可用 ←/→ / Home / End 切换（roving tabindex），选择存 `dsh.panorama.settingsSub`。默认进「偏好」；切子 tab 不会卸载配置卡，所以草稿与保存状态都保留。
+- **DSH 配置（设置 tab 的四个分类子 tab）**：读取当前 profile 的 `settings.describe()`，把每个插件被 schema 声明为 `volatile` 的字段渲染成表单（下拉 / 数字 / 布尔 / 文本框）；改动先暂存，点「保存到 DSH」才提交 `{ns, expectedRevision, ops}` 给 `POST /api/dsh-panorama/config`，由 DSH 官方 `settings.mutate()` 原子落盘并热应用。冲突（其它窗口已改）会提示重新读取；密钥字段只显示「已配置 / 未配置」。分类由 `page-settings.ts` 的 `DSH_CFG_CATEGORY` 显式表决定（当前 profile：模型与智能体 9 / 工具与权限 10 / 界面与交互 18 / 扩展与其它 6 个表单；数量随 live profile 的插件增减而变；未知命名空间走保守关键字兜底，最后落「扩展与其它」，不会丢表单）；只读摘要子 tab 用 `<details>` 列出全部条目的脱敏配置。服务缺失时显示不可用，不影响其余页面。
 - **原生会话面板窄条**：`conversation.session.panel.section`（order 30）；「在全景中查看」进入**会话** tab 并选中该会话（内存事件 + `dsh-panorama.pendingView` 兜底）。
 - **DSH 官方 Settings 壳的「全景」页**：`settings.section` + `settings.section.icon`，与页内「设置」tab 共用本机偏好。
 
@@ -20,7 +20,8 @@
 
 - **颜色全部来自 DSH 宿主主题 token**：`--pano-*` 层逐项映射 `--dsw-alias-*`，alpha 变体用 `color-mix(...)` 派生；CSS 无字面色（图标 SVG mask 的 `#fff/#000` 属插画例外）。浅 / 深色、跟随系统与用户主题覆盖层由 DSH theme 服务统一决定，本插件不自管主题、无 `data-theme`、无主题 localStorage 键。
 - `data-density="compact"` 收紧会话卡 / 轨道 / 设置行 / 系统组 / 此刻格的行距。
-- 标签栏 `role=tablist` + `role=tab` + `role=tabpanel`（`aria-selected` / `aria-controls` / roving tabindex），←/→ 切换并移动焦点。
+- 主标签栏 `role=tablist` + `role=tab` + `role=tabpanel`（`aria-selected` / `aria-controls` / roving tabindex），←/→ 切换并移动焦点。
+- 设置子 tab 也是 `role=tablist` + `role=tab` + `role=tabpanel`（`#dshpano-settab-<id>` / `#dshpano-setpanel`），支持 ←/→ / Home / End，带 `aria-selected`、`aria-controls` 与数量徽标（徽标文字计入 tab 的可访问名称，如「模型与智能体 9」）。
 - 活动脉搏 `role=img` 可聚焦：←/→ 逐分钟、Home/End 首尾、Esc 清除。
 - 系统组是原生 `<details>`；设置选项用 `aria-pressed`；搜索框 `type=search`。
 - `prefers-reduced-motion` 下动效全关；字号下限 12px；屏幕阅读器状态只随刷新更新，不会每秒播报。
@@ -39,14 +40,14 @@
 ## 数据与刷新
 
 - Host 半部分在 DSH Connection 服务上注册只读路由 `GET /api/dsh-panorama/snapshot`，由 DSH 自身事件日志（turn / step / tool / usage / job / approval 等）实时推导过程、耗时、Token 与活动分桶。
-- 默认每 10 秒自动刷新（可选 手动 / 10 / 30 / 60 秒；设置存浏览器 localStorage，键 `dsh-panorama.refreshMs`）；也可点「立即刷新」。选中会话记在 `dsh-panorama.session`；tab / 默认 tab / 密度记在 `dsh.panorama.*`。
+- 默认每 10 秒自动刷新（可选 手动 / 10 / 30 / 60 秒；设置存浏览器 localStorage，键 `dsh-panorama.refreshMs`）；也可点「立即刷新」。选中会话记在 `dsh-panorama.session`；tab / 默认 tab / 密度 / 设置子 tab 记在 `dsh.panorama.*`（子 tab 键 `dsh.panorama.settingsSub`）。
 - 「此刻」点会话卡或「查看过程」→ 进入**会话** tab 并选中该会话；点会话标题或「打开会话 ↗」→ 跳原生 DSH 会话。
 - 边界：不写会话、不停任务、不审批、不发外网请求；唯一写路径是设置 tab 的「DSH 配置」→ `settings.mutate()`（仅 volatile 字段，revision 防并发）。全景显示偏好只写本机 `localStorage`。
 - DSH 配置的读取：`GET /api/dsh-panorama/config` 返回 `{available, writable, profile, documentPath, total, editableCount, forms, entries}`；`forms[].fields[]` 只含 schema 字段元数据（type / value / options / min / max / step / default / inherited / overridden / secretSet），不含任何 secret 值（`role('secret')` 与键名兜底命中者均为 `type:'secret'`，只给 `secretSet`；被剔除的嵌套路径在 `forms[].hiddenFields`）；`entries[]` 为全部条目的脱敏摘要。写入：`POST` 同路径，body `{ns, expectedRevision, ops:[{op:'set',path:[key],value}|{op:'unset',path:[key]}]}`；返回 `{ok:true, ns}` 或 `{ok:false,error:{code,message,...}}`（`conflict` 409）。
 
 ## 键盘与可访问性
 
-- 四个 tab（此刻 / 会话 / 系统 / 设置）用 ←/→ 切换并移动焦点（roving tabindex）；Tab 键进入页面其它可交互元素。
+- 四个主 tab（此刻 / 会话 / 系统 / 设置）用 ←/→ 切换并移动焦点（roving tabindex）；设置内 6 个子 tab 同样支持 ←/→ / Home / End；Tab 键进入页面其它可交互元素。子 tab 输入框内的 ←/→ 不会被劫持。
 - 活动脉搏是 `role=img` 的可聚焦图表（Tab 可到达）：聚焦即显示最近一分钟明细，←/→ 逐分钟、Home/End 跳首尾、Esc 清除；`prefers-reduced-motion` 下关闭动效。
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 

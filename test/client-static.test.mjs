@@ -656,6 +656,44 @@ test('v4 settings tab: three preference rows, browser-local only, all option set
   assert.match(page, /\[10000, 'v4\.settings\.sec10'\], \[30000, 'v4\.settings\.sec30'\], \[60000, 'v4\.settings\.sec60'\]/)
 })
 
+test('settings sub-tabs: six categories, persisted choice, no fetch in SettingsTab, unknown forms never dropped', () => {
+  const ps = read('page-settings.ts')
+  assert.match(read('header.ts'), /var SETTINGS_SUBTABS = \['prefs', 'models', 'tools', 'ui', 'ext', 'readonly'\]/)
+  assert.match(read('header.ts'), /var V4_SETTINGS_SUB_KEY = 'dsh\.panorama\.settingsSub'/)
+  assert.match(page, /function readSavedSettingsSub\(\)[^{]*\{ return readPref\(V4_SETTINGS_SUB_KEY, SETTINGS_SUBTABS, 'prefs'\)/)
+  assert.match(ps, /role: 'tablist'/)
+  assert.match(ps, /'aria-controls': 'dshpano-setpanel'/)
+  assert.match(ps, /'aria-selected': sub === id \? 'true' : 'false'/)
+  assert.match(ps, /id: 'dshpano-settab-' \+ id/)
+  assert.match(ps, /event\.key === 'ArrowRight'/)
+  // the six sub-tabs map to i18n keys present in both locales
+  for (const id of ['prefs', 'models', 'tools', 'ui', 'ext', 'readonly']) {
+    assert.ok(i18n.includes("'v4.settings.subtab." + id + "':"), 'subtab key ' + id)
+  }
+  // category classifier: explicit map + heuristic fallback + ext bucket; every form gets exactly one bucket
+  assert.match(ps, /var DSH_CFG_CATEGORY: Record<string, string> = \{/)
+  assert.match(ps, /function dshConfigCategory\(form: PanoConfigForm\): string/)
+  assert.match(ps, /return 'ext'/)
+  assert.match(ps, /if \(Object\.prototype\.hasOwnProperty\.call\(DSH_CFG_CATEGORY, ns\)\) return DSH_CFG_CATEGORY\[ns\]/)
+  assert.match(ps, /function dshConfigCounts\(forms: PanoConfigForm\[\], entries: PanoConfigEntry\[\]\): Record<string, number>/)
+  assert.match(ps, /counts: Record<string, number> = \{ models: 0, tools: 0, ui: 0, ext: 0, readonly: entries\.length \}/)
+  // readonly digest moved to its own sub-tab; default prefs view does not mount config forms
+  assert.match(ps, /sub === 'prefs'/)
+  const cfg = read('config.ts')
+  assert.match(cfg, /sub === 'readonly'/)
+  assert.match(cfg, /dshpano-cfg-readonly/)
+  assert.match(cfg, /dshcfg\.emptyCategory/)
+  // state stays in DshConfigCard above the per-category filter, so switching sub-tabs keeps drafts
+  assert.match(cfg, /function DshConfigCard\(props: \{ t: PanoT; sub: string; onCounts\?:/)
+  assert.match(cfg, /var categoryForms = forms\.filter\(function \(form: PanoConfigForm\) \{ return dshConfigCategory\(form\) === sub \}\)/)
+  assert.match(cfg, /dshConfigCategory\(form\) === sub/)
+  assert.match(cfg, /React\.useState<PanoConfigCardState>/)
+  assert.ok(cfg.indexOf('React.useState<PanoConfigCardState>') < cfg.indexOf('forms.filter'), 'config state is declared before category filtering')
+  // the local preference rows and sub-tab nav remain fetch-free
+  const st = page.slice(page.indexOf('function SettingsTab('))
+  assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
+})
+
 test('v4 density: data-density attribute, compact overrides, reduced-motion kill switch', () => {
   assert.match(page, /'data-density': density/)
   assert.match(css, /\.dshpano-root\[data-density="compact"\] \.dshpano-v4-sess \{[^}]*padding: 6px 12px 5px;/)
@@ -710,7 +748,9 @@ test('v4 removes retired v3 blocks: no token donut, fleet tree, timeline or five
   for (const gone of ['TokenDonut', 'TokenCard', 'ContextCard', 'FleetCard', 'CoverageCard', 'JobsCard', 'Timeline', 'PendingBlock']) {
     assert.ok(!src.includes('function ' + gone), gone + ' is gone from src')
   }
-  assert.ok(!page.includes("h('details'"))
+  // Settings legitimately uses <details> for its read-only digest; the retired
+  // five folds were in the overview page, so the guard excludes page-settings.
+  assert.ok(!page.replace(read('page-settings.ts'), '').includes("h('details'"))
   assert.ok(!page.includes('h(Timeline'))
   assert.ok(!page.includes('h(CoverageCard'))
   // the 12 domains still live in the system tab, now grouped
@@ -759,7 +799,7 @@ test('tool step card renders nested PTC child calls (children[]) with count and 
 
 // ── v5 · DSH live config card (settings tab) ─────────────────────────────
 test('v5 settings tab mounts DshConfigCard; local preference rows stay fetch-free', () => {
-  assert.match(page, /h\(DshConfigCard, \{ t: t \}\)/)
+  assert.match(page, /h\(DshConfigCard, \{ t: t, sub: sub, onCounts: onCounts \}\)/)
   const st = page.slice(page.indexOf('function SettingsTab('), page.indexOf('// ── v4 · the page'))
   assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
   assert.match(read('config.ts'), /function DshConfigCard\([^)]*\)/)
@@ -820,7 +860,10 @@ test('v5 dshcfg i18n keys exist in both locales and cover the card states', () =
     'saved',
     'conflict',
     'saveFailed',
-    'allEntries'
+    'emptyCategory',
+    'catCount',
+    'readonlyTitle',
+    'noEntries'
   ]) {
     assert.equal(zh.split("'dshcfg." + k + "':").length - 1, 1, 'zh dshcfg.' + k)
     assert.equal(en.split("'dshcfg." + k + "':").length - 1, 1, 'en dshcfg.' + k)

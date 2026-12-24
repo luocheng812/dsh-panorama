@@ -989,6 +989,14 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 /* ── 设置 ─────────────────────────────────────────────────────────────── */
 .dshpano-v4-settings { max-width: 860px; }
 .dshpano-v4-sethead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dshpano-v4-subtabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--pano-well); border: 1px solid var(--pano-line); border-radius: 12px; margin: 2px 0 14px; }
+.dshpano-v4-subtab { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 9px; background: transparent; padding: 6px 11px; font-size: 12px; line-height: 18px; font-weight: 550; color: var(--pano-text-2); cursor: pointer; white-space: nowrap; font-family: inherit; }
+.dshpano-v4-subtab:hover { color: var(--pano-text); background: var(--pano-hover); }
+.dshpano-v4-subtab[aria-selected="true"] { background: var(--pano-surface); border-color: var(--pano-line); color: var(--pano-text); font-weight: 650; box-shadow: var(--pano-shadow); }
+.dshpano-v4-subtabcount { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--pano-hover); color: var(--pano-text-3); font-size: 12px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dshpano-v4-subtab[aria-selected="true"] .dshpano-v4-subtabcount { background: var(--pano-accent-weak); color: var(--pano-accent); }
+.dshpano-cfg-readonly { margin-top: 12px; background: var(--pano-surface); border: 1px solid var(--pano-line); border-radius: 12px; padding: 10px 16px 12px; }
+.dshpano-cfg-readonly .dshpano-cfg-count { display: block; margin: 0 0 4px; }
 .dshpano-v4-setcard { padding: 0; overflow: hidden; }
 .dshpano-v4-setrow { display: flex; align-items: center; gap: 24px; padding: 16px 18px; border-top: 1px solid var(--pano-line); }
 .dshpano-v4-setrow:first-child { border-top: 0; }
@@ -1085,6 +1093,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 }
 @media (max-width: 620px) {
   .dshpano-root .dshpano-shell { padding: 14px 12px 20px; }
+  .dshpano-v4-subtabs { gap: 2px; padding: 3px; }
+  .dshpano-v4-subtab { padding: 5px 8px; }
   .dshpano-v4-brand .dshpano-title { font-size: 22px; line-height: 26px; }
   .dshpano-v4-controls { align-items: flex-start; }
   .dshpano-v4-tabrow { flex-wrap: wrap; }

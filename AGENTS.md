@@ -28,7 +28,7 @@
 - Client 片段顺序由 `src/manifest.json` 显式声明（当前 25 个）；新增/删除片段要同步 manifest、`test/client-static.test.mjs`、`scripts/check-syntax.mjs`、`scripts/verify-package.mjs`。
 - 只读边界：会话 / 系统数据只读；唯一写路径是 DSH 官方 `settings.mutate()`（volatile 字段）；不新增写 API、不发外部请求、不用 `dangerouslySetInnerHTML` / `eval`。
 - 新行为加测试；涉及 UI 的改动用真实 DSH 窗口验证（无法验证时如实报告未验证）。
-- 收尾必须：`pnpm run check` 全绿（build:check → format:check → typecheck → lint → 172 tests → verify:pack 真实打包）→ `git diff` 自查 → 提交 → 等 CI success。
+- 收尾必须：`pnpm run check` 全绿（build:check → format:check → typecheck → lint → 175 tests → verify:pack 真实打包）→ `git diff` 自查 → 提交 → 等 CI success。
 
 ## 校验命令
 

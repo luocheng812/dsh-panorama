@@ -6,7 +6,13 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
-> 尚无未发布改动。
+### Added — 设置 tab 拆成 6 个分类子 tab（2026-12-25）
+
+- **设置子 tab**：设置 tab 内新增 `role=tablist` 子导航 —— **偏好**（原三行本机偏好）· **模型与智能体** · **工具与权限** · **界面与交互** · **扩展与其它** · **只读摘要**。原先平铺的 43 个 DSH 配置表单（其中 39 个含可编辑字段）被按插件命名空间分到四个分类里，每类带数量徽标；子 tab 可点，也支持 ←/→ / Home / End 并移动焦点（roving tabindex）。默认进「偏好」；选择记在 `dsh.panorama.settingsSub`（`SETTINGS_SUBTABS` / `V4_SETTINGS_SUB_KEY`）。
+- **分类**：`src/page-settings.ts` 的 `DSH_CFG_CATEGORY` 显式表（按当前 profile 的 43 个表单实测：模型与智能体 9 / 工具与权限 10 / 界面与交互 18 / 扩展与其它 6（其中 39 个含可编辑字段）；数量随 profile 变化）+ 保守关键字兜底 + `ext` 兜底，未知命名空间不会丢表单。只读摘要从原 `<details>` 挪到独立子 tab；空分类显示空态文案。
+- **状态保留**：drafts / saving / messages / dirty 仍在 `DshConfigCard` 内、位于分类过滤之前；子 tab 只过滤 `forms`，切换不卸载配置卡、草稿不丢。`DshConfigCard` 新增 `sub` / `onCounts` 两个 prop，配置仍只由 `DshConfigCard` 取一次（挂载时 1 次 GET，切子 tab 不重复请求）。
+- **i18n / 样式**：新增 `v4.settings.subtab.*`、`v4.settings.subnav`、`dshcfg.catCount`、`dshcfg.readonlyTitle`、`dshcfg.emptyCategory`、`dshcfg.noEntries`（zh/en 同步）；子 tab 样式只用 `--pano-*` token，字号遵守 12px 下限，620px 断点收紧。
+- **测试 / 文档**：`client-static` +1 条（6 子 tab 结构、分类函数、状态位置、SettingsTab 无 fetch、i18n key 双 locale），`client-runtime` +2 条（分类过滤 / 草稿跨子 tab 保留 / 未知插件兜底；持久化 + 方向键）。172 → **175 用例**；README / DETAIL / ARCHITECTURE / INSTALL / CONTRIBUTING / AGENTS / PUBLISHING 计数同步。
 
 ## [0.2.0] — 2026-12-24
 

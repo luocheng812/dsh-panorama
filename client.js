@@ -28,10 +28,14 @@
   var DEFAULT_REFRESH_MS = 10000
   var REFRESH_OPTIONS = [0, 10000, 30000, 60000]
   var V4_TABS = ['now', 'sessions', 'system', 'settings']
+  // Settings sub-tabs: preferences first (short), then DSH config categories,
+  // then the read-only entries digest. Order is also the tab order.
+  var SETTINGS_SUBTABS = ['prefs', 'models', 'tools', 'ui', 'ext', 'readonly']
   var V4_TURN_PAGE = 2
   var V4_TAB_KEY = 'dsh.panorama.tab'
   var V4_DEFAULT_TAB_KEY = 'dsh.panorama.defaultTab'
   var V4_DENSITY_KEY = 'dsh.panorama.density'
+  var V4_SETTINGS_SUB_KEY = 'dsh.panorama.settingsSub'
   var MAX_STEPS = 40
   var DEFAULT_VISIBLE_STEPS = 8
   var EARLIER_STEP_PAGE = 8
@@ -638,12 +642,22 @@
     'dshcfg.live': '可热更新',
     'dshcfg.readonlyTag': '只读摘要',
     'dshcfg.liveHint': '该条目有可热更新字段，请在上方表单编辑。',
-    'dshcfg.allEntries': '查看全部 {n} 个条目的配置摘要（脱敏）',
     'dshcfg.secretSet': '已配置',
     'dshcfg.secretUnset': '未配置',
     'dshcfg.secretNote': '密钥不入浏览器，此处只读状态；请在官方设置或凭据界面修改。',
+    'dshcfg.emptyCategory': '这个分类下没有可热更新的配置。',
+    'dshcfg.catCount': '本类 {n} 个插件 · 共 {total} 个条目',
+    'dshcfg.readonlyTitle': '全部 {n} 个配置条目 · 脱敏摘要',
+    'dshcfg.noEntries': '当前 profile 没有可查看的配置条目。',
     'v4.settings.title': '设置',
     'v4.settings.sub': '偏好 · 只影响全景的显示；DSH 配置可在此直接查看与热更新',
+    'v4.settings.subnav': '设置分类',
+    'v4.settings.subtab.prefs': '偏好',
+    'v4.settings.subtab.models': '模型与智能体',
+    'v4.settings.subtab.tools': '工具与权限',
+    'v4.settings.subtab.ui': '界面与交互',
+    'v4.settings.subtab.ext': '扩展与其它',
+    'v4.settings.subtab.readonly': '只读摘要',
     'v4.settings.foot': '偏好仅存本机 · DSH 配置写入由官方服务原子完成',
     'v4.foot.readonly': '会话快照只读 · 来自本机 DSH 实时数据',
     'v4.settings.sec10': '10 秒',
@@ -1266,12 +1280,22 @@
     'dshcfg.live': 'live-editable',
     'dshcfg.readonlyTag': 'read-only summary',
     'dshcfg.liveHint': 'This entry has live-editable fields; use the form above.',
-    'dshcfg.allEntries': 'Show redacted config summaries for all {n} entries',
     'dshcfg.secretSet': 'configured',
     'dshcfg.secretUnset': 'not set',
     'dshcfg.secretNote': 'Secrets never reach the browser; only their status is shown here. Edit them in the official settings or credentials UI.',
+    'dshcfg.emptyCategory': 'No live-editable configuration in this category.',
+    'dshcfg.catCount': '{n} plugin(s) in this category · {total} entries total',
+    'dshcfg.readonlyTitle': 'All {n} configuration entries · redacted digest',
+    'dshcfg.noEntries': 'This profile has no configuration entries to show.',
     'v4.settings.title': 'Settings',
     'v4.settings.sub': 'Preferences · display only; DSH config is viewable and live-editable here',
+    'v4.settings.subnav': 'Settings categories',
+    'v4.settings.subtab.prefs': 'Preferences',
+    'v4.settings.subtab.models': 'Models & agents',
+    'v4.settings.subtab.tools': 'Tools & permissions',
+    'v4.settings.subtab.ui': 'Interface & interaction',
+    'v4.settings.subtab.ext': 'Extensions & other',
+    'v4.settings.subtab.readonly': 'Read-only digest',
     'v4.settings.foot': 'Preferences stay local · DSH config writes go through the official service',
     'v4.foot.readonly': 'Session snapshot is read-only · live data from local DSH',
     'v4.settings.sec10': '10s',
@@ -2279,6 +2303,14 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 /* ── 设置 ─────────────────────────────────────────────────────────────── */
 .dshpano-v4-settings { max-width: 860px; }
 .dshpano-v4-sethead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dshpano-v4-subtabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--pano-well); border: 1px solid var(--pano-line); border-radius: 12px; margin: 2px 0 14px; }
+.dshpano-v4-subtab { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 9px; background: transparent; padding: 6px 11px; font-size: 12px; line-height: 18px; font-weight: 550; color: var(--pano-text-2); cursor: pointer; white-space: nowrap; font-family: inherit; }
+.dshpano-v4-subtab:hover { color: var(--pano-text); background: var(--pano-hover); }
+.dshpano-v4-subtab[aria-selected="true"] { background: var(--pano-surface); border-color: var(--pano-line); color: var(--pano-text); font-weight: 650; box-shadow: var(--pano-shadow); }
+.dshpano-v4-subtabcount { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--pano-hover); color: var(--pano-text-3); font-size: 12px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dshpano-v4-subtab[aria-selected="true"] .dshpano-v4-subtabcount { background: var(--pano-accent-weak); color: var(--pano-accent); }
+.dshpano-cfg-readonly { margin-top: 12px; background: var(--pano-surface); border: 1px solid var(--pano-line); border-radius: 12px; padding: 10px 16px 12px; }
+.dshpano-cfg-readonly .dshpano-cfg-count { display: block; margin: 0 0 4px; }
 .dshpano-v4-setcard { padding: 0; overflow: hidden; }
 .dshpano-v4-setrow { display: flex; align-items: center; gap: 24px; padding: 16px 18px; border-top: 1px solid var(--pano-line); }
 .dshpano-v4-setrow:first-child { border-top: 0; }
@@ -2375,6 +2407,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 }
 @media (max-width: 620px) {
   .dshpano-root .dshpano-shell { padding: 14px 12px 20px; }
+  .dshpano-v4-subtabs { gap: 2px; padding: 3px; }
+  .dshpano-v4-subtab { padding: 5px 8px; }
   .dshpano-v4-brand .dshpano-title { font-size: 22px; line-height: 26px; }
   .dshpano-v4-controls { align-items: flex-start; }
   .dshpano-v4-tabrow { flex-wrap: wrap; }
@@ -6035,6 +6069,12 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
   function saveDensity(value) {
     writePref(V4_DENSITY_KEY, value)
   }
+  function readSavedSettingsSub() {
+    return readPref(V4_SETTINGS_SUB_KEY, SETTINGS_SUBTABS, 'prefs') || 'prefs'
+  }
+  function saveSettingsSub(value) {
+    writePref(V4_SETTINGS_SUB_KEY, value)
+  }
   function readSavedDefaultTab() {
     return readPref(V4_DEFAULT_TAB_KEY, ['now', 'sessions', 'system'], 'now') || 'now'
   }
@@ -6123,10 +6163,142 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     } catch (err) {}
   }
 
-  // Client fragment — 设置 tab：三行本机偏好 + 挂载 DshConfigCard。
+  // Client fragment — 设置 tab：子 tab 导航（本机偏好 / DSH 配置分类 / 只读摘要）+ DshConfigCard。
   // Order and boundaries are declared in src/manifest.json.
+  // Settings sub-tabs: four DSH config categories plus the read-only digest.
+  // The explicit namespace map covers the stock DSH plugins and the live
+  // third-party plugins on this machine; unknown names fall through to a
+  // conservative keyword heuristic and finally to «扩展与其它», so an
+  // unknown automation never loses its editable form.
+  var DSH_CFG_CATEGORY = {
+    'agent-default-model': 'models',
+    'llm-pi-ai': 'models',
+    'agent-preset-registry': 'models',
+    subagent: 'models',
+    'system-prompt': 'models',
+    'agent-loop': 'models',
+    'llm-deepseek': 'models',
+    'llm-deepseek-account': 'models',
+    'subagent-model-selection-settings': 'models',
+    'pwsh-sandbox': 'tools',
+    permission: 'tools',
+    web: 'tools',
+    'web-search-deepseek': 'tools',
+    'web-deepseek-api': 'tools',
+    'mcp-manager': 'tools',
+    'ui-cua': 'tools',
+    'speech-to-text': 'tools',
+    'app-cast': 'tools',
+    'openviking-enhance': 'tools',
+    'ui-context-menu': 'ui',
+    'ui-settings-account': 'ui',
+    'ui-account-notifications': 'ui',
+    'ui-theme': 'ui',
+    locale: 'ui',
+    shortcuts: 'ui',
+    'ui-sidebar-documentpreview': 'ui',
+    'ui-settings': 'ui',
+    'ui-settings-general': 'ui',
+    'ui-settings-models': 'ui',
+    'ui-conversation': 'ui',
+    'ui-chat': 'ui',
+    'action-cards': 'ui',
+    'ui-workspace': 'ui',
+    'dsh-context': 'ui',
+    'better-sidebar': 'ui',
+    'session-manager': 'ui',
+    'dsh-session-grove': 'ui',
+    'session-log-deepseek': 'ext',
+    'product-analytics': 'ext',
+    connection: 'ext',
+    'plugin-upgrader': 'ext',
+    'plugin-market': 'ext',
+    'dsh-agent-plugins-market': 'ext',
+    'agent-plugins-market': 'ext'
+  }
+  function dshConfigCategory(form) {
+    var ns = String(form.ns || '').toLowerCase()
+    if (Object.prototype.hasOwnProperty.call(DSH_CFG_CATEGORY, ns)) return DSH_CFG_CATEGORY[ns]
+    var short =
+      String(form.name || '')
+        .toLowerCase()
+        .split('/')
+        .pop() || ''
+    if (Object.prototype.hasOwnProperty.call(DSH_CFG_CATEGORY, short)) return DSH_CFG_CATEGORY[short]
+    if (/(llm|model|prompt|subagent|preset|agent)/.test(short)) return 'models'
+    if (/(sandbox|permission|mcp|web|search|cua|speech|cast|openviking|tool)/.test(short)) return 'tools'
+    if (/(ui-|theme|locale|shortcut|chat|conversation|workspace|sidebar|session|grove|action-card|notification|account|context)/.test(short)) return 'ui'
+    return 'ext'
+  }
+  function dshConfigCounts(forms, entries) {
+    var counts = { models: 0, tools: 0, ui: 0, ext: 0, readonly: entries.length }
+    forms.forEach(function (form) {
+      var key = dshConfigCategory(form)
+      counts[key] = (counts[key] || 0) + 1
+    })
+    return counts
+  }
+  function DshConfigReadonlyEntry(props) {
+    var entry = props.entry
+    var t = props.t
+    var configText = ''
+    try {
+      configText = JSON.stringify(entry.config == null ? null : entry.config, null, 2)
+    } catch (err) {
+      configText = ''
+    }
+    var configurable = entry.configurable === true
+    return h(
+      'details',
+      { className: 'dshpano-cfg-entry' },
+      h(
+        'summary',
+        { className: 'dshpano-cfg-summary' },
+        h('span', { className: 'dshpano-cfg-entryid' }, entry.id),
+        h('span', { className: 'dshpano-cfg-entryname' }, entry.name),
+        h('span', { className: 'dshpano-cfg-entrytag' }, configurable ? tr(t, 'dshcfg.live') : tr(t, 'dshcfg.readonlyTag'))
+      ),
+      configurable ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.liveHint')) : h('pre', { className: 'dshpano-cfg-pre' }, configText || '{}')
+    )
+  }
   function SettingsTab(props) {
     var t = props.t
+    var subTuple = React.useState(function () {
+      return readSavedSettingsSub()
+    })
+    var sub = subTuple[0]
+    var setSub = subTuple[1]
+    var countsTuple = React.useState(null)
+    var counts = countsTuple[0]
+    var setCounts = countsTuple[1]
+    var onCounts = React.useCallback(function (next) {
+      setCounts(next)
+    }, [])
+    function applySub(id) {
+      if (SETTINGS_SUBTABS.indexOf(id) < 0) return
+      setSub(id)
+      saveSettingsSub(id)
+    }
+    function onSubKeyDown(event) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return
+      var target = event.target
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (event.preventDefault) event.preventDefault()
+      var cur = SETTINGS_SUBTABS.indexOf(sub)
+      var next =
+        event.key === 'ArrowLeft'
+          ? (cur + SETTINGS_SUBTABS.length - 1) % SETTINGS_SUBTABS.length
+          : event.key === 'ArrowRight'
+            ? (cur + 1) % SETTINGS_SUBTABS.length
+            : event.key === 'Home'
+              ? 0
+              : SETTINGS_SUBTABS.length - 1
+      applySub(SETTINGS_SUBTABS[next])
+      try {
+        var btn = document.getElementById('dshpano-settab-' + SETTINGS_SUBTABS[next])
+        if (btn && typeof btn.focus === 'function') btn.focus()
+      } catch (err) {}
+    }
     function row(titleKey, descKey, options, current, onPick) {
       return h(
         'div',
@@ -6169,41 +6341,71 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       ),
       h(
         'div',
-        { className: 'dshpano-card dshpano-v4-setcard' },
-        row(
-          'v4.settings.refresh',
-          'v4.settings.refreshDesc',
-          [
-            [10000, 'v4.settings.sec10'],
-            [30000, 'v4.settings.sec30'],
-            [60000, 'v4.settings.sec60']
-          ],
-          props.refreshMs,
-          props.onRefreshPick
-        ),
-        row(
-          'v4.settings.defaultTab',
-          'v4.settings.defaultTabDesc',
-          [
-            ['now', 'v4.tab.now'],
-            ['sessions', 'v4.tab.sessions'],
-            ['system', 'v4.tab.system']
-          ],
-          props.defaultTab,
-          props.onDefaultTab
-        ),
-        row(
-          'v4.settings.density',
-          'v4.settings.densityDesc',
-          [
-            ['comfortable', 'v4.settings.densityComfortable'],
-            ['compact', 'v4.settings.densityCompact']
-          ],
-          props.density,
-          props.onDensity
-        )
+        { className: 'dshpano-v4-subtabs', role: 'tablist', 'aria-label': tr(t, 'v4.settings.subnav'), onKeyDown: onSubKeyDown },
+        SETTINGS_SUBTABS.map(function (id) {
+          return h(
+            'button',
+            {
+              key: id,
+              type: 'button',
+              role: 'tab',
+              id: 'dshpano-settab-' + id,
+              className: 'dshpano-v4-subtab' + (sub === id ? ' is-active' : ''),
+              'aria-selected': sub === id ? 'true' : 'false',
+              'aria-controls': 'dshpano-setpanel',
+              tabIndex: sub === id ? 0 : -1,
+              onClick: function () {
+                applySub(id)
+              }
+            },
+            tr(t, 'v4.settings.subtab.' + id),
+            counts && typeof counts[id] === 'number' ? h('span', { className: 'dshpano-v4-subtabcount' }, String(counts[id])) : null
+          )
+        })
       ),
-      h(DshConfigCard, { t: t }),
+      h(
+        'div',
+        { id: 'dshpano-setpanel', role: 'tabpanel', 'aria-labelledby': 'dshpano-settab-' + sub, tabIndex: -1 },
+        sub === 'prefs'
+          ? h(
+              'div',
+              { className: 'dshpano-card dshpano-v4-setcard' },
+              row(
+                'v4.settings.refresh',
+                'v4.settings.refreshDesc',
+                [
+                  [10000, 'v4.settings.sec10'],
+                  [30000, 'v4.settings.sec30'],
+                  [60000, 'v4.settings.sec60']
+                ],
+                props.refreshMs,
+                props.onRefreshPick
+              ),
+              row(
+                'v4.settings.defaultTab',
+                'v4.settings.defaultTabDesc',
+                [
+                  ['now', 'v4.tab.now'],
+                  ['sessions', 'v4.tab.sessions'],
+                  ['system', 'v4.tab.system']
+                ],
+                props.defaultTab,
+                props.onDefaultTab
+              ),
+              row(
+                'v4.settings.density',
+                'v4.settings.densityDesc',
+                [
+                  ['comfortable', 'v4.settings.densityComfortable'],
+                  ['compact', 'v4.settings.densityCompact']
+                ],
+                props.density,
+                props.onDensity
+              )
+            )
+          : null,
+        h(DshConfigCard, { t: t, sub: sub, onCounts: onCounts })
+      ),
       h('div', { className: 'dshpano-v4-about' }, h('span', null, PACKAGE + ' ' + PANO_VERSION + ' · ' + tr(t, 'v4.settings.foot')), h('span', null, tr(t, 'v4.foot.shortcut')))
     )
   }
@@ -7225,31 +7427,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       message ? h('p', { className: 'dshpano-cfg-msg' + (status === 'error' || status === 'conflict' ? ' is-error' : ''), role: 'status' }, message) : null
     )
   }
-  function DshConfigReadonlyEntry(props) {
-    var entry = props.entry
-    var t = props.t
-    var configText = ''
-    try {
-      configText = JSON.stringify(entry.config == null ? null : entry.config, null, 2)
-    } catch (err) {
-      configText = ''
-    }
-    var configurable = entry.configurable === true
-    return h(
-      'details',
-      { className: 'dshpano-cfg-entry' },
-      h(
-        'summary',
-        { className: 'dshpano-cfg-summary' },
-        h('span', { className: 'dshpano-cfg-entryid' }, entry.id),
-        h('span', { className: 'dshpano-cfg-entryname' }, entry.name),
-        h('span', { className: 'dshpano-cfg-entrytag' }, configurable ? tr(t, 'dshcfg.live') : tr(t, 'dshcfg.readonlyTag'))
-      ),
-      configurable ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.liveHint')) : h('pre', { className: 'dshpano-cfg-pre' }, configText || '{}')
-    )
-  }
   function DshConfigCard(props) {
     var t = props.t
+    var sub = props.sub
     var tuple = React.useState(function () {
       return { loading: true, data: null, error: '', drafts: {}, messages: {}, saving: {}, dirty: {} }
     })
@@ -7288,6 +7468,13 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var data = state.data
     var forms = data ? arrOf(data.forms) : []
     var entries = data ? arrOf(data.entries) : []
+    React.useEffect(
+      function () {
+        if (!data || !data.available || typeof props.onCounts !== 'function') return
+        props.onCounts(dshConfigCounts(forms, entries))
+      },
+      [data]
+    )
     var onDraft = React.useCallback(function (ns, key, value) {
       setState(function (prev) {
         var drafts = Object.assign({}, prev.drafts)
@@ -7399,6 +7586,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       },
       [load]
     )
+    if (sub === 'prefs') return null
     if (state.loading && !data)
       return h('div', { className: 'dshpano-card dshpano-cfg-shell', 'aria-busy': 'true' }, h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.loading')))
     if (state.error && !data) {
@@ -7411,77 +7599,97 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     }
     if (!data) return null
     var writableNow = data.writable === true
-    var head = !data.available
-      ? h(
+    var profileLine = (data.profile ? tr(t, 'dshcfg.profile', { name: data.profile }) : '') + (data.documentPath ? ' · ' + data.documentPath : '')
+    var headline = h(
+      'div',
+      { className: 'dshpano-cfg-headline' },
+      h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'dshcfg.title')),
+      h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'dshcfg.sub'))
+    )
+    if (!data.available) {
+      return h(
+        'div',
+        { className: 'dshpano-cfg' },
+        headline,
+        h(
           'div',
           { className: 'dshpano-card dshpano-cfg-shell' },
           h('p', { className: 'dshpano-cfg-err' }, tr(t, 'dshcfg.unavailable', { reason: data.reason || 'service-unavailable' })),
           h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'dshcfg.reload'))
         )
-      : h(
+      )
+    }
+    if (sub === 'readonly') {
+      return h(
+        'div',
+        { className: 'dshpano-cfg' },
+        headline,
+        h(
           'div',
-          null,
-          h(
-            'div',
-            { className: 'dshpano-cfg-topbar' },
-            h('span', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.count', { n: data.editableCount || 0, total: data.total || 0 })),
-            h(
-              'span',
-              { className: 'dshpano-cfg-profile' },
-              (data.profile ? tr(t, 'dshcfg.profile', { name: data.profile }) : '') + (data.documentPath ? ' · ' + data.documentPath : '')
-            ),
-            h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onRefresh }, tr(t, 'dshcfg.reload'))
-          ),
-          data.writable === false ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonly')) : null,
-          h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.intro')),
-          forms.length === 0
-            ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noEditable'))
-            : forms.map(function (form) {
-                var message = state.messages && state.messages[form.ns]
-                var formState = {
-                  drafts: (state.drafts && state.drafts[form.ns]) || {},
-                  dirty: Boolean(state.dirty && state.dirty[form.ns]),
-                  saving: Boolean(state.saving && state.saving[form.ns]),
-                  message: message ? message.text : '',
-                  status: message ? message.status : ''
-                }
-                return h(DshConfigForm, {
-                  key: form.ns,
-                  t: t,
-                  form: form,
-                  state: formState,
-                  writable: writableNow,
-                  onDraft: onDraft,
-                  onDiscard: onDiscard,
-                  onSave: onSave
-                })
+          { className: 'dshpano-cfg-topbar' },
+          h('span', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.count', { n: data.editableCount || 0, total: data.total || 0 })),
+          h('span', { className: 'dshpano-cfg-profile' }, profileLine),
+          h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onRefresh }, tr(t, 'dshcfg.reload'))
+        ),
+        entries.length
+          ? h(
+              'div',
+              { className: 'dshpano-cfg-readonly' },
+              h('p', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.readonlyTitle', { n: entries.length })),
+              entries.map(function (entry) {
+                return h(DshConfigReadonlyEntry, { key: entry.id, entry: entry, t: t })
               }),
-          entries.length
-            ? h(
-                'details',
-                { className: 'dshpano-cfg-all' },
-                h('summary', { className: 'dshpano-cfg-allsummary' }, tr(t, 'dshcfg.allEntries', { n: entries.length })),
-                h(
-                  'div',
-                  { className: 'dshpano-cfg-allbody' },
-                  entries.map(function (entry) {
-                    return h(DshConfigReadonlyEntry, { key: entry.id, entry: entry, t: t })
-                  }),
-                  h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonlyHint'))
-                )
-              )
-            : null
-        )
+              h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonlyHint'))
+            )
+          : h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noEntries'))
+      )
+    }
+    var categoryForms = forms.filter(function (form) {
+      return dshConfigCategory(form) === sub
+    })
+    var list =
+      forms.length === 0
+        ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noEditable'))
+        : categoryForms.length === 0
+          ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.emptyCategory'))
+          : categoryForms.map(function (form) {
+              var message = state.messages && state.messages[form.ns]
+              var formState = {
+                drafts: (state.drafts && state.drafts[form.ns]) || {},
+                dirty: Boolean(state.dirty && state.dirty[form.ns]),
+                saving: Boolean(state.saving && state.saving[form.ns]),
+                message: message ? message.text : '',
+                status: message ? message.status : ''
+              }
+              return h(DshConfigForm, {
+                key: form.ns,
+                t: t,
+                form: form,
+                state: formState,
+                writable: writableNow,
+                onDraft: onDraft,
+                onDiscard: onDiscard,
+                onSave: onSave
+              })
+            })
     return h(
       'div',
       { className: 'dshpano-cfg' },
+      headline,
       h(
         'div',
-        { className: 'dshpano-cfg-headline' },
-        h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'dshcfg.title')),
-        h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'dshcfg.sub'))
-      ),
-      head
+        null,
+        h(
+          'div',
+          { className: 'dshpano-cfg-topbar' },
+          h('span', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.catCount', { n: categoryForms.length, total: data.total || 0 })),
+          h('span', { className: 'dshpano-cfg-profile' }, profileLine),
+          h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onRefresh }, tr(t, 'dshcfg.reload'))
+        ),
+        data.writable === false ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonly')) : null,
+        h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.intro')),
+        list
+      )
     )
   }
 })()

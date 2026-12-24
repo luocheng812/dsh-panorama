@@ -196,24 +196,9 @@
       message ? h('p', { className: 'dshpano-cfg-msg' + (status === 'error' || status === 'conflict' ? ' is-error' : ''), role: 'status' }, message) : null)
   }
 
-  function DshConfigReadonlyEntry(props: { entry: PanoConfigEntry; t: PanoT }) {
-    var entry = props.entry
+  function DshConfigCard(props: { t: PanoT; sub: string; onCounts?: (counts: Record<string, number>) => void }) {
     var t = props.t
-    var configText = ''
-    try { configText = JSON.stringify(entry.config == null ? null : entry.config, null, 2) } catch (err) { configText = '' }
-    var configurable = entry.configurable === true
-    return h('details', { className: 'dshpano-cfg-entry' },
-      h('summary', { className: 'dshpano-cfg-summary' },
-        h('span', { className: 'dshpano-cfg-entryid' }, entry.id),
-        h('span', { className: 'dshpano-cfg-entryname' }, entry.name),
-        h('span', { className: 'dshpano-cfg-entrytag' }, configurable ? tr(t, 'dshcfg.live') : tr(t, 'dshcfg.readonlyTag'))),
-      configurable
-        ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.liveHint'))
-        : h('pre', { className: 'dshpano-cfg-pre' }, configText || '{}'))
-  }
-
-  function DshConfigCard(props: { t: PanoT }) {
-    var t = props.t
+    var sub = props.sub
     var tuple = React.useState<PanoConfigCardState>(function () { return { loading: true, data: null, error: '', drafts: {}, messages: {}, saving: {}, dirty: {} } })
     var state = tuple[0]
     var setState = tuple[1]
@@ -236,6 +221,10 @@
     var data = state.data
     var forms = data ? arrOf<PanoConfigForm>(data.forms) : []
     var entries = data ? arrOf<PanoConfigEntry>(data.entries) : []
+    React.useEffect(function () {
+      if (!data || !data.available || typeof props.onCounts !== 'function') return
+      props.onCounts(dshConfigCounts(forms, entries))
+    }, [data])
     var onDraft = React.useCallback(function (ns: string, key: string, value: string) {
       setState(function (prev: PanoConfigCardState) {
         var drafts = Object.assign({}, prev.drafts)
@@ -330,6 +319,7 @@
       })
     }, [state, t])
     var onRefresh = React.useCallback(function () { load() }, [load])
+    if (sub === 'prefs') return null
     if (state.loading && !data) return h('div', { className: 'dshpano-card dshpano-cfg-shell', 'aria-busy': 'true' }, h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.loading')))
     if (state.error && !data) {
       return h('div', { className: 'dshpano-card dshpano-cfg-shell' },
@@ -338,39 +328,55 @@
     }
     if (!data) return null
     var writableNow = data.writable === true
-    var head = (!data.available)
-      ? h('div', { className: 'dshpano-card dshpano-cfg-shell' },
-          h('p', { className: 'dshpano-cfg-err' }, tr(t, 'dshcfg.unavailable', { reason: data.reason || 'service-unavailable' })),
-          h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'dshcfg.reload')))
-      : h('div', null,
-          h('div', { className: 'dshpano-cfg-topbar' },
-            h('span', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.count', { n: data.editableCount || 0, total: data.total || 0 })),
-            h('span', { className: 'dshpano-cfg-profile' }, (data.profile ? tr(t, 'dshcfg.profile', { name: data.profile }) : '') + (data.documentPath ? ' · ' + data.documentPath : '')),
-            h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onRefresh }, tr(t, 'dshcfg.reload'))),
-          data.writable === false ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonly')) : null,
-          h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.intro')),
-          forms.length === 0
-            ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noEditable'))
-            : forms.map(function (form: PanoConfigForm) {
-                var message = state.messages && state.messages[form.ns]
-                var formState = {
-                  drafts: (state.drafts && state.drafts[form.ns]) || {},
-                  dirty: Boolean(state.dirty && state.dirty[form.ns]),
-                  saving: Boolean(state.saving && state.saving[form.ns]),
-                  message: message ? message.text : '',
-                  status: message ? message.status : '',
-                }
-                return h(DshConfigForm, {
-                  key: form.ns, t: t, form: form, state: formState, writable: writableNow,
-                  onDraft: onDraft, onDiscard: onDiscard, onSave: onSave,
-                })
-              }),
-          entries.length ? h('details', { className: 'dshpano-cfg-all' },
-            h('summary', { className: 'dshpano-cfg-allsummary' }, tr(t, 'dshcfg.allEntries', { n: entries.length })),
-            h('div', { className: 'dshpano-cfg-allbody' },
-              entries.map(function (entry: PanoConfigEntry) { return h(DshConfigReadonlyEntry, { key: entry.id, entry: entry, t: t }) }),
-              h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonlyHint')))) : null)
-    return h('div', { className: 'dshpano-cfg' }, h('div', { className: 'dshpano-cfg-headline' },
+    var profileLine = (data.profile ? tr(t, 'dshcfg.profile', { name: data.profile }) : '') + (data.documentPath ? ' · ' + data.documentPath : '')
+    var headline = h('div', { className: 'dshpano-cfg-headline' },
       h('h2', { className: 'dshpano-v4-systemtitle' }, tr(t, 'dshcfg.title')),
-      h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'dshcfg.sub'))), head)
+      h('span', { className: 'dshpano-v4-systemsub' }, tr(t, 'dshcfg.sub')))
+    if (!data.available) {
+      return h('div', { className: 'dshpano-cfg' }, headline,
+        h('div', { className: 'dshpano-card dshpano-cfg-shell' },
+          h('p', { className: 'dshpano-cfg-err' }, tr(t, 'dshcfg.unavailable', { reason: data.reason || 'service-unavailable' })),
+          h('button', { type: 'button', className: 'dshpano-btn', onClick: onRefresh }, tr(t, 'dshcfg.reload'))))
+    }
+    if (sub === 'readonly') {
+      return h('div', { className: 'dshpano-cfg' }, headline,
+        h('div', { className: 'dshpano-cfg-topbar' },
+          h('span', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.count', { n: data.editableCount || 0, total: data.total || 0 })),
+          h('span', { className: 'dshpano-cfg-profile' }, profileLine),
+          h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onRefresh }, tr(t, 'dshcfg.reload'))),
+        entries.length
+          ? h('div', { className: 'dshpano-cfg-readonly' },
+              h('p', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.readonlyTitle', { n: entries.length })),
+              entries.map(function (entry: PanoConfigEntry) { return h(DshConfigReadonlyEntry, { key: entry.id, entry: entry, t: t }) }),
+              h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonlyHint')))
+          : h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noEntries')))
+    }
+    var categoryForms = forms.filter(function (form: PanoConfigForm) { return dshConfigCategory(form) === sub })
+    var list = forms.length === 0
+      ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.noEditable'))
+      : categoryForms.length === 0
+        ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.emptyCategory'))
+        : categoryForms.map(function (form: PanoConfigForm) {
+            var message = state.messages && state.messages[form.ns]
+            var formState = {
+              drafts: (state.drafts && state.drafts[form.ns]) || {},
+              dirty: Boolean(state.dirty && state.dirty[form.ns]),
+              saving: Boolean(state.saving && state.saving[form.ns]),
+              message: message ? message.text : '',
+              status: message ? message.status : '',
+            }
+            return h(DshConfigForm, {
+              key: form.ns, t: t, form: form, state: formState, writable: writableNow,
+              onDraft: onDraft, onDiscard: onDiscard, onSave: onSave,
+            })
+          })
+    return h('div', { className: 'dshpano-cfg' }, headline,
+      h('div', null,
+        h('div', { className: 'dshpano-cfg-topbar' },
+          h('span', { className: 'dshpano-cfg-count' }, tr(t, 'dshcfg.catCount', { n: categoryForms.length, total: data.total || 0 })),
+          h('span', { className: 'dshpano-cfg-profile' }, profileLine),
+          h('button', { type: 'button', className: 'dshpano-btn dshpano-btn-ghost', onClick: onRefresh }, tr(t, 'dshcfg.reload'))),
+        data.writable === false ? h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.readonly')) : null,
+        h('p', { className: 'dshpano-cfg-note' }, tr(t, 'dshcfg.intro')),
+        list))
   }

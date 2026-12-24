@@ -34,8 +34,8 @@ function configPayload() {
     writable: true,
     profile: 'desktop',
     documentPath: '/home/u/.dsh/profiles/desktop/cordis.patch.yml',
-    total: 2,
-    editableCount: 1,
+    total: 4,
+    editableCount: 3,
     forms: [
       {
         ns: 'ui-theme',
@@ -49,6 +49,27 @@ function configPayload() {
           { key: 'label', path: ['label'], type: 'string', value: 'default', overridden: false },
           { key: 'apiKey', path: ['apiKey'], type: 'secret', secretSet: true, overridden: false }
         ]
+      },
+      {
+        ns: 'agent-default-model',
+        name: '@deepseek-ai/dsh-agent-default-model',
+        revision: 2,
+        editable: true,
+        fields: [{ key: 'provider', path: ['provider'], type: 'string', value: 'tencent', overridden: false }]
+      },
+      {
+        ns: 'pwsh-sandbox',
+        name: '@deepseek-ai/dsh-pwsh-sandbox',
+        revision: 1,
+        editable: true,
+        fields: [{ key: 'timeoutMs', path: ['timeoutMs'], type: 'number', value: 120000, min: 1, max: 600000, step: 1, overridden: false }]
+      },
+      {
+        ns: 'mystery-widget',
+        name: '@someone/dsh-mystery-widget',
+        revision: 1,
+        editable: true,
+        fields: [{ key: 'enabled', path: ['enabled'], type: 'boolean', value: true, overridden: false }]
       }
     ],
     entries: [
@@ -106,6 +127,16 @@ async function waitFor(predicate, label = 'condition') {
     await flush(1)
   }
   throw new Error('timed out waiting for ' + label)
+}
+
+/** Switch the settings sub-tab (prefs / models / tools / ui / ext / readonly). */
+async function openSubtab(container, id) {
+  const tab = container.querySelector('#dshpano-settab-' + id)
+  assert.ok(tab, 'settings sub-tab ' + id + ' rendered')
+  await act(async () => {
+    tab.click()
+  })
+  await flush()
 }
 
 function installFetch() {
@@ -272,6 +303,14 @@ test('settings tab renders local preferences plus the DSH config card from the H
   try {
     const { container } = await mountApp()
     await flush()
+    assert.match(visibleText(container), /刷新间隔/, 'prefs sub-tab is the default view')
+    assert.equal(container.querySelectorAll('.dshpano-v4-setrow').length, 3, 'three local preference rows')
+    const subtabs = [...container.querySelectorAll('.dshpano-v4-subtabs [role="tab"]')]
+    assert.deepEqual(
+      subtabs.map((b) => b.id.replace('dshpano-settab-', '')),
+      ['prefs', 'models', 'tools', 'ui', 'ext', 'readonly']
+    )
+    await openSubtab(container, 'ui')
     await waitFor(() => visibleText(container).includes('ui-theme'), 'config form')
     assert.match(visibleText(container), /DSH 配置/)
     assert.match(visibleText(container), /ui-theme/)
@@ -280,9 +319,11 @@ test('settings tab renders local preferences plus the DSH config card from the H
     assert.ok(secret, 'secret field rendered')
     assert.match(secret.textContent, /已配置/)
     assert.ok(!visibleText(container).includes('SECRET'), 'secret value never rendered')
-    const all = container.querySelector('details.dshpano-cfg-all')
-    assert.ok(all, 'all-entries details rendered')
+    await openSubtab(container, 'readonly')
+    const all = container.querySelector('.dshpano-cfg-readonly')
+    assert.ok(all, 'read-only digest rendered')
     assert.match(visibleText(container), /只读摘要/)
+    assert.match(visibleText(container), /llm-x/)
   } finally {
     await unmountApp()
   }
@@ -292,6 +333,7 @@ test('editing fields stages a draft; saving posts {ns, expectedRevision, ops} wi
   try {
     const { container } = await mountApp()
     await flush()
+    await openSubtab(container, 'ui')
     await waitFor(() => container.querySelector('input[type="number"]'), 'number input')
     const numberInput = container.querySelector('input[type="number"]')
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
@@ -335,6 +377,8 @@ test('editing fields stages a draft; saving posts {ns, expectedRevision, ops} wi
 test('invalid drafts block save, and a 409 conflict is shown without pretending to save', async () => {
   try {
     const { container } = await mountApp()
+    await flush()
+    await openSubtab(container, 'ui')
     await waitFor(() => container.querySelector('input[type="number"]'), 'number input')
     const numberInput = container.querySelector('input[type="number"]')
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
@@ -370,6 +414,8 @@ test('unavailable settings service renders an honest empty state, not a broken f
   ]
   try {
     const { container } = await mountApp()
+    await flush()
+    await openSubtab(container, 'ui')
     await waitFor(() => visibleText(container).includes('当前 profile 未提供配置服务'), 'unavailable state')
     assert.equal(container.querySelectorAll('.dshpano-cfg-card').length, 0)
   } finally {
@@ -382,6 +428,8 @@ test('snapshot polls and the config card only reads once per mount (no chatty wr
   calls.length = 0
   try {
     const { container } = await mountApp()
+    await flush()
+    await openSubtab(container, 'ui')
     await waitFor(() => container.querySelector('.dshpano-cfg'), 'config card')
     await flush()
     const configGets = calls.filter((c) => c.url.includes('dsh-panorama/config') && c.method === 'GET')
@@ -396,6 +444,88 @@ test('snapshot polls and the config card only reads once per mount (no chatty wr
       'no writes until the user saves'
     )
     assert.ok(container.querySelector('.dshpano-cfg'))
+  } finally {
+    await unmountApp()
+  }
+})
+
+test('settings sub-tabs group DSH config by category and keep staged drafts across switches', async () => {
+  try {
+    const { container } = await mountApp()
+    await flush()
+    // counts appear once the config payload has loaded
+    await waitFor(() => container.querySelector('#dshpano-settab-models .dshpano-v4-subtabcount'), 'category counts')
+    const count = (id) => {
+      const badge = container.querySelector('#dshpano-settab-' + id + ' .dshpano-v4-subtabcount')
+      return badge ? badge.textContent : null
+    }
+    assert.equal(count('models'), '1')
+    assert.equal(count('tools'), '1')
+    assert.equal(count('ui'), '1')
+    assert.equal(count('ext'), '1')
+    assert.equal(count('readonly'), '2')
+    assert.equal(count('prefs'), null, 'prefs has no count badge')
+
+    await openSubtab(container, 'ui')
+    await waitFor(() => container.querySelector('input[type="number"]'), 'ui form')
+    assert.ok(!visibleText(container).includes('agent-default-model'), 'other categories are not rendered')
+    assert.ok(!visibleText(container).includes('pwsh-sandbox'), 'tools form not rendered on ui')
+
+    const numberInput = container.querySelector('input[type="number"]')
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    await act(async () => {
+      setter.call(numberInput, '18')
+      numberInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+    await flush()
+
+    await openSubtab(container, 'models')
+    await waitFor(() => visibleText(container).includes('agent-default-model'), 'models form')
+    assert.ok(!visibleText(container).includes('ui-theme'), 'ui form not rendered on models')
+
+    await openSubtab(container, 'tools')
+    await waitFor(() => visibleText(container).includes('pwsh-sandbox'), 'tools form')
+
+    await openSubtab(container, 'ext')
+    await waitFor(() => visibleText(container).includes('mystery-widget'), 'unknown plugin falls back to ext')
+
+    await openSubtab(container, 'ui')
+    const restored = container.querySelector('input[type="number"]')
+    assert.equal(restored.value, '18', 'draft survives switching subtabs')
+    const save = [...container.querySelectorAll('button')].find((b) => b.textContent === '保存到 DSH')
+    assert.equal(save.disabled, false, 'draft still counted as dirty after returning')
+
+    await openSubtab(container, 'prefs')
+    assert.equal(container.querySelectorAll('.dshpano-v4-setrow').length, 3)
+    await openSubtab(container, 'readonly')
+    assert.ok(container.querySelector('.dshpano-cfg-readonly'))
+    assert.match(visibleText(container), /llm-x/)
+    assert.equal(container.querySelectorAll('.dshpano-cfg-card').length, 0, 'no editable forms in the digest')
+  } finally {
+    await unmountApp()
+  }
+})
+
+test('settings sub-tabs persist the chosen category and support arrow keys', async () => {
+  try {
+    const { container } = await mountApp()
+    await flush()
+    assert.equal(window.localStorage.getItem('dsh.panorama.settingsSub'), null, 'nothing written until the user switches')
+    const prefsTab = container.querySelector('#dshpano-settab-prefs')
+    assert.equal(prefsTab.getAttribute('aria-selected'), 'true')
+    await openSubtab(container, 'models')
+    assert.equal(window.localStorage.getItem('dsh.panorama.settingsSub'), 'models')
+    assert.equal(container.querySelector('#dshpano-settab-models').getAttribute('aria-selected'), 'true')
+    assert.equal(container.querySelector('#dshpano-settab-prefs').getAttribute('aria-selected'), 'false')
+    assert.equal(container.querySelector('#dshpano-setpanel').getAttribute('aria-labelledby'), 'dshpano-settab-models')
+    const event = new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+    await act(async () => {
+      container.querySelector('#dshpano-settab-models').dispatchEvent(event)
+    })
+    await flush()
+    assert.equal(container.querySelector('#dshpano-settab-tools').getAttribute('aria-selected'), 'true', 'arrow key moves to the next sub-tab')
+    assert.equal(window.localStorage.getItem('dsh.panorama.settingsSub'), 'tools')
+    assert.equal(document.activeElement.id, 'dshpano-settab-tools', 'focus follows the arrow key')
   } finally {
     await unmountApp()
   }

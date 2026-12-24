@@ -17,7 +17,7 @@
 - **此刻（Now）**：4 格「此刻条」（待你处理 / 运行中 / 今天完成 / 异常）→ 只有阻塞的审批 / 提问才出现的「现在需要你」→ 单列会话列表（搜索 + 全部 / 运行中 / 空闲 pills；固定排序 需要你 → 运行中 → 后台 → 空闲）→ 右栏活动脉搏 / 今天 / 主线之外。会话卡一条含：状态点、标题、阶段、**上下文水位条**、后台 / 待办 / 子代理 / 工具失败数、模型、本轮耗时。点卡或「查看过程」进入**会话** tab 并选中该会话；点标题（或会话页的「打开会话 ↗」）才跳原生 DSH 会话。
 - **会话（Sessions）**：三栏工作区。左「会话轨道」：搜索框 + 全部 / 运行中 / 空闲过滤，点行就地切换。中「本会话」：标题 + 状态 / 模型 / 轮次·步骤 / 上下文 + 轮次窗口（**默认最近 2 轮**，「加载更早」每次 +2 轮；最近一轮默认展开，步骤默认最近 8 步可展开更早；截断时脚注写清已读事件 / 窗口前 N）。右「检查器」固定四卡：**治理与协作 → 待办 → 目标 → 边界与压缩**（无数据时显示一行「这个会话还没有这项数据」）。
 - **系统（System）**：12 个只读域收进 4 个可折叠组：**扩展**（插件 / MCP / 技能 / 模型）、**自动化**（定时 / 工作流）、**治理**（权限预设 / 团队任务 / 凭据状态）、**运行时**（终端 / 遥测 / 占座）。每组 `summary` 一行汇总（如「插件 282（255 启用 · 1 失败）· MCP 4/5 已连」），首组默认展开，其余点开。服务不可用时如实标注，不伪装成 0。
-- **设置（Settings）**：上半卡是全景自己的显示偏好（刷新间隔、默认 tab、密度，只写本机 `localStorage`；主题在 DSH 的 Settings → Appearance 里改）；下半卡是**「DSH 配置」**：列出当前 profile 中所有可热更新插件的 volatile 字段（下拉 / 数字 / 布尔 / 文本），改动先暂存、点「保存到 DSH」才由 DSH 官方 `settings` 服务原子写入并热应用；其余条目折叠展示脱敏后的配置摘要。密钥字段只显示「已配置 / 未配置」，永不进入浏览器。
+- **设置（Settings）**：顶上一排 **6 个子 tab**，按分类拆开原先的长页：**偏好**（全景自己的刷新间隔 / 默认 tab / 密度，只写本机 `localStorage`；主题在 DSH 的 Settings → Appearance 里改）· **模型与智能体** · **工具与权限** · **界面与交互** · **扩展与其它**（这四类把当前 profile 的 **「DSH 配置」**的 43 个表单按插件命名空间分好：模型与智能体 9 / 工具与权限 10 / 界面与交互 18 / 扩展与其它 6，其中 39 个含可编辑字段；数量随 profile 变化，未知插件落到「扩展与其它」，不会丢）· **只读摘要**（全部条目的脱敏配置）。配置表单仍列出 volatile 字段（下拉 / 数字 / 布尔 / 文本），改动先暂存、点「保存到 DSH」才由 DSH 官方 `settings` 服务原子写入并热应用；切子 tab 不丢草稿。子 tab 带数量徽标，可点也可用 ←/→ / Home / End，选择记在 `dsh.panorama.settingsSub`。密钥字段只显示「已配置 / 未配置」，永不进入浏览器。
 
 页头常驻：立即刷新、更新时间；标签栏右侧一行当前 tab 的说明；页脚写只读来源与刷新状态。
 
@@ -59,13 +59,14 @@ Host 读取量可以在插件行的 `config` 里调（不改代码、不写 prof
 
 ## DSH 配置（设置 tab）
 
-设置 tab 的「DSH 配置」卡让你直接查看并修改当前 profile 里被插件作者声明为**可热更新**的配置，而不是让用户手改 YAML：
+设置 tab 的「DSH 配置」子 tab 让你直接查看并修改（模型与智能体 / 工具与权限 / 界面与交互 / 扩展与其它）当前 profile 里被插件作者声明为**可热更新**的配置，而不是让用户手改 YAML：
 
 - **能编辑什么**：`settings.describe()` 暴露的 `volatile` 字段（例如主题字号、聊天偏好、默认模型、MCP 服务器列表等，取决于当前加载了哪些插件）。普通（非 volatile）字段与复杂对象 / 数组只读展示，不提供编辑。
 - **写入路径**：`POST /api/dsh-panorama/config` → `ctx.get('settings').mutate(ns, ops, expectedRevision)`；由 DSH 的 `configEditor` 在 profile patch 层原子落盘并热重载，失败自动回滚。Panorama 自己**不直接改任何 YAML 文件**。
 - **并发**：读取时带上 `revision`，保存时原样回传；若期间被其它窗口 / 官方设置页改过，返回 `409 conflict`，页面提示重新读取，不会覆盖别人的改动。
 - **安全**：路由与快照一样只对 owner 的已登录请求开放（DSH exact fetch + 同源 `credentials: same-origin`）；POST 额外拒绝 `sec-fetch-site: cross-site`，只接受 `application/json`，只允许 `set` / `unset` 当前命名空间确实暴露的可编辑字段并校验类型 / 范围 / 枚举。`role('secret')` 字段在 Host 侧被 schema 脱敏，前端只收到 `secretSet` 布尔值；`apiKey` / `token` / `password` / `authorization` 等精确键名，以及 `clientToken` / `authSecret` 这类后缀名（仅字符串/联合值，数值计数如 `promptToken` 不受影响）另做保守兜底：字段降为只读 `secretSet` 状态、禁止写入，`hiddenFields` 列出被剔除的嵌套路径。
-- **只读摘要**：`configEditor.configuration()` 里没有 volatile 字段的条目以 `<details>` 列表展示 schema 感知脱敏后的配置（单字段超过上限则标注 omitted），供核查。
+- **只读摘要**：`configEditor.configuration()` 里没有 volatile 字段的条目在设置 tab 的**「只读摘要」**子 tab 里以 `<details>` 列表展示 schema 感知脱敏后的配置（单字段超过上限则标注 omitted），供核查。
+- **分类**：DSH 配置按命名空间前缀与内置映射分成 **模型与智能体 / 工具与权限 / 界面与交互 / 扩展与其它** 四个子 tab（`DSH_CFG_CATEGORY` 显式表 + 保守关键字兜底，未知命名空间归「扩展与其它」）；每个子 tab 的计数徽标来自当前 payload 的 forms，预览图与列表都不写死插件数量。
 - **降级**：当前 profile 没挂 `settings` / `configEditor` 时，卡片如实显示「配置服务不可用」，页面其余部分不受影响。
 - **回滚**：改动写入的是标准 profile patch；可在 DSH 的官方配置界面改回，或删除 `~/.dsh/profiles/<profile>/cordis.patch.yml` 中对应行后重启（先备份）。
 
@@ -91,7 +92,7 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.2.0.tgz
 
 安装后侧栏出现「全景」入口（zh）/「Panorama」（en）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
 
-原生会话面板里还有一个只读「全景」窄条（`conversation.session.panel.section`，order 30）：上下文水位、待办完成数、子代理计数、目标状态；「在全景中查看」跳到全景的**会话** tab 并打开该会话。DSH 官方 Settings 壳里另有「全景」设置页（`settings.section` + `settings.section.icon`），与页内设置共用本机偏好；「DSH 配置」卡目前只在全景自己的「设置」tab 内提供。
+原生会话面板里还有一个只读「全景」窄条（`conversation.session.panel.section`，order 30）：上下文水位、待办完成数、子代理计数、目标状态；「在全景中查看」跳到全景的**会话** tab 并打开该会话。DSH 官方 Settings 壳里另有「全景」设置页（`settings.section` + `settings.section.icon`），与页内设置共用本机偏好；「DSH 配置」分类子 tab 目前只在全景自己的「设置」tab 内提供。
 
 ## 兼容性与版本
 
@@ -119,7 +120,7 @@ pnpm run manifest   # 为 dist 的 tarball 写 release-manifest.json（不在包
 - `src/*.ts` —— Client 半部分源码（严格 TypeScript：纯 `React.createElement` + 内联 CSS + 手写 SVG，25 个片段共享一个浏览器全局作用域，拼接顺序由 `src/manifest.json` 显式声明；`config.ts` 是设置 tab 的「DSH 配置」卡；页面类拆成 `page*.ts`、过程类拆成 `process-*.ts`、系统类拆成 `system-*.ts`）；**不要直接改 `client.js`**，改 `src/` 后跑 `pnpm run build`。
 - 产物 `index.js` / `host/*.js` / `client.js` 都是生成物：由 `tsc` 严格编译 + `prettier` 重排得到，`pnpm run build:check` 校验它们与 TS 源一致。
 - **类型边界**：快照的完整输出契约唯一来源是 `shared/contract.ts`（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等；`host/types.ts` 只做 `export *` 转出）；采集侧（overview / session / process / process-finalize / domains）用结构化接口接收 DSH 的服务与事件、返回这些契约；`host/util.ts` 的 `rec()` 返回 `Record<string, unknown> | null`、`arr()` 返回 `unknown[]`，调用点显式收窄，host 与 `index.ts` 已无 `any` 标注。Client 的 `src/types.d.ts` 从同一份契约派生宽容视图（legacy 字段白名单 + 派生视图 / 配置卡 / 最小 React-like 运行时类型；25 个片段与 `globals.d.ts` 均纳入严格类型检查）。**全仓 `\bany\b`（TS / MJS 源码）为 0**；新增快照字段只改 `shared/contract.ts`。
-- `test/` —— `node:test` 测试，随包发布：**172 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 24 条 + 客户端静态断言 64 条 + jsdom 运行时断言 7 条 + 契约对拍 6 条 + Host 拆分回归 7 条 + DSH 清单合规 5 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
+- `test/` —— `node:test` 测试，随包发布：**175 个用例**（Host 边界 / 幽灵轮次回归 / 真实日志口径 / 应用生命周期 / DSH 配置 24 条 + 客户端静态断言 65 条 + jsdom 运行时断言 9 条 + 契约对拍 6 条 + Host 拆分回归 7 条 + DSH 清单合规 5 条 + `host-helpers.mjs` 共用夹具），`pnpm test` 全绿。`test/client-runtime.test.mjs` 用 jsdom + React 19 加载真实 `client.js`，验证设置页渲染、草稿保存的 POST 形状、无效草稿拦截、409 冲突与不可用空态。
 - `shared/contract.ts` —— Host 与 Client 共用的快照 wire 契约（`Snapshot` / `SnapshotSession` / `SnapshotTurn` / `SnapshotStep` / 11 个系统域视图接口等）。`host/types.ts` 只做转出，Client 的 `src/types.d.ts` 由它派生宽容视图；改快照字段只改这一处。
 - [`AGENTS.md`](AGENTS.md) —— 项目开发规范（DSH 标准基线 + 工程纪律，改代码前先读）。
 - `docs/` —— [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)（架构与数据流）、[`DETAIL.md`](docs/DETAIL.md)（用户向功能说明）、[`INSTALL.md`](docs/INSTALL.md)（安装 / 升级 / 停用 / 卸载 / 回滚）、[`PUBLISHING.md`](docs/PUBLISHING.md)（上架清单）、`preview.svg`（布局示意）。
@@ -152,7 +153,7 @@ dsh-panorama/
 ├── icon.svg            36×36 应用图标
 ├── README.zh.md        中文 README 入口（内容以 README.md 为准）
 ├── docs/               ARCHITECTURE · DETAIL · INSTALL · PUBLISHING · preview.svg
-├── test/               node:test 测试（172 用例）
+├── test/               node:test 测试（175 用例）
 ├── scripts/            build / check / verify / release-manifest
 └── .github/workflows/  ci.yml
 ```
