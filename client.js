@@ -1299,252 +1299,6 @@
     'v4.foot.shortcut': 'Switch tabs with ← / →'
   }
 
-  /** Resolve a localized string, falling back safely if the namespace is missing. */
-  function tr(t, key, params) {
-    var s
-    try {
-      s = typeof t === 'function' ? t(key, params) : undefined
-    } catch (err) {
-      s = undefined
-    }
-    if (typeof s !== 'string' || s === key) s = zh[key] || en[key] || key
-    if (params) {
-      for (var name in params) {
-        if (Object.prototype.hasOwnProperty.call(params, name)) {
-          s = s.split('{' + name + '}').join(String(params[name]))
-        }
-      }
-    }
-    return s
-  }
-  function pad2(n) {
-    return n < 10 ? '0' + n : String(n)
-  }
-  function num(v, d) {
-    var x = typeof v === 'number' ? v : Number(v)
-    return isFinite(x) ? x : d === undefined ? 0 : d
-  }
-  function clamp(v, lo, hi) {
-    return Math.max(lo, Math.min(hi, v))
-  }
-  /** Safe integer percent (0..100). */
-  function pctInt(part, whole) {
-    if (!(whole > 0)) return 0
-    return clamp(Math.round((part / whole) * 100), 0, 100)
-  }
-  function fmtClock(ts) {
-    if (!ts) return '—'
-    var d = new Date(ts)
-    if (isNaN(d.getTime())) return '—'
-    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds())
-  }
-  function fmtClockShort(ts) {
-    if (!ts) return '—'
-    var d = new Date(ts)
-    if (isNaN(d.getTime())) return '—'
-    return pad2(d.getHours()) + ':' + pad2(d.getMinutes())
-  }
-  function fmtDuration(ms, t) {
-    var total = Math.max(0, Math.floor((ms || 0) / 1000))
-    var h = Math.floor(total / 3600)
-    var m = Math.floor((total % 3600) / 60)
-    var s = total % 60
-    if (h > 0) return m > 0 ? tr(t, 'duration.hm', { h: h, m: m }) : tr(t, 'duration.h', { h: h })
-    if (m > 0) return s > 0 ? tr(t, 'duration.ms', { m: m, s: s }) : tr(t, 'duration.m', { m: m })
-    return tr(t, 'duration.s', { s: s })
-  }
-  /** Compact ms formatting for step / tool durations: 840ms, 3.4s, 1m 12s. */
-  function fmtMs(ms, t) {
-    if (ms === null || ms === undefined || !isFinite(ms)) return '—'
-    var v = Math.max(0, ms)
-    if (v < 1000) return Math.max(1, Math.round(v)) + 'ms'
-    if (v < 60000) return (v / 1000).toFixed(1) + 's'
-    var total = Math.floor(v / 1000)
-    var h = Math.floor(total / 3600)
-    var m = Math.floor((total % 3600) / 60)
-    var s = total % 60
-    if (h > 0) return t ? tr(t, 'duration.hm', { h: h, m: m }) : h + 'h ' + m + 'm'
-    return m + 'm ' + pad2(s) + 's'
-  }
-  /** Stopwatch style mm:ss for in-progress work. */
-  function fmtWatch(ms) {
-    var total = Math.max(0, Math.floor((ms || 0) / 1000))
-    var h = Math.floor(total / 3600)
-    var m = Math.floor((total % 3600) / 60)
-    var s = total % 60
-    if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s)
-    return pad2(m) + ':' + pad2(s)
-  }
-  function updatedText(now, updatedAt, t) {
-    if (!updatedAt) return ''
-    var diff = Math.max(0, now - updatedAt)
-    if (diff < 5000) return tr(t, 'header.justNow')
-    if (diff < 60000) return tr(t, 'header.secondsAgo', { n: Math.floor(diff / 1000) })
-    if (diff < 3600000) return tr(t, 'header.minutesAgo', { n: Math.floor(diff / 60000) })
-    return tr(t, 'header.updatedAt', { time: fmtClock(updatedAt) })
-  }
-  function compactNumber(n) {
-    var value = Number(n) || 0
-    var neg = value < 0
-    value = Math.abs(value)
-    var out
-    if (value < 1000) out = String(Math.round(value))
-    else if (value < 1e6) out = String(Math.round(value / 100) / 10) + 'k'
-    else if (value < 1e9) out = String(Math.round(value / 1e5) / 10) + 'M'
-    else out = String(Math.round(value / 1e8) / 10) + 'B'
-    return (neg ? '-' : '') + out
-  }
-  function fullNumber(n) {
-    try {
-      return (Number(n) || 0).toLocaleString()
-    } catch (err) {
-      return String(Number(n) || 0)
-    }
-  }
-  function errorText(error, t) {
-    if (!error) return ''
-    var e = error
-    if (e.code === 'http') return tr(t, 'error.http', { status: e.status })
-    if (e.code === 'invalid') return tr(t, 'error.invalid')
-    if (e.code === 'network') return tr(t, 'error.network')
-    return tr(t, 'error.unknown')
-  }
-  /** GET the snapshot from the Host. Errors carry a `code` for the UI. */
-  async function fetchSnapshot(signal) {
-    var res
-    try {
-      res = await fetch(SNAPSHOT_URL, {
-        method: 'GET',
-        headers: { accept: 'application/json' },
-        cache: 'no-store',
-        credentials: 'same-origin',
-        signal: signal
-      })
-    } catch (err) {
-      if (err && err.name === 'AbortError') throw err
-      var networkError = new Error('network')
-      networkError.code = 'network'
-      throw networkError
-    }
-    if (!res.ok) {
-      var httpError = new Error('HTTP ' + res.status)
-      httpError.code = 'http'
-      httpError.status = res.status
-      throw httpError
-    }
-    var json
-    try {
-      json = await res.json()
-    } catch (err) {
-      var parseError = new Error('invalid')
-      parseError.code = 'invalid'
-      throw parseError
-    }
-    if (!json || typeof json !== 'object' || !Array.isArray(json.sessions)) {
-      var invalidError = new Error('invalid')
-      invalidError.code = 'invalid'
-      throw invalidError
-    }
-    return json
-  }
-  var GLYPHS = {
-    overview: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
-    refresh: ['M20 11a8 8 0 0 0-14.9-3.5', 'M4 4v4h4', 'M4 13a8 8 0 0 0 14.9 3.5', 'M20 20v-4h-4'],
-    chat: ['M4 5.5h16v10.5H9.5L4 20z'],
-    branch: ['M6 4v11', 'M6 9c0-2.2 1.8-4 4-4h4.5a3.5 3.5 0 0 1 3.5 3.5V14', 'M6 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4z', 'M18 18a2 2 0 1 0 0-4a2 2 0 0 0 0 4z'],
-    job: ['M5 8h14v11H5z', 'M9 8V5h6v3', 'M9 12h6'],
-    alert: ['M12 3.5l9 16H3z', 'M12 9v5', 'M12 17h.01'],
-    folder: ['M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
-    chevronRight: ['M9.5 6l6 6l-6 6'],
-    chevronDown: ['M6 9.5l6 6l6-6'],
-    arrowRight: ['M5 12h14', 'M13 6l6 6l-6 6'],
-    arrowUpRight: ['M7 17L17 7', 'M9 7h8v8'],
-    user: ['M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', 'M5 20c0-3.2 3-5.2 7-5.2s7 2 7 5.2'],
-    bot: ['M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z', 'M12 4.5V8', 'M9 12.5h.01', 'M15 12.5h.01', 'M9 16.5h6'],
-    wrench: ['M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.7 2.7l-2.3-.6l-.6-2.3z'],
-    shield: ['M12 3l8 3v6c0 4.5-3.2 7.4-8 9c-4.8-1.6-8-4.5-8-9V6z', 'M8.5 12l2.5 2.5l4.5-4.5'],
-    play: ['M8 5l11 7l-11 7z'],
-    flag: ['M6 21V4', 'M6 4h11l-2 4l2 4H6'],
-    clock: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
-    question: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z', 'M9.3 9a2.7 2.7 0 0 1 5.4 0c0 2-2.7 2-2.7 4', 'M12 17h.01'],
-    tokens: ['M12 3l8 5l-8 5l-8-5z', 'M4 12l8 5l8-5', 'M4 16l8 5l8-5'],
-    layers: ['M12 3l8 5l-8 5l-8-5z', 'M4 12l8 5l8-5', 'M4 16l8 5l8-5'],
-    activity: ['M3 12h4l2.5-7l5 14l2.5-7h4'],
-    check: ['M5 12.5l4.5 4.5L19 7'],
-    x: ['M6 6l12 12', 'M18 6L6 18'],
-    search: ['M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14z', 'M20 20l-3.8-3.8'],
-    list: ['M8 6h12', 'M8 12h12', 'M8 18h12', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
-    dot: ['M12 12h.01']
-  }
-  var KIND_GLYPH = {
-    user: 'user',
-    assistant: 'bot',
-    'tool-call': 'wrench',
-    'tool-error': 'alert',
-    approval: 'shield',
-    title: 'chat',
-    turn: 'flag',
-    job: 'play',
-    'job-end': 'flag',
-    event: 'dot'
-  }
-  function kindGlyph(kind) {
-    return KIND_GLYPH[kind] || 'dot'
-  }
-  function Glyph(props) {
-    var name = props.name || 'dot'
-    var size = props.size || 16
-    var paths = GLYPHS[name] || GLYPHS.dot
-    var children = []
-    for (var i = 0; i < paths.length; i++) {
-      children.push(h('path', { key: i, d: paths[i] }))
-    }
-    return h(
-      'svg',
-      {
-        viewBox: '0 0 24 24',
-        width: size,
-        height: size,
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: props.strokeWidth || 1.7,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-        'aria-hidden': 'true',
-        focusable: 'false',
-        className: props.className || undefined
-      },
-      children
-    )
-  }
-  function EntryIcon(props) {
-    var raw = typeof props.size === 'number' ? props.size : 18
-    var size = Math.max(12, Math.min(30, raw))
-    // Knock the pulse out of the filled screen with a mask so the sidebar's own
-    // background shows through — works on light and dark themes alike.
-    var uid = String(React.useId()).replace(/[^a-zA-Z0-9_-]/g, '')
-    var maskId = 'dshpano-entry-cut-' + uid
-    return h(
-      'svg',
-      {
-        viewBox: '0 0 24 24',
-        width: size,
-        height: size,
-        fill: 'none',
-        'aria-hidden': 'true',
-        focusable: 'false'
-      },
-      h(
-        'mask',
-        { key: 'mask', id: maskId, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24 },
-        h('rect', { x: 0, y: 0, width: 24, height: 24, fill: '#fff' }),
-        h('path', { d: 'M5.9 12.9h2.2l1.5-3.5 3.2 6.9 1.6-3.4h2.5', stroke: '#000', strokeWidth: 1.95, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }),
-        h('circle', { cx: 18.1, cy: 7.7, r: 1.15, fill: '#000' })
-      ),
-      h('rect', { key: 'screen', x: 2.4, y: 4, width: 19.2, height: 16, rx: 5.5, fill: 'currentColor', mask: 'url(#' + maskId + ')' })
-    )
-  }
-
   var CSS_TEXT = `
 .dshpano-root {
   --pano-bg: var(--dsw-alias-bg-base);
@@ -2714,6 +2468,252 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
 
 `
 
+  /** Resolve a localized string, falling back safely if the namespace is missing. */
+  function tr(t, key, params) {
+    var s
+    try {
+      s = typeof t === 'function' ? t(key, params) : undefined
+    } catch (err) {
+      s = undefined
+    }
+    if (typeof s !== 'string' || s === key) s = zh[key] || en[key] || key
+    if (params) {
+      for (var name in params) {
+        if (Object.prototype.hasOwnProperty.call(params, name)) {
+          s = s.split('{' + name + '}').join(String(params[name]))
+        }
+      }
+    }
+    return s
+  }
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n)
+  }
+  function num(v, d) {
+    var x = typeof v === 'number' ? v : Number(v)
+    return isFinite(x) ? x : d === undefined ? 0 : d
+  }
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v))
+  }
+  /** Safe integer percent (0..100). */
+  function pctInt(part, whole) {
+    if (!(whole > 0)) return 0
+    return clamp(Math.round((part / whole) * 100), 0, 100)
+  }
+  function fmtClock(ts) {
+    if (!ts) return '—'
+    var d = new Date(ts)
+    if (isNaN(d.getTime())) return '—'
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds())
+  }
+  function fmtClockShort(ts) {
+    if (!ts) return '—'
+    var d = new Date(ts)
+    if (isNaN(d.getTime())) return '—'
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+  }
+  function fmtDuration(ms, t) {
+    var total = Math.max(0, Math.floor((ms || 0) / 1000))
+    var h = Math.floor(total / 3600)
+    var m = Math.floor((total % 3600) / 60)
+    var s = total % 60
+    if (h > 0) return m > 0 ? tr(t, 'duration.hm', { h: h, m: m }) : tr(t, 'duration.h', { h: h })
+    if (m > 0) return s > 0 ? tr(t, 'duration.ms', { m: m, s: s }) : tr(t, 'duration.m', { m: m })
+    return tr(t, 'duration.s', { s: s })
+  }
+  /** Compact ms formatting for step / tool durations: 840ms, 3.4s, 1m 12s. */
+  function fmtMs(ms, t) {
+    if (ms === null || ms === undefined || !isFinite(ms)) return '—'
+    var v = Math.max(0, ms)
+    if (v < 1000) return Math.max(1, Math.round(v)) + 'ms'
+    if (v < 60000) return (v / 1000).toFixed(1) + 's'
+    var total = Math.floor(v / 1000)
+    var h = Math.floor(total / 3600)
+    var m = Math.floor((total % 3600) / 60)
+    var s = total % 60
+    if (h > 0) return t ? tr(t, 'duration.hm', { h: h, m: m }) : h + 'h ' + m + 'm'
+    return m + 'm ' + pad2(s) + 's'
+  }
+  /** Stopwatch style mm:ss for in-progress work. */
+  function fmtWatch(ms) {
+    var total = Math.max(0, Math.floor((ms || 0) / 1000))
+    var h = Math.floor(total / 3600)
+    var m = Math.floor((total % 3600) / 60)
+    var s = total % 60
+    if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s)
+    return pad2(m) + ':' + pad2(s)
+  }
+  function updatedText(now, updatedAt, t) {
+    if (!updatedAt) return ''
+    var diff = Math.max(0, now - updatedAt)
+    if (diff < 5000) return tr(t, 'header.justNow')
+    if (diff < 60000) return tr(t, 'header.secondsAgo', { n: Math.floor(diff / 1000) })
+    if (diff < 3600000) return tr(t, 'header.minutesAgo', { n: Math.floor(diff / 60000) })
+    return tr(t, 'header.updatedAt', { time: fmtClock(updatedAt) })
+  }
+  function compactNumber(n) {
+    var value = Number(n) || 0
+    var neg = value < 0
+    value = Math.abs(value)
+    var out
+    if (value < 1000) out = String(Math.round(value))
+    else if (value < 1e6) out = String(Math.round(value / 100) / 10) + 'k'
+    else if (value < 1e9) out = String(Math.round(value / 1e5) / 10) + 'M'
+    else out = String(Math.round(value / 1e8) / 10) + 'B'
+    return (neg ? '-' : '') + out
+  }
+  function fullNumber(n) {
+    try {
+      return (Number(n) || 0).toLocaleString()
+    } catch (err) {
+      return String(Number(n) || 0)
+    }
+  }
+  function errorText(error, t) {
+    if (!error) return ''
+    var e = error
+    if (e.code === 'http') return tr(t, 'error.http', { status: e.status })
+    if (e.code === 'invalid') return tr(t, 'error.invalid')
+    if (e.code === 'network') return tr(t, 'error.network')
+    return tr(t, 'error.unknown')
+  }
+  /** GET the snapshot from the Host. Errors carry a `code` for the UI. */
+  async function fetchSnapshot(signal) {
+    var res
+    try {
+      res = await fetch(SNAPSHOT_URL, {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: signal
+      })
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err
+      var networkError = new Error('network')
+      networkError.code = 'network'
+      throw networkError
+    }
+    if (!res.ok) {
+      var httpError = new Error('HTTP ' + res.status)
+      httpError.code = 'http'
+      httpError.status = res.status
+      throw httpError
+    }
+    var json
+    try {
+      json = await res.json()
+    } catch (err) {
+      var parseError = new Error('invalid')
+      parseError.code = 'invalid'
+      throw parseError
+    }
+    if (!json || typeof json !== 'object' || !Array.isArray(json.sessions)) {
+      var invalidError = new Error('invalid')
+      invalidError.code = 'invalid'
+      throw invalidError
+    }
+    return json
+  }
+  var GLYPHS = {
+    overview: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
+    refresh: ['M20 11a8 8 0 0 0-14.9-3.5', 'M4 4v4h4', 'M4 13a8 8 0 0 0 14.9 3.5', 'M20 20v-4h-4'],
+    chat: ['M4 5.5h16v10.5H9.5L4 20z'],
+    branch: ['M6 4v11', 'M6 9c0-2.2 1.8-4 4-4h4.5a3.5 3.5 0 0 1 3.5 3.5V14', 'M6 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4z', 'M18 18a2 2 0 1 0 0-4a2 2 0 0 0 0 4z'],
+    job: ['M5 8h14v11H5z', 'M9 8V5h6v3', 'M9 12h6'],
+    alert: ['M12 3.5l9 16H3z', 'M12 9v5', 'M12 17h.01'],
+    folder: ['M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+    chevronRight: ['M9.5 6l6 6l-6 6'],
+    chevronDown: ['M6 9.5l6 6l6-6'],
+    arrowRight: ['M5 12h14', 'M13 6l6 6l-6 6'],
+    arrowUpRight: ['M7 17L17 7', 'M9 7h8v8'],
+    user: ['M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', 'M5 20c0-3.2 3-5.2 7-5.2s7 2 7 5.2'],
+    bot: ['M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z', 'M12 4.5V8', 'M9 12.5h.01', 'M15 12.5h.01', 'M9 16.5h6'],
+    wrench: ['M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.7 2.7l-2.3-.6l-.6-2.3z'],
+    shield: ['M12 3l8 3v6c0 4.5-3.2 7.4-8 9c-4.8-1.6-8-4.5-8-9V6z', 'M8.5 12l2.5 2.5l4.5-4.5'],
+    play: ['M8 5l11 7l-11 7z'],
+    flag: ['M6 21V4', 'M6 4h11l-2 4l2 4H6'],
+    clock: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
+    question: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z', 'M9.3 9a2.7 2.7 0 0 1 5.4 0c0 2-2.7 2-2.7 4', 'M12 17h.01'],
+    tokens: ['M12 3l8 5l-8 5l-8-5z', 'M4 12l8 5l8-5', 'M4 16l8 5l8-5'],
+    layers: ['M12 3l8 5l-8 5l-8-5z', 'M4 12l8 5l8-5', 'M4 16l8 5l8-5'],
+    activity: ['M3 12h4l2.5-7l5 14l2.5-7h4'],
+    check: ['M5 12.5l4.5 4.5L19 7'],
+    x: ['M6 6l12 12', 'M18 6L6 18'],
+    search: ['M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14z', 'M20 20l-3.8-3.8'],
+    list: ['M8 6h12', 'M8 12h12', 'M8 18h12', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
+    dot: ['M12 12h.01']
+  }
+  var KIND_GLYPH = {
+    user: 'user',
+    assistant: 'bot',
+    'tool-call': 'wrench',
+    'tool-error': 'alert',
+    approval: 'shield',
+    title: 'chat',
+    turn: 'flag',
+    job: 'play',
+    'job-end': 'flag',
+    event: 'dot'
+  }
+  function kindGlyph(kind) {
+    return KIND_GLYPH[kind] || 'dot'
+  }
+  function Glyph(props) {
+    var name = props.name || 'dot'
+    var size = props.size || 16
+    var paths = GLYPHS[name] || GLYPHS.dot
+    var children = []
+    for (var i = 0; i < paths.length; i++) {
+      children.push(h('path', { key: i, d: paths[i] }))
+    }
+    return h(
+      'svg',
+      {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: props.strokeWidth || 1.7,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+        className: props.className || undefined
+      },
+      children
+    )
+  }
+  function EntryIcon(props) {
+    var raw = typeof props.size === 'number' ? props.size : 18
+    var size = Math.max(12, Math.min(30, raw))
+    // Knock the pulse out of the filled screen with a mask so the sidebar's own
+    // background shows through — works on light and dark themes alike.
+    var uid = String(React.useId()).replace(/[^a-zA-Z0-9_-]/g, '')
+    var maskId = 'dshpano-entry-cut-' + uid
+    return h(
+      'svg',
+      {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        'aria-hidden': 'true',
+        focusable: 'false'
+      },
+      h(
+        'mask',
+        { key: 'mask', id: maskId, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24 },
+        h('rect', { x: 0, y: 0, width: 24, height: 24, fill: '#fff' }),
+        h('path', { d: 'M5.9 12.9h2.2l1.5-3.5 3.2 6.9 1.6-3.4h2.5', stroke: '#000', strokeWidth: 1.95, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }),
+        h('circle', { cx: 18.1, cy: 7.7, r: 1.15, fill: '#000' })
+      ),
+      h('rect', { key: 'screen', x: 2.4, y: 4, width: 19.2, height: 16, rx: 5.5, fill: 'currentColor', mask: 'url(#' + maskId + ')' })
+    )
+  }
+
   var STATUS_RANK = { waiting: 0, running: 1, background: 2, idle: 3 }
   function isObj(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v)
@@ -3691,10 +3691,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     return Math.ceil(v / mag) * mag
   }
 
-  // v4.0.0: the token donut and context/token side cards are retired.
-  // The 此刻 tab now shows one activity pulse + today roll-up + outside card;
-  // per-session context lives on the session rail, the L2 header and card meta.
-
   // ── Stage / pending / session card ──────────────────────────────────────
   function stageView(session, t) {
     var stage = session.stage || {}
@@ -4132,6 +4128,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     )
   }
 
+  // Client fragment — 过程页的模型步 / 工具步卡片与步骤组。
+  // Order and boundaries are declared in src/manifest.json.
   // ── Process view: step cards ─────────────────────────────────────────────
   function ModelStepCard(props) {
     var step = props.step
@@ -4454,6 +4452,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h('div', { className: 'dshpano-step-cards' }, kids)
     )
   }
+
+  // Client fragment — 过程页的轮次块（TurnBlock）。
+  // Order and boundaries are declared in src/manifest.json.
   // ── Process view: turn block ─────────────────────────────────────────────
   function TurnBlock(props) {
     var turn = props.turn
@@ -4594,6 +4595,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       body
     )
   }
+
+  // Client fragment — 会话 tab 的四张检查器卡片：todo / goal / boundaries / governance。
+  // Order and boundaries are declared in src/manifest.json.
   // ── Process view inspector cards ────────────────────────────────────────
   // ── v3.2.0 Phase 3: todo / goal / boundary inspectors ────────────────────
   function InspectorTodoCard(props) {
@@ -4811,7 +4815,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h('div', { className: 'dshpano-syslist' }, rows)
     )
   }
-  // ── Process view root ───────────────────────────────────────────────────
+
+  // Client fragment — 会话 tab 左栏：可搜索/筛选的会话轨道，以及检查器插槽占位。
+  // Order and boundaries are declared in src/manifest.json.
   // ── v4 · session rail (left column of the 会话 tab) ───────────────────
   // v4.0.0: the left rail is a compact, searchable session list. Clicking a
   // row selects that session in place (no page navigation, no new view).
@@ -4934,6 +4940,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'v4.sessions.emptyCard'))
     )
   }
+
+  // Client fragment — 会话 tab 根组件 ProcessView（轨道 + 时间线 + 四张检查器）。
+  // Order and boundaries are declared in src/manifest.json.
   function ProcessView(props) {
     var data = props.data
     var derived = props.derived
@@ -5332,6 +5341,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     )
   }
 
+  // Client fragment — 系统 tab：十二个只读域的分组卡片（系统域 11 + slots）。
+  // Order and boundaries are declared in src/manifest.json.
   // ── Phase 3 · System & extensions page (view: 'system') ──────────────────
   function SystemDomainCard(props) {
     var t = props.t
@@ -5580,6 +5591,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var pluginCard = h(
       SystemDomainCard,
       {
+        key: 'domain-plugins',
         t: t,
         domain: 'plugins',
         title: tr(t, 'system.plugins.title'),
@@ -5593,6 +5605,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var mcpCard = h(
       SystemDomainCard,
       {
+        key: 'domain-mcp',
         t: t,
         domain: 'mcp',
         title: tr(t, 'system.mcp.title'),
@@ -5606,6 +5619,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var autoCard = h(
       SystemDomainCard,
       {
+        key: 'domain-automation',
         t: t,
         domain: 'automation',
         title: tr(t, 'system.automation.title'),
@@ -5619,6 +5633,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var skillsCard = h(
       SystemDomainCard,
       {
+        key: 'domain-skills',
         t: t,
         domain: 'skills',
         title: tr(t, 'system.skills.title'),
@@ -5632,6 +5647,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var modelsCard = h(
       SystemDomainCard,
       {
+        key: 'domain-models',
         t: t,
         domain: 'models',
         title: tr(t, 'system.models.title'),
@@ -5645,6 +5661,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var slotsCard = h(
       SystemDomainCard,
       {
+        key: 'domain-slots',
         t: t,
         domain: 'slots',
         title: tr(t, 'system.slots.title'),
@@ -5658,6 +5675,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var permCard = h(
       SystemDomainCard,
       {
+        key: 'domain-permissions',
         t: t,
         domain: 'permissions',
         title: tr(t, 'system.permissions.title'),
@@ -5671,6 +5689,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var teamCard = h(
       SystemDomainCard,
       {
+        key: 'domain-team',
         t: t,
         domain: 'team',
         title: tr(t, 'system.team.title'),
@@ -5692,6 +5711,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var wfCard = h(
       SystemDomainCard,
       {
+        key: 'domain-workflows',
         t: t,
         domain: 'workflows',
         title: tr(t, 'system.workflows.title'),
@@ -5705,6 +5725,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var termCard = h(
       SystemDomainCard,
       {
+        key: 'domain-terminals',
         t: t,
         domain: 'terminals',
         title: tr(t, 'system.terminals.title'),
@@ -5718,6 +5739,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var teleCard = h(
       SystemDomainCard,
       {
+        key: 'domain-telemetry',
         t: t,
         domain: 'telemetry',
         title: tr(t, 'system.telemetry.title'),
@@ -5731,6 +5753,7 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     var credCard = h(
       SystemDomainCard,
       {
+        key: 'domain-credentials',
         t: t,
         domain: 'credentials',
         title: tr(t, 'system.credentials.title'),
@@ -5760,6 +5783,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       )
     )
   }
+
+  // Client fragment — conversation.session.panel.section 的只读窄条摘要 SessionSlimPanel。
+  // Order and boundaries are declared in src/manifest.json.
   // ── Phase 3 · conversation.session.panel.section slim summary ───────────
   function SessionSlimPanel(props) {
     var t = props.t
@@ -5866,6 +5892,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h('p', { className: 'dshpano-card-sub' }, tr(t, 'slim.note'))
     )
   }
+
+  // Client fragment — settings.section 的只读设置区 PanoramaSettingsSection。
+  // Order and boundaries are declared in src/manifest.json.
   // ── Phase 3.5 · Settings section (settings.section) ──────────────────────
   // Read/write only the same browser-local display preferences the header
   // already uses (localStorage dsh-panorama.refreshMs); read-only definitions
@@ -5920,6 +5949,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     )
   }
 
+  // Client fragment — 此刻 tab 的正文（LoadingSkeleton / ErrorState / OverviewBody）。
+  // Order and boundaries are declared in src/manifest.json.
   // ── Loading / error / empty ─────────────────────────────────────────────
   function LoadingSkeleton(props) {
     var t = props.t
@@ -6026,6 +6057,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       )
     )
   }
+
+  // Client fragment — 浏览器本地视图状态（localStorage 偏好 / 会话选择 / hash / 内存深链）。
+  // Order and boundaries are declared in src/manifest.json.
   // ── v4 · storage helpers for view state ─────────────────────────────────
   var STORAGE_KEY = 'dsh-panorama.refreshMs'
   var SEL_KEY = 'dsh-panorama.session'
@@ -6166,6 +6200,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       else if (window.location) window.location.hash = next
     } catch (err) {}
   }
+
+  // Client fragment — 主题切换分段按钮 ThemeSwitch。
+  // Order and boundaries are declared in src/manifest.json.
   // ── v4 · theme switch / settings tab ────────────────────────────────────
   function ThemeSwitch(props) {
     var t = props.t
@@ -6190,6 +6227,9 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       })
     )
   }
+
+  // Client fragment — 设置 tab：四行本机偏好 + 挂载 DshConfigCard。
+  // Order and boundaries are declared in src/manifest.json.
   function SettingsTab(props) {
     var t = props.t
     function row(titleKey, descKey, options, current, onPick) {
@@ -6283,10 +6323,64 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       h('div', { className: 'dshpano-v4-about' }, h('span', null, 'dsh-panorama 0.1.0 · ' + tr(t, 'v4.settings.foot')), h('span', null, tr(t, 'v4.foot.shortcut')))
     )
   }
-  // ── v4 · the page ───────────────────────────────────────────────────────
-  function OverviewPage(props) {
-    var t = props.t
-    var runtime = props.runtime
+
+  // Client fragment — 页面运行时桥：makeRuntime / fallbackRuntime / runtimeRef / OverviewEntry。
+  // Order and boundaries are declared in src/manifest.json.
+  /** Runtime bridge handed to the page: timers/navigation/interval preference. */
+  function makeRuntime(ctx) {
+    var runtime = {
+      ctx: ctx || null,
+      defaultRefreshMs: readSavedRefresh(),
+      saveRefreshMs: function (value) {
+        saveRefresh(value)
+      },
+      openPanoramaSession: function (sessionId) {
+        requestPanoramaSession(sessionId)
+        try {
+          if (ctx.layout && ctx.layout.selectPanel) ctx.layout.selectPanel(PANEL_ID)
+        } catch (err) {}
+      },
+      openSession: function (sessionId) {
+        try {
+          var uiWorkspace = recOf(ctx.get('uiWorkspace'))
+          if (uiWorkspace && typeof uiWorkspace.openSession === 'function') {
+            uiWorkspace.openSession(sessionId)
+            return
+          }
+        } catch (err) {}
+        try {
+          var sessions = recOf(ctx.get('sessions'))
+          if (sessions && typeof sessions.select === 'function') {
+            sessions.select(sessionId)
+            ctx.layout.selectPanel(null)
+            return
+          }
+        } catch (err) {}
+        try {
+          ctx.layout.selectPanel(null)
+        } catch (err) {}
+      }
+    }
+    return runtime
+  }
+  function OverviewEntry(props) {
+    return h(OverviewPage, Object.assign({}, props, { runtime: runtimeRef || fallbackRuntime }))
+  }
+  // Defensive stand-in used only if a stale render outlives teardown.
+  var fallbackRuntime = {
+    defaultRefreshMs: DEFAULT_REFRESH_MS,
+    saveRefreshMs: function () {},
+    openSession: function () {},
+    openPanoramaSession: function () {}
+  }
+  // The runtime object is created inside apply(); the page reads it from here.
+  // It lives only as long as the plugin's effect scope.
+  var runtimeRef = null
+
+  // Client fragment — 页面 hooks：快照轮询、slots 清点、导航（tab / 会话 / hash）、外观偏好。
+  // Order and boundaries are declared in src/manifest.json.
+  // ── v4 · snapshot polling hook (state / now ticker / auto-refresh timer) ──
+  function useSnapshot(runtime) {
     var stateTuple = React.useState(function () {
       return { data: null, error: null, loading: true, refreshing: false, updatedAt: 0 }
     })
@@ -6302,96 +6396,8 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
     })
     var refreshMs = refreshTuple[0]
     var setRefreshMs = refreshTuple[1]
-    var viewTuple = React.useState(function () {
-      return readSavedView()
-    })
-    var view = viewTuple[0]
-    var setView = viewTuple[1]
-    var selTuple = React.useState(function () {
-      var h0 = parseHash()
-      return (h0 && h0.sessionId) || readSavedSession()
-    })
-    var selectedId = selTuple[0]
-    var setSelectedId = selTuple[1]
-    var filterTuple = React.useState('all')
-    var filter = filterTuple[0]
-    var setFilter = filterTuple[1]
-    var focusTuple = React.useState(null)
-    var focus = focusTuple[0]
-    var setFocus = focusTuple[1]
-    var tabTuple = React.useState(function () {
-      var h0 = parseHash()
-      var saved = readSavedTab()
-      var initial = h0 ? h0.tab : view === 'process' ? 'sessions' : saved || readSavedDefaultTab()
-      return initial
-    })
-    var tab = tabTuple[0]
-    var setTabState = tabTuple[1]
-    var themeTuple = React.useState(function () {
-      return readSavedTheme()
-    })
-    var theme = themeTuple[0]
-    var setThemeState = themeTuple[1]
-    var densityTuple = React.useState(function () {
-      return readSavedDensity()
-    })
-    var density = densityTuple[0]
-    var setDensityState = densityTuple[1]
-    var defaultTabTuple = React.useState(function () {
-      return readSavedDefaultTab()
-    })
-    var defaultTab = defaultTabTuple[0]
-    var setDefaultTabState = defaultTabTuple[1]
-    var sysDarkTuple = React.useState(function () {
-      try {
-        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
-      } catch (err) {
-        return false
-      }
-    })
-    var sysDark = sysDarkTuple[0]
-    var setSysDark = sysDarkTuple[1]
     var abortRef = React.useRef(null)
     var mountedRef = React.useRef(true)
-    var rootRef = React.useRef(null)
-    var ctxRef = runtime.ctx || null
-    var slotsTuple = React.useState(function () {
-      return { available: false, nodes: [], reason: 'not-read' }
-    })
-    var slotsInfo = slotsTuple[0]
-    var setSlotsInfo = slotsTuple[1]
-    var readSlotsInfo = React.useCallback(function () {
-      try {
-        var slotsSvc = ctxRef && ctxRef.slots
-        if (!slotsSvc || typeof slotsSvc.snapshot !== 'function') {
-          setSlotsInfo({ available: false, nodes: [], reason: 'service-unavailable' })
-          return
-        }
-        var out = []
-        function walk(list, depth) {
-          var xs = arrOf(list)
-          for (var wi = 0; wi < xs.length && out.length < 160; wi++) {
-            var n = recOf(xs[wi])
-            if (!n || n.type !== 'slot') {
-              if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
-              continue
-            }
-            out.push({ name: strOf(n.name), kind: strOf(n.kind), scope: strOf(n.scope), occupants: arrOf(n.occupants) })
-            if (arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
-          }
-        }
-        walk(slotsSvc.snapshot(), 0)
-        setSlotsInfo({ available: true, nodes: out, reason: null })
-      } catch (err) {
-        setSlotsInfo({ available: false, nodes: [], reason: 'error' })
-      }
-    }, [])
-    React.useEffect(
-      function () {
-        readSlotsInfo()
-      },
-      [readSlotsInfo]
-    )
     var load = React.useCallback(function () {
       if (abortRef.current) {
         try {
@@ -6417,26 +6423,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
             return { data: prev.data, error: err, loading: false, refreshing: false, updatedAt: prev.updatedAt }
           })
         })
-    }, [])
-    React.useEffect(function () {
-      function onViewRequest() {
-        var req = takeViewRequest()
-        if (!req) return
-        if (req.sessionId) {
-          setSelectedId(req.sessionId)
-          saveSession(req.sessionId)
-        }
-        setView(req.view || 'process')
-        setTabState('sessions')
-        setFocus(null)
-      }
-      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('dsh-panorama:view-request', onViewRequest)
-      onViewRequest()
-      return function () {
-        try {
-          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('dsh-panorama:view-request', onViewRequest)
-        } catch (err) {}
-      }
     }, [])
     React.useEffect(
       function () {
@@ -6477,24 +6463,113 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       },
       [refreshMs, load]
     )
-    // Follow the OS theme while the preference is "auto".
-    React.useEffect(function () {
+    var onRefresh = React.useCallback(
+      function () {
+        load()
+      },
+      [load]
+    )
+    var onRefreshPick = React.useCallback(
+      function (value) {
+        var ms = Number(value) || 0
+        if (REFRESH_OPTIONS.indexOf(ms) < 0) return
+        setRefreshMs(ms)
+        runtime.saveRefreshMs(ms)
+      },
+      [runtime]
+    )
+    var onRetry = React.useCallback(
+      function () {
+        load()
+      },
+      [load]
+    )
+    return { state: state, now: now, refreshMs: refreshMs, load: load, onRefresh: onRefresh, onRefreshPick: onRefreshPick, onRetry: onRetry }
+  }
+  // ── v4 · slot inventory hook (client-read ctx.slots.snapshot, not in the snapshot) ──
+  function useSlotsInfo(runtime) {
+    var ctxRef = runtime.ctx || null
+    var slotsTuple = React.useState(function () {
+      return { available: false, nodes: [], reason: 'not-read' }
+    })
+    var slotsInfo = slotsTuple[0]
+    var setSlotsInfo = slotsTuple[1]
+    var readSlotsInfo = React.useCallback(function () {
       try {
-        if (!window.matchMedia) return undefined
-        var mq = window.matchMedia('(prefers-color-scheme: dark)')
-        var onChange = function (event) {
-          setSysDark(!!event.matches)
+        var slotsSvc = ctxRef && ctxRef.slots
+        if (!slotsSvc || typeof slotsSvc.snapshot !== 'function') {
+          setSlotsInfo({ available: false, nodes: [], reason: 'service-unavailable' })
+          return
         }
-        if (mq.addEventListener) mq.addEventListener('change', onChange)
-        else if (mq.addListener) mq.addListener(onChange)
-        return function () {
-          try {
-            if (mq.removeEventListener) mq.removeEventListener('change', onChange)
-            else if (mq.removeListener) mq.removeListener(onChange)
-          } catch (err) {}
+        var out = []
+        function walk(list, depth) {
+          var xs = arrOf(list)
+          for (var wi = 0; wi < xs.length && out.length < 160; wi++) {
+            var n = recOf(xs[wi])
+            if (!n || n.type !== 'slot') {
+              if (n && arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
+              continue
+            }
+            out.push({ name: strOf(n.name), kind: strOf(n.kind), scope: strOf(n.scope), occupants: arrOf(n.occupants) })
+            if (arrOf(n.children).length && depth < 6) walk(n.children, depth + 1)
+          }
         }
+        walk(slotsSvc.snapshot(), 0)
+        setSlotsInfo({ available: true, nodes: out, reason: null })
       } catch (err) {
-        return undefined
+        setSlotsInfo({ available: false, nodes: [], reason: 'error' })
+      }
+    }, [])
+    React.useEffect(
+      function () {
+        readSlotsInfo()
+      },
+      [readSlotsInfo]
+    )
+    return slotsInfo
+  }
+  // ── v4 · navigation hook (tab / selected session / focus / hash) ─────────
+  function usePageNav() {
+    var viewTuple = React.useState(function () {
+      return readSavedView()
+    })
+    var view = viewTuple[0]
+    var setView = viewTuple[1]
+    var selTuple = React.useState(function () {
+      var h0 = parseHash()
+      return (h0 && h0.sessionId) || readSavedSession()
+    })
+    var selectedId = selTuple[0]
+    var setSelectedId = selTuple[1]
+    var focusTuple = React.useState(null)
+    var focus = focusTuple[0]
+    var setFocus = focusTuple[1]
+    var tabTuple = React.useState(function () {
+      var h0 = parseHash()
+      var saved = readSavedTab()
+      var initial = h0 ? h0.tab : view === 'process' ? 'sessions' : saved || readSavedDefaultTab()
+      return initial
+    })
+    var tab = tabTuple[0]
+    var setTabState = tabTuple[1]
+    React.useEffect(function () {
+      function onViewRequest() {
+        var req = takeViewRequest()
+        if (!req) return
+        if (req.sessionId) {
+          setSelectedId(req.sessionId)
+          saveSession(req.sessionId)
+        }
+        setView(req.view || 'process')
+        setTabState('sessions')
+        setFocus(null)
+      }
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('dsh-panorama:view-request', onViewRequest)
+      onViewRequest()
+      return function () {
+        try {
+          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('dsh-panorama:view-request', onViewRequest)
+        } catch (err) {}
       }
     }, [])
     // Keep the URL hash in sync with the active tab / selected session.
@@ -6542,21 +6617,65 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       },
       [tab, applyTab]
     )
-    var onRefresh = React.useCallback(
-      function () {
-        load()
-      },
-      [load]
-    )
-    var onRefreshPick = React.useCallback(
-      function (value) {
-        var ms = Number(value) || 0
-        if (REFRESH_OPTIONS.indexOf(ms) < 0) return
-        setRefreshMs(ms)
-        runtime.saveRefreshMs(ms)
-      },
-      [runtime]
-    )
+    return {
+      view: view,
+      setView: setView,
+      selectedId: selectedId,
+      setSelectedId: setSelectedId,
+      focus: focus,
+      setFocus: setFocus,
+      tab: tab,
+      setTabState: setTabState,
+      applyTab: applyTab,
+      onTabKeyDown: onTabKeyDown
+    }
+  }
+  // ── v4 · appearance / preference hook (theme, density, default tab, OS theme) ──
+  function useAppearance() {
+    var themeTuple = React.useState(function () {
+      return readSavedTheme()
+    })
+    var theme = themeTuple[0]
+    var setThemeState = themeTuple[1]
+    var densityTuple = React.useState(function () {
+      return readSavedDensity()
+    })
+    var density = densityTuple[0]
+    var setDensityState = densityTuple[1]
+    var defaultTabTuple = React.useState(function () {
+      return readSavedDefaultTab()
+    })
+    var defaultTab = defaultTabTuple[0]
+    var setDefaultTabState = defaultTabTuple[1]
+    var sysDarkTuple = React.useState(function () {
+      try {
+        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      } catch (err) {
+        return false
+      }
+    })
+    var sysDark = sysDarkTuple[0]
+    var setSysDark = sysDarkTuple[1]
+    // Follow the OS theme while the preference is "auto".
+    React.useEffect(function () {
+      try {
+        if (!window.matchMedia) return undefined
+        var mq = window.matchMedia('(prefers-color-scheme: dark)')
+        var onChange = function (event) {
+          setSysDark(!!event.matches)
+        }
+        if (mq.addEventListener) mq.addEventListener('change', onChange)
+        else if (mq.addListener) mq.addListener(onChange)
+        return function () {
+          try {
+            if (mq.removeEventListener) mq.removeEventListener('change', onChange)
+            else if (mq.removeListener) mq.removeListener(onChange)
+          } catch (err) {}
+        }
+      } catch (err) {
+        return undefined
+      }
+    }, [])
     var onTheme = React.useCallback(function (value) {
       if (['auto', 'light', 'dark'].indexOf(value) < 0) return
       setThemeState(value)
@@ -6572,15 +6691,48 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       setDefaultTabState(value)
       saveDefaultTab(value)
     }, [])
+    return { theme: theme, onTheme: onTheme, density: density, onDensity: onDensity, defaultTab: defaultTab, onDefaultTab: onDefaultTab, sysDark: sysDark }
+  }
+
+  // Client fragment — 页面根组件 OverviewPage，以及 factory / slot 注册 / ModuleLoader 入口。
+  // Order and boundaries are declared in src/manifest.json.
+  // ── v4 · the page ───────────────────────────────────────────────────────
+  function OverviewPage(props) {
+    var t = props.t
+    var runtime = props.runtime
+    var snap = useSnapshot(runtime)
+    var state = snap.state
+    var now = snap.now
+    var refreshMs = snap.refreshMs
+    var onRefresh = snap.onRefresh
+    var onRefreshPick = snap.onRefreshPick
+    var onRetry = snap.onRetry
+    var slotsInfo = useSlotsInfo(runtime)
+    var nav = usePageNav()
+    var setView = nav.setView
+    var selectedId = nav.selectedId
+    var setSelectedId = nav.setSelectedId
+    var focus = nav.focus
+    var setFocus = nav.setFocus
+    var tab = nav.tab
+    var setTabState = nav.setTabState
+    var applyTab = nav.applyTab
+    var onTabKeyDown = nav.onTabKeyDown
+    var look = useAppearance()
+    var theme = look.theme
+    var onTheme = look.onTheme
+    var density = look.density
+    var onDensity = look.onDensity
+    var defaultTab = look.defaultTab
+    var onDefaultTab = look.onDefaultTab
+    var sysDark = look.sysDark
+    var filterTuple = React.useState('all')
+    var filter = filterTuple[0]
+    var setFilter = filterTuple[1]
+    var rootRef = React.useRef(null)
     var onOpen = React.useCallback(function (sessionId) {
       runtime.openSession(sessionId)
     }, [])
-    var onRetry = React.useCallback(
-      function () {
-        load()
-      },
-      [load]
-    )
     var data = state.data
     var derived = data ? deriveView(data, now) : null
     var sessionById = React.useMemo(
@@ -6826,56 +6978,6 @@ button.dshpano-stepcard:hover { border-color: var(--pano-line-strong); }
       )
     )
   }
-  /** Runtime bridge handed to the page: timers/navigation/interval preference. */
-  function makeRuntime(ctx) {
-    var runtime = {
-      ctx: ctx || null,
-      defaultRefreshMs: readSavedRefresh(),
-      saveRefreshMs: function (value) {
-        saveRefresh(value)
-      },
-      openPanoramaSession: function (sessionId) {
-        requestPanoramaSession(sessionId)
-        try {
-          if (ctx.layout && ctx.layout.selectPanel) ctx.layout.selectPanel(PANEL_ID)
-        } catch (err) {}
-      },
-      openSession: function (sessionId) {
-        try {
-          var uiWorkspace = recOf(ctx.get('uiWorkspace'))
-          if (uiWorkspace && typeof uiWorkspace.openSession === 'function') {
-            uiWorkspace.openSession(sessionId)
-            return
-          }
-        } catch (err) {}
-        try {
-          var sessions = recOf(ctx.get('sessions'))
-          if (sessions && typeof sessions.select === 'function') {
-            sessions.select(sessionId)
-            ctx.layout.selectPanel(null)
-            return
-          }
-        } catch (err) {}
-        try {
-          ctx.layout.selectPanel(null)
-        } catch (err) {}
-      }
-    }
-    return runtime
-  }
-  function OverviewEntry(props) {
-    return h(OverviewPage, Object.assign({}, props, { runtime: runtimeRef || fallbackRuntime }))
-  }
-  // Defensive stand-in used only if a stale render outlives teardown.
-  var fallbackRuntime = {
-    defaultRefreshMs: DEFAULT_REFRESH_MS,
-    saveRefreshMs: function () {},
-    openSession: function () {},
-    openPanoramaSession: function () {}
-  }
-  // The runtime object is created inside apply(); the page reads it from here.
-  // It lives only as long as the plugin's effect scope.
-  var runtimeRef = null
   function factory(require) {
     React = require('react')
     h = React.createElement

@@ -1,20 +1,39 @@
 // Client-side structural types for the browser half.
 //
-// The browser receives JSON from the Host snapshot route and also tolerates
-// older snapshot shapes (legacy fields such as `userText` / `preview` /
-// `running`). All fields are optional and every record carries an index
-// signature so defensive readers can probe unknown shapes without casts.
+// The wire contract has ONE source of truth: ../shared/contract.ts (the same
+// Snapshot* interfaces the Host implements). The tolerant Pano* views below are
+// DERIVED from it — every field is optional (older snapshots), records keep an
+// index signature, and client-only legacy fields are listed explicitly in
+// ...Extras. Client-only types (derived view, config card, React-like runtime)
+// stay defined in this file.
+//
+// Add a snapshot field to shared/contract.ts only; do not re-list wire fields
+// here. Run test/contract-parity.test.mjs after editing either file.
 
 type PanoRec = Record<string, unknown>
+type PanoContract = import('../shared/contract')
+type PanoActivityContract = import('../host/activity')
 
-interface PanoUsage {
-  input: number
-  output: number
-  cacheRead: number
-  cacheWrite: number
-  total: number
-  known: boolean
-}
+// Legitimate client-only additions/overrides (all documented below):
+//   legacy reader fields: PanoTurn.userText/preview/running, PanoStep.running/
+//     isRunning/error, PanoTool.running/isRunning, PanoSession.modelName,
+//     PanoSession.process (also accepts the old Turn[] array), PanoProcess.model;
+//   derived-only flags: PanoActivity.hasData/derived, PanoUsage.known,
+//     PanoProcessSummary.tools/errors/durationMs/known/hasErrors,
+//     PanoStage.label/glyph, PanoPendingQuestion.reason;
+//   widened client shapes: PanoToday (local-day roll-up, counts may be null),
+//     PanoBucketUsage / PanoBucketCall (client aggregation), PanoBucket.calls;
+//   client-only: PanoPendingInfo, PanoBlockedReason, PanoNamedCount.
+// Everything else comes from shared/contract.ts verbatim via PanoWire/PanoView.
+
+/** Deeply-optional, nullable view of a Host contract type (tolerant reader). */
+type PanoLoose<T> = T extends (infer U)[] ? PanoLoose<U>[] : T extends object ? { [K in keyof T]?: PanoLoose<T[K]> | null } : T
+
+/** A tolerant contract view whose listed client keys replace the contract's. */
+type PanoView<T, O> = { [K in Exclude<keyof T, keyof O>]?: T[K] } & O & { [key: string]: unknown }
+type PanoWire<T> = PanoLoose<T> & { [key: string]: unknown }
+
+// ── Client-only shapes (not part of the Host wire contract) ───────────────
 
 interface PanoUsageInput {
   input?: unknown
@@ -44,62 +63,6 @@ interface PanoBucketCall {
   ms?: number
 }
 
-interface PanoBucket {
-  t: number
-  steps: number
-  tools: number
-  errors: number
-  tokens: number
-  calls: PanoBucketCall[]
-  usage: PanoBucketUsage | null
-  toolErrors?: number
-  modelMs?: number
-  toolMs?: number
-  waitingMs?: number
-  model?: number
-  tool?: number
-  [key: string]: unknown
-}
-
-interface PanoActivity {
-  buckets: PanoBucket[]
-  bucketMs: number
-  hasData: boolean
-  derived?: boolean
-  totalSteps: number
-  totalTools: number
-  totalErrors: number
-  totalTokens: number
-  windowMs?: number
-  startAt?: number
-  endAt?: number
-  [key: string]: unknown
-}
-
-interface PanoPendingApproval {
-  id?: string
-  toolName?: string
-  reason?: string
-  at?: number
-  [key: string]: unknown
-}
-
-interface PanoPendingQuestion {
-  callId?: string
-  state?: string
-  blocking?: boolean
-  title?: string
-  reason?: string
-  questions?: unknown[]
-  [key: string]: unknown
-}
-
-interface PanoPending {
-  approvals?: PanoPendingApproval[]
-  questions?: PanoPendingQuestion[]
-  queued?: string[]
-}
-
 interface PanoPendingInfo {
   approvals: PanoPendingApproval[]
   blockingQ: PanoPendingQuestion[]
@@ -109,223 +72,10 @@ interface PanoPendingInfo {
   hasAny: boolean
 }
 
-interface PanoStage {
-  code?: string
-  label?: string
-  glyph?: string
-  detail?: string
-  waiting?: string
-  tool?: string
-  [key: string]: unknown
-}
-
-interface PanoTodo {
-  content?: string
-  status?: string
-  [key: string]: unknown
-}
-
 interface PanoBlockedReason {
   code?: string
   message?: string
   [key: string]: unknown
-}
-
-interface PanoGoal {
-  phase?: string
-  objective?: string
-  roundsStarted?: number
-  maxGoalRounds?: number
-  blockedReason?: PanoBlockedReason | null
-  [key: string]: unknown
-}
-
-interface PanoWorktree {
-  path?: string
-  branch?: string
-  owned?: boolean
-  [key: string]: unknown
-}
-
-interface PanoBoundaries {
-  compactions?: number
-  failedSteps?: number
-  eventsRead?: number
-  windowFromSeq?: number
-  truncated?: boolean
-  worktrees?: PanoWorktree[]
-  [key: string]: unknown
-}
-
-interface PanoGovernancePlan {
-  available?: boolean
-  active?: boolean
-  entered?: boolean
-  reason?: string
-  [key: string]: unknown
-}
-
-interface PanoGovernancePermissions {
-  available?: boolean
-  preset?: string
-  sandbox?: string | null
-  approval?: string | null
-  reason?: string
-  [key: string]: unknown
-}
-
-interface PanoGovernanceTask {
-  id?: string
-  subject?: string
-  status?: string
-  owner?: string
-  blockedBy?: unknown[]
-  writeScopes?: unknown[]
-  [key: string]: unknown
-}
-
-interface PanoGovernanceTeam {
-  available?: boolean
-  enabled?: boolean
-  total?: number
-  pending?: number
-  inProgress?: number
-  completed?: number
-  tasks?: PanoGovernanceTask[]
-  reason?: string
-  [key: string]: unknown
-}
-
-interface PanoGovernanceFlow {
-  available?: boolean
-  total?: number
-  active?: number
-  items?: unknown[]
-  [key: string]: unknown
-}
-
-interface PanoGovernance {
-  plan?: PanoGovernancePlan | null
-  permissions?: PanoGovernancePermissions | null
-  team?: PanoGovernanceTeam | null
-  workflows?: PanoGovernanceFlow | null
-  attachments?: PanoGovernanceFlow | null
-  [key: string]: unknown
-}
-
-interface PanoSubagents {
-  total?: number
-  active?: number
-  children?: unknown[]
-  [key: string]: unknown
-}
-
-interface PanoProcessSummary {
-  turns: number
-  steps: number
-  toolCalls: number
-  toolErrors: number
-  tools?: unknown
-  errors?: unknown
-  durationMs?: unknown
-  modelMs: number
-  toolMs: number
-  waitingMs: number
-  otherMs: number
-  totalMs: number
-  currentTurnMs: number
-  known: boolean
-  hasErrors: boolean
-}
-
-interface PanoTool {
-  callId?: string | null
-  name?: string
-  summary?: string
-  startedAt?: number | null
-  endedAt?: number | null
-  durationMs?: number | null
-  isError?: boolean
-  state?: string
-  children?: PanoTool[]
-  running?: boolean
-  isRunning?: boolean
-  [key: string]: unknown
-}
-
-interface PanoStep {
-  step?: number
-  startedAt?: number | null
-  endedAt?: number | null
-  durationMs?: number | null
-  state?: string
-  usage?: PanoUsageInput
-  tools?: PanoTool[]
-  modelMs?: number | null
-  toolMs?: number | null
-  waitingMs?: number | null
-  ttftMs?: number | null
-  streamStartAt?: number | null
-  streamEndAt?: number | null
-  running?: boolean
-  isRunning?: boolean
-  error?: unknown
-  assistantPreview?: string
-  [key: string]: unknown
-}
-
-interface PanoTurn {
-  turn?: number
-  startedAt?: number | null
-  endedAt?: number | null
-  durationMs?: number | null
-  state?: string
-  usage?: PanoUsageInput
-  steps?: PanoStep[]
-  userPreview?: string
-  userText?: string
-  preview?: string
-  running?: boolean
-  modelMs?: number | null
-  toolMs?: number | null
-  waitingMs?: number | null
-  toolCalls?: number
-  toolErrors?: number
-  reason?: PanoRec | null
-  [key: string]: unknown
-}
-
-interface PanoModel {
-  id?: string
-  provider?: string | null
-  model?: string
-  name?: string
-  modelId?: string
-  display?: string
-  reasoningEffort?: string
-  [key: string]: unknown
-}
-
-interface PanoProcess {
-  turns?: PanoTurn[]
-  stepCount?: number
-  truncated?: boolean
-  windowStartSeq?: number
-  windowEndSeq?: number
-  model?: PanoModel | string | null
-  [key: string]: unknown
-}
-
-interface PanoModelInfo {
-  id: string
-  display: string
-  reasoningEffort: string
-}
-
-interface PanoContextInfo {
-  pressure: number
-  window: number
-  pct: number
 }
 
 interface PanoToday {
@@ -338,69 +88,6 @@ interface PanoToday {
   [key: string]: unknown
 }
 
-interface PanoJob {
-  id?: string
-  kind?: string
-  label?: string
-  status?: string
-  progress?: string
-  detail?: string
-  owner?: string | null
-  startedAt?: number
-  finishedAt?: number | null
-  [key: string]: unknown
-}
-
-interface PanoWorkspace {
-  id?: string
-  title?: string
-  path?: string
-  [key: string]: unknown
-}
-
-interface PanoSession {
-  id?: string
-  title?: string | null
-  workspaceId?: string
-  cwd?: string
-  origin?: string
-  parentSessionId?: string | null
-  createdAt?: number
-  live?: boolean
-  archived?: boolean
-  status?: string
-  stage?: PanoStage | null
-  openTurn?: number | null
-  openStep?: number | null
-  progress?: unknown[]
-  pending?: PanoPending | null
-  lastUser?: { text?: string; at?: number } | null
-  lastAssistant?: { text?: string; at?: number } | null
-  tokens?: PanoUsageInput | null
-  pressureTokens?: number | null
-  contextWindow?: number | null
-  activeSince?: number | null
-  lastEventAt?: number
-  elapsedTotal?: number
-  process?: PanoProcess | PanoTurn[] | null
-  processSummary?: PanoProcessSummary | null
-  activity?: PanoActivity | null
-  model?: PanoModel | string | null
-  modelName?: string
-  tokensToday?: PanoUsageInput | null
-  today?: PanoToday | null
-  todos?: PanoTodo[] | null
-  goal?: PanoGoal | null
-  boundaries?: PanoBoundaries | null
-  deliverables?: unknown
-  governance?: PanoGovernance | null
-  jobs?: PanoJob[] | null
-  subagents?: PanoSubagents | null
-  [key: string]: unknown
-}
-
-// ── System domains ─────────────────────────────────────────────────────────
-
 interface PanoNamedCount {
   name?: string
   provider?: string
@@ -408,231 +95,91 @@ interface PanoNamedCount {
   [key: string]: unknown
 }
 
-interface PanoAutomationItem {
-  id?: string
-  title?: string
-  status?: string
-  scheduledAt?: number | null
-  [key: string]: unknown
-}
+// ── Wire views derived from shared/contract.ts ────────────────────────────
 
-interface PanoAutomation {
-  available?: boolean
-  reason?: string | null
-  total?: number
-  active?: number
-  paused?: number
-  ended?: number
-  nextRunAt?: number | null
-  items?: PanoAutomationItem[]
-  [key: string]: unknown
+type PanoUsage = PanoWire<PanoContract.SnapshotUsage> & { known?: boolean }
+type PanoActivity = PanoWire<PanoContract.SnapshotActivity> & { hasData?: boolean; derived?: boolean }
+type PanoBucket = PanoView<PanoActivityContract.ActivityBucket, { calls: PanoBucketCall[]; usage?: PanoBucketUsage | null }>
+type PanoStage = PanoWire<PanoContract.SnapshotStage> & { label?: string; glyph?: string }
+type PanoPendingApproval = PanoWire<PanoContract.SnapshotPendingApproval>
+type PanoPendingQuestion = PanoWire<PanoContract.SnapshotPendingQuestion> & { reason?: string }
+type PanoPending = PanoWire<PanoContract.SnapshotPending>
+type PanoTodo = PanoWire<PanoContract.SnapshotTodo>
+type PanoGoal = PanoWire<PanoContract.SnapshotGoal>
+type PanoWorktree = PanoWire<PanoContract.SnapshotWorktree>
+type PanoBoundaries = PanoWire<PanoContract.SnapshotBoundaries>
+type PanoGovernancePlan = PanoWire<PanoContract.SnapshotGovernancePlan>
+type PanoGovernancePermissions = PanoWire<PanoContract.SnapshotGovernancePermissions>
+type PanoGovernanceTask = PanoWire<PanoContract.SnapshotGovernanceTask>
+type PanoGovernanceTeam = PanoWire<PanoContract.SnapshotGovernanceTeam>
+type PanoGovernanceFlow = PanoWire<PanoContract.SnapshotWorkflowView>
+type PanoGovernance = PanoWire<PanoContract.SnapshotGovernance>
+type PanoSubagents = PanoWire<PanoContract.SnapshotSubagents>
+type PanoProcessSummary = PanoWire<PanoContract.SnapshotProcessSummary> & {
+  tools?: unknown
+  errors?: unknown
+  durationMs?: unknown
+  known?: boolean
+  hasErrors?: boolean
 }
+type PanoTool = PanoView<PanoContract.SnapshotTool, { running?: boolean; isRunning?: boolean; children?: PanoTool[] }>
+type PanoStep = PanoView<PanoContract.SnapshotStep, { running?: boolean; isRunning?: boolean; error?: unknown }>
+type PanoTurn = PanoView<PanoContract.SnapshotTurn, { userText?: string; preview?: string; running?: boolean; reason?: PanoRec | null }>
+type PanoModel = PanoWire<PanoContract.SnapshotSessionModel> & { name?: string; modelId?: string; display?: string }
+type PanoProcess = PanoView<PanoContract.SnapshotProcess, { model?: PanoModel | string | null }>
+type PanoJob = PanoWire<PanoContract.SnapshotJob>
+type PanoWorkspace = PanoWire<PanoContract.SnapshotWorkspace>
 
-interface PanoPluginDiagnostic {
-  entryId?: string
-  moduleName?: string
-  diagnostic?: string
-  [key: string]: unknown
-}
+type PanoSession = PanoView<
+  PanoContract.SnapshotSession,
+  {
+    stage?: PanoStage | null
+    pending?: PanoPending | null
+    lastUser?: { text?: string | null; at?: number | null } | null
+    lastAssistant?: { text?: string | null; at?: number | null } | null
+    tokens?: PanoUsageInput | null
+    process?: PanoProcess | PanoTurn[] | null
+    processSummary?: PanoProcessSummary | null
+    activity?: PanoActivity | null
+    model?: PanoModel | string | null
+    modelName?: string
+    tokensToday?: PanoUsageInput | null
+    today?: PanoToday | null
+    todos?: PanoTodo[] | null
+    goal?: PanoGoal | null
+    boundaries?: PanoBoundaries | null
+    deliverables?: unknown
+    governance?: PanoGovernance | null
+    jobs?: PanoJob[] | null
+    subagents?: PanoSubagents | null
+  }
+>
 
-interface PanoPlugins {
-  available?: boolean
-  reason?: string | null
-  total?: number
-  enabled?: number
-  failed?: number
-  diagnostics?: PanoPluginDiagnostic[]
-  [key: string]: unknown
-}
+type PanoAutomationItem = PanoWire<PanoContract.SnapshotAutomationItem>
+type PanoAutomation = PanoWire<PanoContract.SnapshotAutomation>
+type PanoPluginDiagnostic = PanoWire<PanoContract.SnapshotPluginDiagnostic>
+type PanoPlugins = PanoWire<PanoContract.SnapshotPlugins>
+type PanoMcpItem = PanoWire<PanoContract.SnapshotMcpItem>
+type PanoMcp = PanoWire<PanoContract.SnapshotMcp>
+type PanoSkillItem = PanoWire<PanoContract.SnapshotSkillItem>
+type PanoSkills = PanoWire<PanoContract.SnapshotSkills>
+type PanoModelItem = PanoWire<PanoContract.SnapshotModelOption>
+type PanoModels = PanoWire<PanoContract.SnapshotModels>
+type PanoPermissionPreset = PanoWire<PanoContract.SnapshotPermissionPreset>
+type PanoPermissions = PanoWire<PanoContract.SnapshotPermissions>
+type PanoTeamItem = PanoWire<PanoContract.SnapshotTeamTask>
+type PanoTeam = PanoWire<PanoContract.SnapshotTeam>
+type PanoWorkflowItem = PanoWire<PanoContract.SnapshotWorkflowItem>
+type PanoWorkflows = PanoWire<PanoContract.SnapshotWorkflows>
+type PanoTerminalItem = PanoWire<PanoContract.SnapshotTerminalItem>
+type PanoTerminals = PanoWire<PanoContract.SnapshotTerminals>
+type PanoTelemetry = PanoWire<PanoContract.SnapshotTelemetry>
+type PanoCredentialItem = PanoWire<PanoContract.SnapshotCredentialItem>
+type PanoCredentials = PanoWire<PanoContract.SnapshotCredentials>
+type PanoStats = PanoWire<PanoContract.SnapshotStats>
+type PanoSnapshot = PanoWire<PanoContract.Snapshot>
 
-interface PanoMcpItem {
-  name?: string
-  state?: string
-  toolCount?: number | null
-  [key: string]: unknown
-}
-
-interface PanoMcp {
-  available?: boolean
-  reason?: string | null
-  total?: number
-  connected?: number
-  tools?: number
-  items?: PanoMcpItem[]
-  [key: string]: unknown
-}
-
-interface PanoSkillItem {
-  name?: string
-  description?: string
-  provider?: string
-  source?: string
-  [key: string]: unknown
-}
-
-interface PanoSkills {
-  available?: boolean
-  reason?: string | null
-  total?: number
-  byProvider?: PanoNamedCount[]
-  items?: PanoSkillItem[]
-  [key: string]: unknown
-}
-
-interface PanoModelItem {
-  id?: string
-  name?: string
-  provider?: string
-  [key: string]: unknown
-}
-
-interface PanoModels {
-  available?: boolean
-  reason?: string | null
-  total?: number
-  providers?: unknown[]
-  items?: PanoModelItem[]
-  [key: string]: unknown
-}
-
-interface PanoPermissionPreset {
-  value?: string
-  name?: string
-  description?: string
-  [key: string]: unknown
-}
-
-interface PanoPermissions {
-  available?: boolean
-  reason?: string | null
-  defaultPreset?: string
-  presets?: PanoPermissionPreset[]
-  defaultOptions?: string[]
-  [key: string]: unknown
-}
-
-interface PanoTeamItem {
-  id?: string
-  subject?: string
-  status?: string
-  owner?: string
-  blockedBy?: unknown[]
-  [key: string]: unknown
-}
-
-interface PanoTeam {
-  available?: boolean
-  reason?: string | null
-  enabledSessions?: number
-  total?: number
-  pending?: number
-  inProgress?: number
-  completed?: number
-  items?: PanoTeamItem[]
-  [key: string]: unknown
-}
-
-interface PanoWorkflowItem {
-  id?: string
-  name?: string
-  status?: string
-  members?: number
-  phase?: string
-  [key: string]: unknown
-}
-
-interface PanoWorkflows {
-  available?: boolean
-  reason?: string | null
-  total?: number
-  active?: number
-  items?: PanoWorkflowItem[]
-  [key: string]: unknown
-}
-
-interface PanoTerminalItem {
-  sessionId?: string
-  name?: string
-  type?: string
-  status?: string
-  pid?: number | null
-  [key: string]: unknown
-}
-
-interface PanoTerminals {
-  available?: boolean
-  reason?: string | null
-  backends?: string[]
-  total?: number
-  live?: number
-  items?: PanoTerminalItem[]
-  [key: string]: unknown
-}
-
-interface PanoTelemetry {
-  available?: boolean
-  reason?: string | null
-  sharing?: string | null
-  [key: string]: unknown
-}
-
-interface PanoCredentialItem {
-  key?: string
-  kind?: string
-  configured?: boolean | null
-  [key: string]: unknown
-}
-
-interface PanoCredentials {
-  available?: boolean
-  reason?: string | null
-  total?: number
-  byScope?: unknown[]
-  items?: PanoCredentialItem[]
-  [key: string]: unknown
-}
-
-interface PanoStats {
-  activity?: PanoActivity | null
-  today?: PanoToday | null
-  tokensToday?: PanoUsageInput | null
-  tokenTotals?: PanoUsageInput | null
-  tokens30m?: PanoUsageInput | null
-  pendingApprovals?: number
-  pendingQuestions?: number
-  modelMs?: number
-  toolMs?: number
-  waitingMs?: number
-  otherMs?: number
-  totalMs?: number
-  activeSessions?: number
-  [key: string]: unknown
-}
-
-interface PanoSnapshot {
-  schemaVersion?: number
-  generatedAt?: number
-  sessions?: PanoSession[]
-  workspaces?: PanoWorkspace[]
-  jobs?: PanoJob[]
-  timeline?: unknown[]
-  stats?: PanoStats | null
-  activity?: PanoActivity | null
-  automation?: PanoAutomation
-  permissions?: PanoPermissions
-  team?: PanoTeam
-  workflows?: PanoWorkflows
-  terminals?: PanoTerminals
-  telemetry?: PanoTelemetry
-  credentials?: PanoCredentials
-  skills?: PanoSkills
-  models?: PanoModels
-  plugins?: PanoPlugins
-  mcp?: PanoMcp
-  [key: string]: unknown
-}
-
-// ── Derived view (04c-data.ts) ────────────────────────────────────────────
+// ── Derived view (data-view.ts) ───────────────────────────────────────────
 
 interface PanoCounts {
   running: number
@@ -777,7 +324,7 @@ interface PanoClientContext {
   [key: string]: unknown
 }
 
-// ── DSH live config card (11-config.ts) ───────────────────────────────────
+// ── DSH live config card (config.ts) ──────────────────────────────────────
 
 interface PanoConfigOption {
   value?: unknown
@@ -961,11 +508,6 @@ interface PanoViewRequest {
   view: string
   sessionId?: string
 }
-interface PanoHash {
-  tab: string
-  sessionId?: string
-}
-
 interface PanoClientError extends Error {
   code?: string
   status?: number

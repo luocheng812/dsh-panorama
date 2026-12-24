@@ -32,6 +32,7 @@
     "client.js",
     "cordis.patch.yml",
     "src",
+    "shared",
     "host",
     "scripts",
     "locale/*.json",

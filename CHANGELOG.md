@@ -6,6 +6,14 @@ All notable changes to **全景 / Panorama** (`dsh-panorama`).
 
 ## [Unreleased]
 
+### Changed — 架构拆分：Client 26 片段 + shared 契约 + Host 上帝函数（2026-12-24）
+
+- **P0 清理**：删除退役空片段 `src/06-sidecards.ts`；修复 ARCHITECTURE 表格里 `[data-theme=light | dark]` 未转义竖线导致的裂行；删除 `src/types.d.ts` 中 3 个未用接口（`PanoModelInfo` / `PanoContextInfo` / `PanoHash`）；删除 `docs/screens/` 7 张旧版未引用截图（849 KB，仅保留 v4 的 8 张）；全文写明「11 个快照域 + Client 直读的 slots = 12 张系统卡」。
+- **P1 Client 拆分（14 → 26 片段）**：新增 `src/manifest.json` 显式声明拼接顺序（不再按字母序 + 硬编码计数，`build-client.mjs` / `check-syntax.mjs` / `verify-package.mjs` 均校验 manifest 与磁盘一致）；去掉数字前缀（`header / i18n / css / utils / data-core / data-summary / data-view / charts / session-card / sidebars / config`）；原三个大片段按职责拆分：`09-process.ts` → `process-steps / process-turn / process-inspectors / process-rail / process-view`，`09b-system.ts` → `system-page / system-slim / system-settings`，`10-page.ts` → `page-overview / page-storage / page-theme / page-settings / page-runtime / page-hooks / page.ts`。`OverviewPage` 从 394 行降到约 198 行，快照轮询 / slots 清点 / 导航 / 外观偏好抽成 `useSnapshot` / `useSlotsInfo` / `usePageNav` / `useAppearance` 四个 hook。`test/client-static.test.mjs` 的 49 处按文件名读取与切片锚点、聚合断言同步；新增 manifest 完整性、全局作用域重名、单文件体量、hook 提取等静态守卫。
+- **P2 类型契约单一来源**：快照 wire 契约从 `host/types.ts` 移到 `shared/contract.ts`（`host/types.ts` 只 `export *`）；`tsconfig.json` include shared，`build-client` 临时 tsconfig 的 rootDir 改为仓库根并纳入 shared 与它依赖的 host 类型；Client 的 `src/types.d.ts` 从同一份契约派生宽容视图（legacy 字段白名单保留），并新增 `test/contract-parity.test.mjs` 对拍（见下）。`package.json#files` 加 `shared`、eslint 忽略 shared。
+- **P3 Host 拆分**：`host/overview.ts` 的 `collectOverview` 601 → 47 行，`host/process.ts` 的 `collectProcessData` 449 → 36 行，`host/process-finalize.ts` 的 `finalizeProcess` 365 → 21 行，`host/domains.ts` 的 `collectDomains` 344 → 17 行；拆出 60+ 个模块级 helper（见 ARCHITECTURE §6.2）。`modelFromValues` 移到 `host/util.ts`，解除 `process.ts ↔ process-finalize.ts` 唯一运行时循环（finalize 只保留 `import type`）。新增 `test/host-split.test.mjs` 7 条回归。
+- **验证**：`pnpm run check` → 全部通过（build:check / format:check / typecheck / eslint / test / verify:pack）；166 用例全绿（原 148 + client-static 3 条拆分守卫 + client-runtime 1 条概览/切 tab 断言 + contract-parity 6 条 + host-split 7 条）；coverage **95.01% line / 81.79% branch / 95.72% funcs**（门禁 line ≥ 90 通过）。未改版本号（仍 0.1.0）、未打 tag、未重新打包。
+
 ### Changed — 全仓 any 清零：Client 严格类型 + host/util 收窄（2026-12-24）
 
 - **Host**：`host/util.ts` 的 `rec(value: unknown): Record<string, unknown> | null` 与 `arr(value: unknown): unknown[]` 改为严格类型（不再返回 `any`），并逐调用点收窄：`host/overview.ts`、`host/domains.ts`、`host/session.ts`、`host/process.ts`、`host/process-finalize.ts`、`host/views.ts`、`host/activity.ts`、`host/dshconfig.ts` 共 9 个模块调整（约 150 处类型修正，无行为变化）。host + `index.ts` 的 `\bany\b` 为 0。

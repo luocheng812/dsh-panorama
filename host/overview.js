@@ -6,20 +6,7 @@ import { analyzeSession, collectTimeline, localDayStart, readSessionEvents, read
 import { deliverablesView, goalView, governanceFor, todoList, worktreeList } from './views.js'
 import { resolveConfig } from './config.js'
 import { collectDomains } from './domains.js'
-export async function collectOverview(ctx, now = Date.now(), injected, config) {
-  const cfg = resolveConfig(config)
-  // Core services are read once per apply() and handed in (a small cache the
-  // route refreshes on demand). Optional domains (schedule, pluginInventory,
-  // mcpManager, llm, skills) stay try/catch ctx.get calls: they may be absent.
-  const services = injected || {}
-  const getService = (name) => (typeof ctx.get === 'function' ? ctx.get(name) : undefined)
-  const agents = services.agents || getService('agents')
-  const sessions = services.sessions || getService('sessions')
-  const sessionQuery = services.sessionQuery || getService('sessionQuery')
-  const projections = services.sessionProjections || getService('sessionProjections')
-  const jobsRegistry = services.jobs || getService('jobs')
-  const workspaces = services.workspaceRegistry || getService('workspaceRegistry')
-  const agentsBoundary = typeof agents?.turnBoundaryOf === 'function'
+function readLiveAgents(agents) {
   const liveAgents = typeof agents?.list === 'function' ? arr(agents.list()) : []
   const liveById = new Map()
   for (const agent of liveAgents) {
@@ -27,6 +14,10 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
     const sid = str(a?.id || rec(a?.session)?.id, 160)
     if (sid) liveById.set(sid, agent)
   }
+  return { liveAgents, liveById }
+}
+/** Read session headers from the query record list and the live Session list. */
+async function readSessionHeaders(sessionQuery, sessions, liveById) {
   let records = []
   if (typeof sessionQuery?.listSessions === 'function') {
     try {
@@ -69,6 +60,10 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
       live: true
     })
   }
+  return { headerById, liveSessions }
+}
+/** Workspace rows plus the archived-session set exposed by the registry. */
+function readWorkspaces(workspaces) {
   let workspaceViews = []
   if (typeof workspaces?.list === 'function') {
     try {
@@ -93,6 +88,21 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
   } catch {
     archivedSet = new Set()
   }
+  return { workspaceById, archivedSet }
+}
+/** Normalized cwd -> workspace id lookup (lower-cased, trailing slashes removed). */
+function buildPathIndex(workspaceById) {
+  const pathToWorkspace = new Map()
+  for (const [wid, w] of workspaceById) {
+    const path = String(w.path ?? '')
+      .replace(/[\\/]+$/, '')
+      .toLowerCase()
+    if (path) pathToWorkspace.set(path, wid)
+  }
+  return pathToWorkspace
+}
+/** Jobs union: the unowned list plus every live Session's owned job views. */
+function readJobs(jobsRegistry, liveById) {
   let jobViews = []
   if (typeof jobsRegistry?.list === 'function') {
     try {
@@ -115,16 +125,329 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
     }
     jobViews = [...byJobId.values()]
   }
-  const pathToWorkspace = new Map()
-  for (const [wid, w] of workspaceById) {
-    const path = String(w.path ?? '')
-      .replace(/[\\/]+$/, '')
-      .toLowerCase()
-    if (path) pathToWorkspace.set(path, wid)
+  return jobViews
+}
+/** Resolve the six core services (injected wins over ctx.get) exactly once. */
+function resolveCoreServices(ctx, injected) {
+  // Core services are read once per apply() and handed in (a small cache the
+  // route refreshes on demand). Optional domains (schedule, pluginInventory,
+  // mcpManager, llm, skills) stay try/catch ctx.get calls: they may be absent.
+  const services = injected || {}
+  const getService = (name) => (typeof ctx.get === 'function' ? ctx.get(name) : undefined)
+  const agents = services.agents || getService('agents')
+  const sessions = services.sessions || getService('sessions')
+  const sessionQuery = services.sessionQuery || getService('sessionQuery')
+  const projections = services.sessionProjections || getService('sessionProjections')
+  const jobsRegistry = services.jobs || getService('jobs')
+  const workspaces = services.workspaceRegistry || getService('workspaceRegistry')
+  return {
+    getService,
+    agents,
+    sessions,
+    sessionQuery,
+    projections,
+    jobsRegistry,
+    workspaces,
+    agentsBoundary: typeof agents?.turnBoundaryOf === 'function'
   }
-  const sessionsOut = []
+}
+/** Assemble the read-only inputs for one snapshot: services, sessions, workspaces, jobs. */
+async function createOverviewRun(ctx, now, injected, config) {
+  const cfg = resolveConfig(config)
+  const core = resolveCoreServices(ctx, injected)
+  const { liveAgents, liveById } = readLiveAgents(core.agents)
+  const { headerById, liveSessions } = await readSessionHeaders(core.sessionQuery, core.sessions, liveById)
+  const { workspaceById, archivedSet } = readWorkspaces(core.workspaces)
+  const jobViews = readJobs(core.jobsRegistry, liveById)
+  const pathToWorkspace = buildPathIndex(workspaceById)
+  return {
+    ctx,
+    now,
+    cfg,
+    todayStart: localDayStart(now),
+    getService: core.getService,
+    agents: core.agents,
+    sessions: core.sessions,
+    projections: core.projections,
+    agentsBoundary: core.agentsBoundary,
+    liveAgents,
+    liveById,
+    headerById,
+    liveSessions,
+    jobViews,
+    workspaceById,
+    archivedSet,
+    pathToWorkspace
+  }
+}
+/** Read the optional session projections for one live Session. */
+function readProjectionDocs(projections, liveSession) {
+  let docs = null
+  if (liveSession && typeof projections?.getProjections === 'function') {
+    try {
+      const rawDocs = projections.getProjections(liveSession)
+      const d = rec(rawDocs)
+      docs = d ? { values: rec(d.values) ?? undefined } : null
+    } catch {
+      docs = null
+    }
+  }
+  return docs
+}
+/** Count distinct compaction starts in the bounded event window. */
+function countCompactions(events) {
+  let compactions = 0
+  try {
+    const seenCompaction = new Set()
+    for (const ev of events) {
+      if (ev && ev.type === 'compaction/start') {
+        const cid = str(rec(ev.data)?.compactionId, 80) || 'event-' + num(ev.seq)
+        if (!seenCompaction.has(cid)) {
+          seenCompaction.add(cid)
+          compactions++
+        }
+      }
+    }
+  } catch {}
+  return compactions
+}
+/** Read-only deliverables from the same event window (presented files + change summaries). */
+function collectDeliverables(events, sid, getService) {
+  try {
+    const presented = []
+    const changeEvents = []
+    for (const ev of events) {
+      if (!ev || isReplacementEvent(ev)) continue
+      if (ev.type === 'deliverables/presented') {
+        const d = rec(ev.data)
+        for (const f of arr(d?.files)) presented.push(f)
+      } else if (ev.type === 'workspace/changes') {
+        changeEvents.push(ev)
+      }
+    }
+    const wc = rec(getService('workspaceChanges'))
+    const changes = []
+    for (const ev of changeEvents.slice(-8)) {
+      const seq = num(ev.seq)
+      let summary = null
+      try {
+        summary = wc && typeof wc.summary === 'function' ? wc.summary(sid, seq) : null
+      } catch {
+        summary = null
+      }
+      const sm = rec(summary)
+      changes.push({
+        seq,
+        turn: num(rec(ev.data)?.turn),
+        total: num(sm?.total),
+        added: num(sm?.added),
+        deleted: num(sm?.deleted),
+        files: arr(sm?.files)
+          .map(function (f) {
+            const x = rec(f)
+            if (!x) return null
+            return { path: str(x.path || x.display || x.file, 320), added: num(x.added), deleted: num(x.deleted) }
+          })
+          .filter(Boolean)
+      })
+    }
+    return deliverablesView({ files: presented, changes })
+  } catch {
+    return { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
+  }
+}
+/** Fold per-session governance projections and events; never fail the snapshot. */
+function collectSessionGovernance(docs, events, projections, liveSession) {
+  try {
+    return governanceFor(docs?.values, events, !!(liveSession && projections && typeof projections.getProjections === 'function'))
+  } catch {
+    return governanceFor(null, [], false)
+  }
+}
+/** Start of the current activity for one session (see the inline rules below). */
+function computeActiveSince(status, agentRunning, pendingTotal, analysis, createdAt, ownedJobs) {
+  const jobStarts = ownedJobs.map((j) => num(j.startedAt)).filter((v) => v > 0)
+  const approvalTimes = analysis.pendingApprovals.map((a) => a.at).filter((v) => v > 0)
+  // Start of the current activity: the open turn while the agent runs, the
+  // oldest pending approval, the oldest running job, or the latest event.
+  return status === 'idle'
+    ? null
+    : status === 'running' && agentRunning
+      ? analysis.openTurnSince || analysis.lastUser?.at || createdAt
+      : pendingTotal > 0
+        ? approvalTimes.length
+          ? Math.min(...approvalTimes)
+          : analysis.lastEventAt || createdAt
+        : ownedJobs.length > 0
+          ? Math.min(...jobStarts)
+          : analysis.lastEventAt || createdAt
+}
+/** Map one live/dormant session header into a SnapshotSession plus its timeline rows. */
+async function collectSession(run, sid, header) {
+  const { cfg, now, todayStart, getService } = run
+  const agent = rec(run.liveById.get(sid))
+  const liveSession = rec(agent)?.session || (typeof run.sessions?.get === 'function' ? run.sessions.get(sid) : undefined) || run.liveSessions.find((s) => rec(s)?.id === sid)
+  // Persisted, non-live sessions are history: they carry no current work.
+  if (!agent && !liveSession && header.live !== true) return null
+  const docs = readProjectionDocs(run.projections, liveSession)
+  const events = await readSessionEvents(liveSession, cfg.readWindow)
+  const windowFromSeq = liveSession && typeof liveSession.seq === 'number' ? Math.max(0, liveSession.seq - cfg.readWindow) : 0
+  let todayBeforeWindow = emptyToday()
+  if (liveSession && windowFromSeq > 0) {
+    try {
+      todayBeforeWindow = await readTodayBeforeWindow(liveSession, windowFromSeq, todayStart)
+    } catch {
+      todayBeforeWindow = emptyToday()
+    }
+  }
+  let boundary = null
+  if (run.agentsBoundary && run.agents && typeof run.agents.turnBoundaryOf === 'function' && liveSession) {
+    try {
+      boundary = rec(run.agents.turnBoundaryOf(liveSession))
+    } catch {
+      boundary = null
+    }
+  }
+  let analysis
+  try {
+    analysis = analyzeSession(liveSession, docs?.values, events, boundary, agent)
+  } catch {
+    // A malformed projection must not fail the whole fleet snapshot.
+    analysis = analyzeSession(null, null, [], null, null)
+    analysis.tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
+    analysis.queued = []
+  }
+  const ownedJobs = run.jobViews.filter((j) => str(j.owner, 160) === sid && (j.status === 'running' || j.status === 'stopping'))
+  const agentRunning = agent?.status === 'running'
+  const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
+  // "waiting" is about the user's attention, so it wins over the agent's
+  // own running flag (an agent blocked on approval is still running).
+  const status = pendingTotal > 0 ? 'waiting' : agentRunning || analysis.queued.length > 0 ? 'running' : ownedJobs.length > 0 ? 'background' : 'idle'
+  const progress = summarizeProgress(events)
+  let processData = emptyProcessData(now)
+  try {
+    processData = collectProcessData(events, {
+      now,
+      boundary,
+      values: docs?.values,
+      windowStartSeq: windowFromSeq,
+      usageBeforeWindow: todayBeforeWindow.usage,
+      todayBeforeWindow,
+      limits: {
+        maxTurns: cfg.maxTurns,
+        maxSteps: cfg.maxSteps,
+        maxToolsPerStep: cfg.maxToolsPerStep,
+        maxToolChildren: cfg.maxToolChildren,
+        previewMax: cfg.previewMax
+      }
+    })
+  } catch {
+    processData = emptyProcessData(now)
+  }
+  if (processData.model && processData.model.contextWindow === null && typeof analysis.contextWindow === 'number' && analysis.contextWindow > 0) {
+    processData.model.contextWindow = analysis.contextWindow
+  }
+  const title = str(docs?.values?.title, 120) || str(header.title, 120)
+  const cwd = str(header.cwd, 320)
+  const norm = cwd.replace(/[\\/]+$/, '').toLowerCase()
+  const createdAt = num(header.createdAt)
+  const lastEventAt = analysis.lastEventAt || (events.length ? num(events[events.length - 1]?.time) : createdAt)
+  const activeSince = computeActiveSince(status, agentRunning, pendingTotal, analysis, createdAt, ownedJobs)
+  const isSubagent = header.origin === 'subagent'
+  // v2 additions: projection-backed todo/goal/worktree + window-scoped boundary
+  // facts. Null means "the projection says there is none"; arrays are empty only
+  // when the projection is present but empty.
+  const todos = todoList(docs?.values?.todos)
+  const goal = goalView(docs?.values?.goal)
+  const worktrees = worktreeList(docs?.values?.worktree)
+  const compactions = countCompactions(events)
+  // v3.3: read-only deliverables from the same event window.
+  const deliverables = collectDeliverables(events, sid, getService)
+  const governance = collectSessionGovernance(docs, events, run.projections, liveSession)
+  const boundaries = {
+    compactions,
+    failedSteps: num(processData.processSummary.toolErrors),
+    eventsRead: events.length,
+    windowFromSeq: windowFromSeq,
+    truncated: windowFromSeq > 0,
+    worktrees
+  }
+  const session = {
+    id: sid,
+    title: title || (isSubagent ? '' : str(cwd.split(/[\\/]/).filter(Boolean).pop(), 80) || sid.slice(0, 8)),
+    workspaceId: norm && run.pathToWorkspace.has(norm) ? run.pathToWorkspace.get(norm) : '',
+    cwd,
+    origin: isSubagent ? 'subagent' : 'session',
+    parentSessionId: str(header.parentSession, 160) || null,
+    createdAt,
+    live: !!agent || !!liveSession || header.live === true,
+    archived: run.archivedSet.has(sid),
+    status,
+    stage: stageFor(agent, analysis, ownedJobs),
+    openTurn: analysis.openTurn,
+    openStep: analysis.openStep,
+    progress,
+    pending: {
+      approvals: analysis.pendingApprovals,
+      questions: analysis.pendingQuestions,
+      queued: analysis.queued
+    },
+    lastUser: analysis.lastUser,
+    lastAssistant: analysis.lastAssistant,
+    tokens: analysis.tokens,
+    pressureTokens: analysis.pressureTokens,
+    contextWindow: analysis.contextWindow,
+    activeSince,
+    lastEventAt,
+    elapsedTotal: Math.max(0, lastEventAt - createdAt),
+    process: processData.process,
+    processSummary: processData.processSummary,
+    activity: processData.activity,
+    model: processData.model,
+    tokensToday: processData.tokensToday,
+    today: processData.today,
+    todos: todos,
+    goal: goal,
+    boundaries: boundaries,
+    deliverables: deliverables,
+    governance: governance,
+    subagents: { total: 0, active: 0, children: [] },
+    jobs: ownedJobs.map((j) => ({
+      id: str(j.id, 120),
+      kind: str(j.kind, 40),
+      label: str(j.label, 160),
+      status: str(j.status, 20),
+      progress: str(j.progress, 160),
+      detail: str(j.detail, 160),
+      startedAt: num(j.startedAt),
+      finishedAt: num(j.finishedAt) || null,
+      owner: sid
+    }))
+  }
   const timeline = []
-  const statsAcc = {
+  if (events.length > 0 && liveSession) {
+    try {
+      timeline.push(...collectTimeline({ id: sid }, events, title, processData.process))
+    } catch {
+      timeline.push(...collectTimeline({ id: sid }, events, title))
+    }
+  }
+  return {
+    session,
+    timeline,
+    status,
+    activeSince,
+    tokens: analysis.tokens,
+    tokensToday: processData.tokensToday,
+    today: processData.today,
+    processSummary: processData.processSummary,
+    activity: processData.activity,
+    activitySpans: processData.activitySpans,
+    eventCount: events.length
+  }
+}
+function createStatsAcc() {
+  return {
     tokenTotals: zeroUsage(),
     tokensToday: zeroUsage(),
     today: emptyToday(),
@@ -143,293 +466,57 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
     activeElapsedMs: 0,
     oldestActiveSince: null
   }
-  const activityAgg = emptyActivity(now)
-  const activityAggCalls = activityAgg.buckets.map(() => new Map())
-  const activitySpanAcc = { model: [], tool: [], wait: [] }
-  const todayStart = localDayStart(now)
-  for (const [sid, header] of headerById) {
-    const agent = rec(liveById.get(sid))
-    const liveSession = rec(agent)?.session || (typeof sessions?.get === 'function' ? sessions.get(sid) : undefined) || liveSessions.find((s) => rec(s)?.id === sid)
-    // Persisted, non-live sessions are history: they carry no current work.
-    if (!agent && !liveSession && header.live !== true) continue
-    let docs = null
-    if (liveSession && typeof projections?.getProjections === 'function') {
-      try {
-        const rawDocs = projections.getProjections(liveSession)
-        const d = rec(rawDocs)
-        docs = d ? { values: rec(d.values) ?? undefined } : null
-      } catch {
-        docs = null
-      }
-    }
-    const events = await readSessionEvents(liveSession, cfg.readWindow)
-    const windowFromSeq = liveSession && typeof liveSession.seq === 'number' ? Math.max(0, liveSession.seq - cfg.readWindow) : 0
-    let todayBeforeWindow = emptyToday()
-    if (liveSession && windowFromSeq > 0) {
-      try {
-        todayBeforeWindow = await readTodayBeforeWindow(liveSession, windowFromSeq, todayStart)
-      } catch {
-        todayBeforeWindow = emptyToday()
-      }
-    }
-    let boundary = null
-    if (agentsBoundary && agents && typeof agents.turnBoundaryOf === 'function' && liveSession) {
-      try {
-        boundary = rec(agents.turnBoundaryOf(liveSession))
-      } catch {
-        boundary = null
-      }
-    }
-    let analysis
-    try {
-      analysis = analyzeSession(liveSession, docs?.values, events, boundary, agent)
-    } catch {
-      // A malformed projection must not fail the whole fleet snapshot.
-      analysis = analyzeSession(null, null, [], null, null)
-      analysis.tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
-      analysis.queued = []
-    }
-    const ownedJobs = jobViews.filter((j) => str(j.owner, 160) === sid && (j.status === 'running' || j.status === 'stopping'))
-    const agentRunning = agent?.status === 'running'
-    const pendingTotal = analysis.pendingApprovals.length + analysis.pendingQuestions.filter((q) => q.blocking !== false).length
-    // "waiting" is about the user's attention, so it wins over the agent's
-    // own running flag (an agent blocked on approval is still running).
-    const status = pendingTotal > 0 ? 'waiting' : agentRunning || analysis.queued.length > 0 ? 'running' : ownedJobs.length > 0 ? 'background' : 'idle'
-    const progress = summarizeProgress(events)
-    let processData = emptyProcessData(now)
-    try {
-      processData = collectProcessData(events, {
-        now,
-        boundary,
-        values: docs?.values,
-        windowStartSeq: windowFromSeq,
-        usageBeforeWindow: todayBeforeWindow.usage,
-        todayBeforeWindow,
-        limits: {
-          maxTurns: cfg.maxTurns,
-          maxSteps: cfg.maxSteps,
-          maxToolsPerStep: cfg.maxToolsPerStep,
-          maxToolChildren: cfg.maxToolChildren,
-          previewMax: cfg.previewMax
-        }
-      })
-    } catch {
-      processData = emptyProcessData(now)
-    }
-    if (processData.model && processData.model.contextWindow === null && typeof analysis.contextWindow === 'number' && analysis.contextWindow > 0) {
-      processData.model.contextWindow = analysis.contextWindow
-    }
-    const title = str(docs?.values?.title, 120) || str(header.title, 120)
-    const cwd = str(header.cwd, 320)
-    const norm = cwd.replace(/[\\/]+$/, '').toLowerCase()
-    const createdAt = num(header.createdAt)
-    const lastEventAt = analysis.lastEventAt || (events.length ? num(events[events.length - 1]?.time) : createdAt)
-    const jobStarts = ownedJobs.map((j) => num(j.startedAt)).filter((v) => v > 0)
-    const approvalTimes = analysis.pendingApprovals.map((a) => a.at).filter((v) => v > 0)
-    // Start of the current activity: the open turn while the agent runs, the
-    // oldest pending approval, the oldest running job, or the latest event.
-    const activeSince =
-      status === 'idle'
-        ? null
-        : status === 'running' && agentRunning
-          ? analysis.openTurnSince || analysis.lastUser?.at || createdAt
-          : pendingTotal > 0
-            ? approvalTimes.length
-              ? Math.min(...approvalTimes)
-              : analysis.lastEventAt || createdAt
-            : ownedJobs.length > 0
-              ? Math.min(...jobStarts)
-              : analysis.lastEventAt || createdAt
-    const isSubagent = header.origin === 'subagent'
-    // v2 additions: projection-backed todo/goal/worktree + window-scoped boundary
-    // facts. Null means "the projection says there is none"; arrays are empty only
-    // when the projection is present but empty.
-    const todos = todoList(docs?.values?.todos)
-    const goal = goalView(docs?.values?.goal)
-    const worktrees = worktreeList(docs?.values?.worktree)
-    let compactions = 0
-    try {
-      const seenCompaction = new Set()
-      for (const ev of events) {
-        if (ev && ev.type === 'compaction/start') {
-          const cid = str(rec(ev.data)?.compactionId, 80) || 'event-' + num(ev.seq)
-          if (!seenCompaction.has(cid)) {
-            seenCompaction.add(cid)
-            compactions++
-          }
-        }
-      }
-    } catch {}
-    // v3.3: read-only deliverables from the same event window.
-    let deliverables = { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
-    try {
-      const presented = []
-      const changeEvents = []
-      for (const ev of events) {
-        if (!ev || isReplacementEvent(ev)) continue
-        if (ev.type === 'deliverables/presented') {
-          const d = rec(ev.data)
-          for (const f of arr(d?.files)) presented.push(f)
-        } else if (ev.type === 'workspace/changes') {
-          changeEvents.push(ev)
-        }
-      }
-      const wc = rec(getService('workspaceChanges'))
-      const changes = []
-      for (const ev of changeEvents.slice(-8)) {
-        const seq = num(ev.seq)
-        let summary = null
-        try {
-          summary = wc && typeof wc.summary === 'function' ? wc.summary(sid, seq) : null
-        } catch {
-          summary = null
-        }
-        const sm = rec(summary)
-        changes.push({
-          seq,
-          turn: num(rec(ev.data)?.turn),
-          total: num(sm?.total),
-          added: num(sm?.added),
-          deleted: num(sm?.deleted),
-          files: arr(sm?.files)
-            .map(function (f) {
-              const x = rec(f)
-              if (!x) return null
-              return { path: str(x.path || x.display || x.file, 320), added: num(x.added), deleted: num(x.deleted) }
-            })
-            .filter(Boolean)
-        })
-      }
-      deliverables = deliverablesView({ files: presented, changes })
-    } catch {
-      deliverables = { available: false, files: [], changes: [], totalFiles: 0, totalAdded: 0, totalDeleted: 0 }
-    }
-    let governance = null
-    try {
-      governance = governanceFor(docs?.values, events, !!(liveSession && projections && typeof projections.getProjections === 'function'))
-    } catch {
-      governance = governanceFor(null, [], false)
-    }
-    const boundaries = {
-      compactions,
-      failedSteps: num(processData.processSummary.toolErrors),
-      eventsRead: events.length,
-      windowFromSeq: windowFromSeq,
-      truncated: windowFromSeq > 0,
-      worktrees
-    }
-    sessionsOut.push({
-      id: sid,
-      title: title || (isSubagent ? '' : str(cwd.split(/[\\/]/).filter(Boolean).pop(), 80) || sid.slice(0, 8)),
-      workspaceId: norm && pathToWorkspace.has(norm) ? pathToWorkspace.get(norm) : '',
-      cwd,
-      origin: isSubagent ? 'subagent' : 'session',
-      parentSessionId: str(header.parentSession, 160) || null,
-      createdAt,
-      live: !!agent || !!liveSession || header.live === true,
-      archived: archivedSet.has(sid),
-      status,
-      stage: stageFor(agent, analysis, ownedJobs),
-      openTurn: analysis.openTurn,
-      openStep: analysis.openStep,
-      progress,
-      pending: {
-        approvals: analysis.pendingApprovals,
-        questions: analysis.pendingQuestions,
-        queued: analysis.queued
-      },
-      lastUser: analysis.lastUser,
-      lastAssistant: analysis.lastAssistant,
-      tokens: analysis.tokens,
-      pressureTokens: analysis.pressureTokens,
-      contextWindow: analysis.contextWindow,
-      activeSince,
-      lastEventAt,
-      elapsedTotal: Math.max(0, lastEventAt - createdAt),
-      process: processData.process,
-      processSummary: processData.processSummary,
-      activity: processData.activity,
-      model: processData.model,
-      tokensToday: processData.tokensToday,
-      today: processData.today,
-      todos: todos,
-      goal: goal,
-      boundaries: boundaries,
-      deliverables: deliverables,
-      governance: governance,
-      subagents: { total: 0, active: 0, children: [] },
-      jobs: ownedJobs.map((j) => ({
-        id: str(j.id, 120),
-        kind: str(j.kind, 40),
-        label: str(j.label, 160),
-        status: str(j.status, 20),
-        progress: str(j.progress, 160),
-        detail: str(j.detail, 160),
-        startedAt: num(j.startedAt),
-        finishedAt: num(j.finishedAt) || null,
-        owner: sid
-      }))
-    })
-    if (events.length > 0 && liveSession) {
-      try {
-        timeline.push(...collectTimeline({ id: sid }, events, title, processData.process))
-      } catch {
-        timeline.push(...collectTimeline({ id: sid }, events, title))
-      }
-    }
-    try {
-      addUsage(statsAcc.tokenTotals, analysis.tokens)
-      addUsage(statsAcc.tokensToday, processData.tokensToday)
-      addTodayCounts(statsAcc.today, processData.today)
-      const ps = processData.processSummary
-      statsAcc.modelMs += ps.modelMs
-      statsAcc.toolMs += ps.toolMs
-      statsAcc.waitingMs += ps.waitingMs
-      statsAcc.totalMs += ps.totalMs
-      statsAcc.turns += ps.turns
-      statsAcc.steps += ps.steps
-      statsAcc.toolCalls += ps.toolCalls
-      statsAcc.toolErrors += ps.toolErrors
-      statsAcc.nestedToolCalls += ps.nestedToolCalls
-      statsAcc.nestedToolErrors += ps.nestedToolErrors
-      statsAcc.eventCount += events.length
-      if (status !== 'idle' && typeof activeSince === 'number' && Number.isFinite(activeSince)) {
-        statsAcc.activeElapsedMs += Math.max(0, now - activeSince)
-        if (statsAcc.oldestActiveSince === null || activeSince < statsAcc.oldestActiveSince) statsAcc.oldestActiveSince = activeSince
-      }
-      // Merge per-session activity buckets by index (same now => same grid).
-      const src = processData.activity
-      const spans = processData.activitySpans
-      if (spans) {
-        for (const span of spans.model) activitySpanAcc.model.push(span)
-        for (const span of spans.tool) activitySpanAcc.tool.push(span)
-        for (const span of spans.wait) activitySpanAcc.wait.push(span)
-      }
-      if (src && src.buckets && src.buckets.length === activityAgg.buckets.length && src.startAt === activityAgg.startAt) {
-        for (let bi = 0; bi < src.buckets.length; bi++) {
-          const a = src.buckets[bi]
-          const b = activityAgg.buckets[bi]
-          b.tools += a.tools
-          b.toolErrors += a.toolErrors
-          b.errors += a.errors
-          b.steps += a.steps
-          b.tokens += a.tokens
-          addUsage(b.usage, a.usage)
-          for (const rawCall of arr(a.calls)) {
-            const c = rec(rawCall)
-            if (!c || !c.name) continue
-            const cname = str(c.name, 80)
-            const m = activityAggCalls[bi]
-            const cur = m.get(cname) || { name: cname, count: 0, ms: 0 }
-            cur.count += num(c.count)
-            cur.ms += num(c.ms)
-            m.set(cname, cur)
-          }
-        }
-      }
-    } catch {}
+}
+/** Add one session's usage/process totals to the fleet accumulator. */
+function addSessionStats(acc, collected, now) {
+  addUsage(acc.tokenTotals, collected.tokens)
+  addUsage(acc.tokensToday, collected.tokensToday)
+  addTodayCounts(acc.today, collected.today)
+  const ps = collected.processSummary
+  acc.modelMs += ps.modelMs
+  acc.toolMs += ps.toolMs
+  acc.waitingMs += ps.waitingMs
+  acc.totalMs += ps.totalMs
+  acc.turns += ps.turns
+  acc.steps += ps.steps
+  acc.toolCalls += ps.toolCalls
+  acc.toolErrors += ps.toolErrors
+  acc.nestedToolCalls += ps.nestedToolCalls
+  acc.nestedToolErrors += ps.nestedToolErrors
+  acc.eventCount += collected.eventCount
+  if (collected.status !== 'idle' && typeof collected.activeSince === 'number' && Number.isFinite(collected.activeSince)) {
+    acc.activeElapsedMs += Math.max(0, now - collected.activeSince)
+    if (acc.oldestActiveSince === null || collected.activeSince < acc.oldestActiveSince) acc.oldestActiveSince = collected.activeSince
   }
-  // v2: attach a compact direct-children list to every session (depth 1).
+}
+/** Merge one session's activity buckets (and call names) into the fleet view. */
+function mergeSessionActivity(activityAgg, activityAggCalls, src) {
+  // Merge per-session activity buckets by index (same now => same grid).
+  if (src && src.buckets && src.buckets.length === activityAgg.buckets.length && src.startAt === activityAgg.startAt) {
+    for (let bi = 0; bi < src.buckets.length; bi++) {
+      const a = src.buckets[bi]
+      const b = activityAgg.buckets[bi]
+      b.tools += a.tools
+      b.toolErrors += a.toolErrors
+      b.errors += a.errors
+      b.steps += a.steps
+      b.tokens += a.tokens
+      addUsage(b.usage, a.usage)
+      for (const rawCall of arr(a.calls)) {
+        const c = rec(rawCall)
+        if (!c || !c.name) continue
+        const cname = str(c.name, 80)
+        const m = activityAggCalls[bi]
+        const cur = m.get(cname) || { name: cname, count: 0, ms: 0 }
+        cur.count += num(c.count)
+        cur.ms += num(c.ms)
+        m.set(cname, cur)
+      }
+    }
+  }
+}
+/** v2: attach a compact direct-children list to every session (depth 1). */
+function attachSubagentSummaries(sessionsOut, cfg) {
   for (const s of sessionsOut) {
     const kids = sessionsOut.filter((k) => k.origin === 'subagent' && k.parentSessionId === s.id)
     s.subagents = {
@@ -445,36 +532,40 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
       }))
     }
   }
-  timeline.sort((a, b) => (b.at || 0) - (a.at || 0))
-  // Cross-session union: wall-clock minutes are counted once per layer even
-  // when several sessions ran in parallel. Union ALL sessions' intervals and
-  // distribute the merged spans over the 30 buckets, so every bucket keeps
-  // modelMs + toolMs + waitingMs <= bucketMs (60 s).
-  {
-    const aggStartAt = activityAgg.startAt
-    const addUnionSpan = (field, s, e) => {
-      if (typeof s !== 'number' || typeof e !== 'number' || e <= s) return
-      let i = Math.max(0, Math.floor((s - aggStartAt) / ACTIVITY_BUCKET_MS))
-      const lastIdx = Math.min(activityAgg.buckets.length - 1, Math.floor((e - 1 - aggStartAt) / ACTIVITY_BUCKET_MS))
-      for (; i <= lastIdx; i++) {
-        const bs = aggStartAt + i * ACTIVITY_BUCKET_MS
-        const be = bs + ACTIVITY_BUCKET_MS
-        const a = Math.max(s, bs)
-        const b = Math.min(e, be)
-        if (b > a) activityAgg.buckets[i][field] += b - a
-      }
+}
+/**
+ * Cross-session union: wall-clock minutes are counted once per layer even
+ * when several sessions ran in parallel. Union ALL sessions' intervals and
+ * distribute the merged spans over the 30 buckets, so every bucket keeps
+ * modelMs + toolMs + waitingMs <= bucketMs (60 s).
+ */
+function applyFleetActivitySpans(activityAgg, activitySpanAcc) {
+  const aggStartAt = activityAgg.startAt
+  const addUnionSpan = (field, s, e) => {
+    if (typeof s !== 'number' || typeof e !== 'number' || e <= s) return
+    let i = Math.max(0, Math.floor((s - aggStartAt) / ACTIVITY_BUCKET_MS))
+    const lastIdx = Math.min(activityAgg.buckets.length - 1, Math.floor((e - 1 - aggStartAt) / ACTIVITY_BUCKET_MS))
+    for (; i <= lastIdx; i++) {
+      const bs = aggStartAt + i * ACTIVITY_BUCKET_MS
+      const be = bs + ACTIVITY_BUCKET_MS
+      const a = Math.max(s, bs)
+      const b = Math.min(e, be)
+      if (b > a) activityAgg.buckets[i][field] += b - a
     }
-    // Layers stay disjoint, so a bucket never sums above its 60 s. Wall-clock
-    // priority matches the per-step attribution: waiting (user-blocked) first,
-    // then model, then tool. An overlap between sessions' model and tool time
-    // is attributed once, not twice.
-    const waitUnion = mergeIntervals(activitySpanAcc.wait)
-    const modelUnion = subtractIntervals(mergeIntervals(activitySpanAcc.model), waitUnion)
-    const toolUnion = subtractIntervals(subtractIntervals(mergeIntervals(activitySpanAcc.tool), waitUnion), modelUnion)
-    for (const span of modelUnion) addUnionSpan('modelMs', span[0], span[1])
-    for (const span of toolUnion) addUnionSpan('toolMs', span[0], span[1])
-    for (const span of waitUnion) addUnionSpan('waitingMs', span[0], span[1])
   }
+  // Layers stay disjoint, so a bucket never sums above its 60 s. Wall-clock
+  // priority matches the per-step attribution: waiting (user-blocked) first,
+  // then model, then tool. An overlap between sessions' model and tool time
+  // is attributed once, not twice.
+  const waitUnion = mergeIntervals(activitySpanAcc.wait)
+  const modelUnion = subtractIntervals(mergeIntervals(activitySpanAcc.model), waitUnion)
+  const toolUnion = subtractIntervals(subtractIntervals(mergeIntervals(activitySpanAcc.tool), waitUnion), modelUnion)
+  for (const span of modelUnion) addUnionSpan('modelMs', span[0], span[1])
+  for (const span of toolUnion) addUnionSpan('toolMs', span[0], span[1])
+  for (const span of waitUnion) addUnionSpan('waitingMs', span[0], span[1])
+}
+/** Finalize fleet activity buckets: derived fields, top calls and totals. */
+function finalizeFleetActivity(activityAgg, activityAggCalls) {
   for (let i = 0; i < activityAgg.buckets.length; i++) {
     const b = activityAgg.buckets[i]
     b.errors = b.toolErrors
@@ -486,6 +577,9 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
       .map((c) => ({ name: c.name, count: c.count, ms: Math.round(c.ms) }))
   }
   Object.assign(activityAgg, activityTotals(activityAgg.buckets))
+}
+/** Assemble the fleet-level SnapshotStats from the accumulators and sessions. */
+function buildStats(now, statsAcc, sessionsOut, jobViews, activityAgg) {
   statsAcc.otherMs = Math.max(0, statsAcc.totalMs - statsAcc.modelMs - statsAcc.toolMs - statsAcc.waitingMs)
   const topJobs = jobViews.filter((j) => j.status === 'running' || j.status === 'stopping')
   let pendingApprovalsTotal = 0
@@ -521,7 +615,7 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
     tokens30mTotal += b.tokens
     addUsage(tokens30m, b.usage)
   }
-  const stats = {
+  return {
     generatedAt: now,
     tokenTotals: statsAcc.tokenTotals,
     tokensToday: statsAcc.tokensToday,
@@ -566,30 +660,69 @@ export async function collectOverview(ctx, now = Date.now(), injected, config) {
     activityStartAt: activityAgg.startAt,
     activityEndAt: activityAgg.endAt
   }
+}
+/** Project workspace registry rows onto the wire shape. */
+function assembleWorkspaces(workspaceById) {
+  return [...workspaceById.values()].map((w) => ({
+    id: str(w.id ?? w.workspaceId, 160),
+    title: str(w.title, 120),
+    path: str(w.path, 320)
+  }))
+}
+/** Project job registry rows onto the wire shape. */
+function assembleJobs(jobViews) {
+  return jobViews.map((j) => ({
+    id: str(j.id, 120),
+    kind: str(j.kind, 40),
+    label: str(j.label, 160),
+    status: str(j.status, 20),
+    progress: str(j.progress, 160),
+    detail: str(j.detail, 160),
+    owner: str(j.owner, 160) || null,
+    startedAt: num(j.startedAt),
+    finishedAt: num(j.finishedAt) || null
+  }))
+}
+export async function collectOverview(ctx, now = Date.now(), injected, config) {
+  const run = await createOverviewRun(ctx, now, injected, config)
+  const { cfg, headerById } = run
+  const sessionsOut = []
+  const timeline = []
+  const statsAcc = createStatsAcc()
+  const activityAgg = emptyActivity(now)
+  const activityAggCalls = activityAgg.buckets.map(() => new Map())
+  const activitySpanAcc = { model: [], tool: [], wait: [] }
+  for (const [sid, header] of headerById) {
+    const collected = await collectSession(run, sid, header)
+    if (!collected) continue
+    sessionsOut.push(collected.session)
+    timeline.push(...collected.timeline)
+    try {
+      addSessionStats(statsAcc, collected, now)
+      const spans = collected.activitySpans
+      if (spans) {
+        for (const span of spans.model) activitySpanAcc.model.push(span)
+        for (const span of spans.tool) activitySpanAcc.tool.push(span)
+        for (const span of spans.wait) activitySpanAcc.wait.push(span)
+      }
+      mergeSessionActivity(activityAgg, activityAggCalls, collected.activity)
+    } catch {}
+  }
+  attachSubagentSummaries(sessionsOut, cfg)
+  timeline.sort((a, b) => (b.at || 0) - (a.at || 0))
+  applyFleetActivitySpans(activityAgg, activitySpanAcc)
+  finalizeFleetActivity(activityAgg, activityAggCalls)
+  const stats = buildStats(now, statsAcc, sessionsOut, run.jobViews, activityAgg)
   // ── v2.2 append-only coverage domains: automation / plugins / mcp ────────
   // Each domain is read-only and isolated in host/domains.ts: a missing service
   // or a throwing call yields available:false (which is NOT the same as an empty list).
-  const domains = await collectDomains(ctx, sessionsOut, liveAgents, cfg)
+  const domains = await collectDomains(ctx, sessionsOut, run.liveAgents, cfg)
   return {
     schemaVersion: SNAPSHOT_SCHEMA_VERSION,
     generatedAt: now,
     sessions: sessionsOut,
-    workspaces: [...workspaceById.values()].map((w) => ({
-      id: str(w.id ?? w.workspaceId, 160),
-      title: str(w.title, 120),
-      path: str(w.path, 320)
-    })),
-    jobs: jobViews.map((j) => ({
-      id: str(j.id, 120),
-      kind: str(j.kind, 40),
-      label: str(j.label, 160),
-      status: str(j.status, 20),
-      progress: str(j.progress, 160),
-      detail: str(j.detail, 160),
-      owner: str(j.owner, 160) || null,
-      startedAt: num(j.startedAt),
-      finishedAt: num(j.finishedAt) || null
-    })),
+    workspaces: assembleWorkspaces(run.workspaceById),
+    jobs: assembleJobs(run.jobViews),
     timeline: timeline.slice(0, 80),
     stats,
     activity: activityAgg,

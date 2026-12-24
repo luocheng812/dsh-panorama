@@ -28,11 +28,8 @@ interface DomainsContext {
   get?: (name: string) => unknown
 }
 
-/** Collect the append-only read-only system domains for the System page. */
-export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotSession[], liveAgents: unknown[], cfg: PanoramaConfig) {
-  // ── v2.2 append-only coverage domains: automation / plugins / mcp ────────
-  // Each domain is read-only and isolated: a missing service or a throwing
-  // call yields available:false (which is NOT the same as an empty list).
+/** Automation: scheduled task catalog; missing service -> available:false. */
+async function collectAutomation(ctx: DomainsContext): Promise<SnapshotAutomation> {
   let automation: SnapshotAutomation = {
     available: false,
     reason: 'service-unavailable',
@@ -82,11 +79,14 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
         }))
       }
     }
-  } catch (error) {
+  } catch {
     automation = { ...automation, reason: 'error' }
   }
+  return automation
+}
 
-  // v3.4: governance domains (P2), read-only. Missing service => available:false.
+/** Governance: permission presets catalog (P2), read-only. */
+function collectPermissions(ctx: DomainsContext): SnapshotPermissions {
   let permissions: SnapshotPermissions = { available: false, reason: 'service-unavailable', defaultPreset: '', presets: [], defaultOptions: [] }
   try {
     const pp = rec(ctx.get?.('permissionPresets'))
@@ -105,9 +105,11 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   } catch {
     permissions = { ...permissions, reason: 'error' }
   }
+  return permissions
+}
 
-  // Aggregate per-session projections for the system page. A session without the
-  // projection is skipped; zero across all sessions means "no facts", not zero work.
+/** Governance: aggregate the per-session team projections. */
+function collectTeam(sessionsOut: SnapshotSession[]): SnapshotTeam {
   let team: SnapshotTeam = { available: false, reason: 'projection-missing', enabledSessions: 0, total: 0, pending: 0, inProgress: 0, completed: 0, items: [] }
   try {
     const have = []
@@ -136,9 +138,11 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   } catch {
     team = { ...team, reason: 'error' }
   }
+  return team
+}
 
-  // Workflows have no list service: aggregate the `tool-workflow/*` event chain
-  // already folded into each session's bounded window.
+/** Workflows have no list service: aggregate the folded per-session workflow facts. */
+function collectWorkflows(sessionsOut: SnapshotSession[]): SnapshotWorkflows {
   let workflows: SnapshotWorkflows = { available: true, total: 0, active: 0, items: [] }
   try {
     const items: SnapshotWorkflows['items'] = []
@@ -155,9 +159,11 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   } catch {
     workflows = { available: false, total: 0, active: 0, items: [] }
   }
+  return workflows
+}
 
-  // Terminals: the live PTY registry (service name `terminals`). The terminal
-  // bundle is optional; absent => available:false. list(owner) is per-agent.
+/** Terminals: the optional live PTY registry, list(owner) per live agent. */
+function collectTerminals(ctx: DomainsContext, liveAgents: unknown[]): SnapshotTerminals {
   let terminals: SnapshotTerminals = { available: false, reason: 'service-unavailable', backends: [], total: 0, live: 0, items: [] }
   try {
     const tm = rec(ctx.get?.('terminals'))
@@ -197,8 +203,11 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   } catch {
     terminals = { ...terminals, reason: 'error' }
   }
+  return terminals
+}
 
-  // Telemetry: expose only the sharing mode, never endpoints or records.
+/** Telemetry: expose only the sharing mode, never endpoints or records. */
+function collectTelemetry(ctx: DomainsContext): SnapshotTelemetry {
   let telemetry: SnapshotTelemetry = { available: false, reason: 'service-unavailable', sharing: null }
   try {
     const st = rec(ctx.get?.('sessionTelemetry'))
@@ -210,8 +219,11 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   } catch {
     telemetry = { ...telemetry, reason: 'error' }
   }
+  return telemetry
+}
 
-  // Credentials: key names + configured status only. Values are never read.
+/** Credentials: key names + configured status only. Values are never read. */
+async function collectCredentials(ctx: DomainsContext): Promise<SnapshotCredentials> {
   let credentials: SnapshotCredentials = { available: false, reason: 'service-unavailable', total: 0, byScope: [], items: [] }
   try {
     const cr = rec(ctx.get?.('credentials'))
@@ -247,9 +259,11 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
   } catch {
     credentials = { ...credentials, reason: 'error' }
   }
+  return credentials
+}
 
-  // v2: skills and models are optional read-only domains. Missing service or a
-  // failing call is reported as available:false — never as an empty list.
+/** Skills: optional read-only catalog; a failing call stays available:false. */
+async function collectSkills(ctx: DomainsContext, cfg: PanoramaConfig): Promise<SnapshotSkills> {
   let skills: SnapshotSkills = { available: false, reason: 'service-unavailable', total: 0, byProvider: [], items: [] }
   try {
     const sk = rec(ctx.get?.('skills'))
@@ -273,10 +287,14 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
         }))
       }
     }
-  } catch (error) {
+  } catch {
     skills = { ...skills, reason: 'error' }
   }
+  return skills
+}
 
+/** Models: per-provider catalog; listModels is optional. */
+async function collectModels(ctx: DomainsContext, cfg: PanoramaConfig): Promise<SnapshotModels> {
   let models: SnapshotModels = { available: false, reason: 'service-unavailable', total: 0, providers: [], items: [] }
   try {
     const llm = rec(ctx.get?.('llm'))
@@ -301,10 +319,14 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
         items: items.slice(0, cfg.modelsMax)
       }
     }
-  } catch (error) {
+  } catch {
     models = { ...models, reason: 'error' }
   }
+  return models
+}
 
+/** Plugins: inventory list with failed-entry diagnostics. */
+async function collectPlugins(ctx: DomainsContext): Promise<SnapshotPlugins> {
   let plugins: SnapshotPlugins = { available: false, reason: 'service-unavailable', total: 0, enabled: 0, disabled: 0, failed: 0, diagnostics: [] }
   try {
     const inv = rec(ctx.get?.('pluginInventory'))
@@ -322,10 +344,14 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
         diagnostics: failed.slice(0, 10).map((e) => ({ entryId: str(e.entryId, 80), moduleName: str(e.moduleName, 120), diagnostic: str(e.diagnostic, 200) }))
       }
     }
-  } catch (error) {
+  } catch {
     plugins = { ...plugins, reason: 'error' }
   }
+  return plugins
+}
 
+/** MCP: server state counts plus the first ten server views. */
+function collectMcp(ctx: DomainsContext): SnapshotMcp {
   let mcp: SnapshotMcp = {
     available: false,
     reason: 'service-unavailable',
@@ -366,9 +392,27 @@ export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotS
         items: views.slice(0, 10).map((v) => ({ name: str(v.name, 80), state: str(stateOf(v), 24), toolCount: stateOf(v) === 'connected' ? num(rec(v.status)?.toolCount) : null }))
       }
     }
-  } catch (error) {
+  } catch {
     mcp = { ...mcp, reason: 'error' }
   }
+  return mcp
+}
 
+/** Collect the append-only read-only system domains for the System page. */
+export async function collectDomains(ctx: DomainsContext, sessionsOut: SnapshotSession[], liveAgents: unknown[], cfg: PanoramaConfig) {
+  // Each domain is read-only and isolated: a missing service or a throwing
+  // call yields available:false (which is NOT the same as an empty list).
+  // Read in a fixed order so the snapshot stays deterministic.
+  const automation = await collectAutomation(ctx)
+  const permissions = collectPermissions(ctx)
+  const team = collectTeam(sessionsOut)
+  const workflows = collectWorkflows(sessionsOut)
+  const terminals = collectTerminals(ctx, liveAgents)
+  const telemetry = collectTelemetry(ctx)
+  const credentials = await collectCredentials(ctx)
+  const skills = await collectSkills(ctx, cfg)
+  const models = await collectModels(ctx, cfg)
+  const plugins = await collectPlugins(ctx)
+  const mcp = collectMcp(ctx)
   return { automation, permissions, team, workflows, terminals, telemetry, credentials, skills, models, plugins, mcp }
 }

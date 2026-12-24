@@ -1,0 +1,31 @@
+{
+  "comment": "Client fragment order. build-client.mjs concatenates exactly these files, in this order, into one IIFE.",
+  "parts": [
+    "header.ts",
+    "i18n.ts",
+    "css.ts",
+    "utils.ts",
+    "data-core.ts",
+    "data-summary.ts",
+    "data-view.ts",
+    "charts.ts",
+    "session-card.ts",
+    "sidebars.ts",
+    "process-steps.ts",
+    "process-turn.ts",
+    "process-inspectors.ts",
+    "process-rail.ts",
+    "process-view.ts",
+    "system-page.ts",
+    "system-slim.ts",
+    "system-settings.ts",
+    "page-overview.ts",
+    "page-storage.ts",
+    "page-theme.ts",
+    "page-settings.ts",
+    "page-runtime.ts",
+    "page-hooks.ts",
+    "page.ts",
+    "config.ts"
+  ]
+}

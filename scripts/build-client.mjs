@@ -10,12 +10,19 @@ import * as prettier from 'prettier'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const check = process.argv.includes('--check')
 const srcDir = path.join(root, 'src')
-const parts = fs
-  .readdirSync(srcDir)
-  .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
-  .sort()
-if (parts.length !== 15) {
-  console.error('expected 15 src/*.ts fragments, found ' + parts.length)
+// Fragment order is explicit (src/manifest.json), not alphabetical: the parts
+// share one browser global scope, so load order is part of the contract.
+const manifest = JSON.parse(fs.readFileSync(path.join(srcDir, 'manifest.json'), 'utf8'))
+const parts = manifest.parts
+if (!Array.isArray(parts) || parts.length === 0) {
+  console.error('src/manifest.json must declare a non-empty parts array')
+  process.exit(1)
+}
+const onDisk = fs.readdirSync(srcDir).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
+const missing = parts.filter((f) => !onDisk.includes(f))
+const extra = onDisk.filter((f) => !parts.includes(f))
+if (missing.length || extra.length) {
+  console.error('src/manifest.json out of sync with src/*.ts; missing: ' + missing.join(', ') + '; not in manifest: ' + extra.join(', '))
   process.exit(1)
 }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-panorama-build-'))
@@ -24,8 +31,14 @@ fs.writeFileSync(
   tsconfig,
   JSON.stringify({
     extends: path.join(root, 'tsconfig.json'),
-    compilerOptions: { noEmit: false, outDir: path.join(tmp, 'out'), rootDir: srcDir, types: [], declaration: false },
-    include: [path.join(srcDir, '*.ts')]
+    compilerOptions: { noEmit: false, outDir: path.join(tmp, 'out'), rootDir: root, types: [], declaration: false },
+    include: [
+      path.join(srcDir, '*.ts'),
+      path.join(root, 'shared', '*.ts'),
+      path.join(root, 'host', 'activity.ts'),
+      path.join(root, 'host', 'views.ts'),
+      path.join(root, 'host', 'types.ts')
+    ]
   }),
   'utf8'
 )
@@ -36,11 +49,8 @@ try {
     console.error(tsc.stderr || '')
     process.exit(tsc.status || 1)
   }
-  const outDir = path.join(tmp, 'out')
-  const emitted = fs
-    .readdirSync(outDir)
-    .filter((f) => f.endsWith('.js'))
-    .sort()
+  const outDir = path.join(tmp, 'out', 'src')
+  const emitted = parts.map((f) => f.replace(/\.ts$/, '.js'))
   const readBody = (f) =>
     fs
       .readFileSync(path.join(outDir, f), 'utf8')
@@ -53,6 +63,10 @@ try {
     console.error('src header must start with a license/overview block comment')
     process.exit(1)
   }
+  if (parts[0] !== 'header.ts') {
+    console.error('src/manifest.json must list header.ts first (the bundle leads with its license comment)')
+    process.exit(1)
+  }
   const bodies = emitted.map((f, i) => (i === 0 ? first.slice(lead[1].length).replace(/^\s+/, '') : readBody(f)))
   const raw = lead[1] + "(function () {\n  'use strict'\n\n" + bodies.join('\n\n') + '\n})()\n'
   const config = JSON.parse(fs.readFileSync(path.join(root, '.prettierrc.json'), 'utf8'))
@@ -61,10 +75,10 @@ try {
   if (check) {
     const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : ''
     if (current !== formatted) {
-      console.error('FAIL client.js differs from src/*.ts — run `pnpm run build`')
+      console.error('FAIL client.js differs from src/manifest.json — run `pnpm run build`')
       process.exit(1)
     }
-    console.log('ok   client.js matches', parts.length, 'src TS parts')
+    console.log('ok   client.js matches', parts.length, 'src TS parts in manifest order')
   } else {
     fs.writeFileSync(target, formatted, 'utf8')
     console.log('built client.js from', parts.length, 'TS parts:', Buffer.byteLength(formatted, 'utf8'), 'bytes')

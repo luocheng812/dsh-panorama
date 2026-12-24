@@ -51,9 +51,11 @@ for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/*.json', '
   ok(files.includes(f), 'files includes ' + f)
 }
 ok(fs.existsSync(path.join(root, 'test')) && fs.readdirSync(path.join(root, 'test')).some((f) => f.endsWith('.mjs')), 'test/ contains tests (shipped in the tarball)')
+const manifestParts = JSON.parse(fs.readFileSync(path.join(root, 'src', 'manifest.json'), 'utf8')).parts
+const clientParts = fs.existsSync(path.join(root, 'src')) ? fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')) : []
 ok(
-  fs.existsSync(path.join(root, 'src')) && fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).length === 15,
-  'src/ contains 15 TS client parts (client.js is reproducible)'
+  Array.isArray(manifestParts) && manifestParts.length === 26 && clientParts.length === manifestParts.length && manifestParts.every((f) => clientParts.includes(f)),
+  'src/manifest.json lists the 26 TS client parts in build order (client.js is reproducible)'
 )
 ok(exists('index.ts'), 'file exists: index.ts (host TypeScript entry)')
 ok(exists('tsconfig.json') && exists('tsconfig.tests.json'), 'tsconfig files exist (strict host+client + tests)')

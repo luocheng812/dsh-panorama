@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const srcDir = path.join(root, 'src')
-const parts = fs
-  .readdirSync(srcDir)
-  .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
-  .sort()
+// src/manifest.json is the single ordered list of client fragments: they share
+// one browser global scope, so load order is explicit rather than alphabetical.
+const manifest = JSON.parse(fs.readFileSync(path.join(srcDir, 'manifest.json'), 'utf8'))
+const parts = manifest.parts
 const read = (f) => fs.readFileSync(path.join(srcDir, f), 'utf8')
 const src = parts.map(read).join('\n\n')
 const client = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
@@ -21,26 +21,42 @@ const hostModules = fs
   .sort()
   .map((f) => fs.readFileSync(path.join(root, 'host', f), 'utf8'))
 const hostSource = [fs.readFileSync(path.join(root, 'index.js'), 'utf8'), ...hostModules].join('\n')
-const css = read('03-css.ts')
-const i18n = read('01-i18n.ts')
-const charts = read('05-charts.ts')
-const data = read('04c-data.ts')
-const page = read('10-page.ts')
-const processJs = read('09-process.ts')
-const sessionJs = read('07-session.ts')
+const css = read('css.ts')
+const i18n = read('i18n.ts')
+const charts = read('charts.ts')
+const data = read('data-view.ts')
+// The three former monoliths are now split by concern; these aggregates keep
+// the static assertions readable ("the page slices") without renaming every one.
+const page = ['page-overview.ts', 'page-storage.ts', 'page-theme.ts', 'page-settings.ts', 'page-runtime.ts', 'page-hooks.ts', 'page.ts'].map(read).join('\n\n')
+const processJs = ['process-steps.ts', 'process-turn.ts', 'process-inspectors.ts', 'process-rail.ts', 'process-view.ts'].map(read).join('\n\n')
+const sysSrc = ['system-page.ts', 'system-slim.ts', 'system-settings.ts'].map(read).join('\n\n')
+const sessionJs = read('session-card.ts')
 
 // ── build reproducibility ────────────────────────────────────────────────
 // client.js is generated from src/*.ts by scripts/build-client.mjs (tsc emit →
 // IIFE wrap → Prettier). Reproducibility is enforced by `pnpm run build:check`,
 // which rebuilds and compares; here we assert the generated artifact shape.
-test('client.js is a generated bundle: one IIFE around the 15 TS source parts', () => {
+test('client.js is a generated bundle: one IIFE around the manifest-ordered TS source parts', () => {
   assert.ok(client.startsWith('\uFEFF/**\n * 全景 — browser half'), 'client.js starts with the header comment')
   assert.equal((client.match(/window\.__ModuleLoader__\.load\(\{/g) || []).length, 1, 'one ModuleLoader registration')
   assert.ok(client.endsWith('})()\n'), 'client.js closes the IIFE')
   assert.ok(client.includes("'use strict'"), 'strict mode inside the IIFE')
   assert.ok(client.includes("var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'"), 'built artifact keeps the host route constant')
   assert.ok(!/\bimport\s/.test(client), 'browser script has no ESM imports')
-  assert.equal(parts.length, 15, '15 TS source fragments')
+  assert.equal(parts.length, 26, '26 TS source fragments')
+})
+
+test('src/manifest.json is the single ordered list of client fragments', () => {
+  assert.ok(Array.isArray(parts) && parts.length > 0, 'manifest.parts is a non-empty array')
+  assert.equal(new Set(parts).size, parts.length, 'no duplicate fragments')
+  assert.equal(parts[0], 'header.ts', 'header.ts leads the bundle (license comment first)')
+  assert.equal(parts[parts.length - 1], 'config.ts', 'config.ts is last')
+  const onDisk = fs.readdirSync(srcDir).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
+  assert.deepEqual(onDisk.slice().sort(), parts.slice().sort(), 'manifest lists exactly the src/*.ts fragments')
+  // Each fragment carries its own one-line banner; every other fragment has a
+  // comment body, and no non-manifest .ts file is silently concatenated.
+  for (const f of parts) assert.ok(f.endsWith('.ts'), f + ' is a ts fragment')
+  assert.ok(client.indexOf('function OverviewPage(') < client.indexOf('function factory('), 'page before factory in the bundle')
 })
 
 test('client.js passes node --check (loaded as a script, not a module)', () => {
@@ -84,8 +100,8 @@ test('normalizeActivity keeps per-bucket usage (30-minute window) and deriveView
   // tokensToday as a legacy fallback that leaves counts unknown (null) rather than zero.
   assert.match(data, /var stToday = stats\.today/)
   assert.match(data, /today = \{ sessions: null, turns: null, steps: null, toolCalls: null, toolErrors: null,/)
-  assert.match(read('08-sidebars.ts'), /function TodayCard\([^)]*\)/)
-  assert.match(read('08-sidebars.ts'), /var today = props\.today/)
+  assert.match(read('sidebars.ts'), /function TodayCard\([^)]*\)/)
+  assert.match(read('sidebars.ts'), /var today = props\.today/)
 })
 
 test('L1 now strip has exactly four cells: needs you / running / done today / errors', () => {
@@ -103,7 +119,7 @@ test('L1 now strip has exactly four cells: needs you / running / done today / er
 
 // ── P1: tab Arrow focus ──────────────────────────────────────────────────
 test('v4: four tabs replace the two-view IA; the sessions tab owns the workspace', () => {
-  assert.match(read('00-header.ts'), /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
+  assert.match(read('header.ts'), /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
   assert.match(page, /role: 'tablist'/)
   assert.match(page, /role: 'tab'/)
   assert.match(page, /aria-selected/)
@@ -140,8 +156,8 @@ test('process view puts main content before the session list below 900px', () =>
 
 // ── P1: process view default window ──────────────────────────────────────
 test('long turns default to the latest 8 steps with a working show-earlier control', () => {
-  assert.match(read('00-header.ts'), /var DEFAULT_VISIBLE_STEPS = 8/)
-  assert.match(read('00-header.ts'), /var EARLIER_STEP_PAGE = 8/)
+  assert.match(read('header.ts'), /var DEFAULT_VISIBLE_STEPS = 8/)
+  assert.match(read('header.ts'), /var EARLIER_STEP_PAGE = 8/)
   assert.match(processJs, /var visibleSteps = props\.visibleSteps \|\| DEFAULT_VISIBLE_STEPS/)
   assert.match(processJs, /if \(steps\.length > visibleSteps\)/)
   assert.match(processJs, /className: 'dshpano-btn dshpano-step-earlier'/)
@@ -252,14 +268,14 @@ test('context warning appears at >=85% and clicking it filters to tight sessions
   assert.match(charts, /cctx\.pct >= 85/)
   assert.match(charts, /onFilter\('tight'\)/)
   assert.match(charts, /kpi\.contextTight/)
-  assert.match(read('08-sidebars.ts'), /function isTightSession\([^)]*\)/)
+  assert.match(read('sidebars.ts'), /function isTightSession\([^)]*\)/)
 })
 
 test('v4 replaces the coverage card with four system groups that state unavailable honestly', () => {
-  const side = read('08-sidebars.ts')
+  const side = read('sidebars.ts')
   assert.ok(!side.includes('function CoverageCard'), 'coverage card retired')
   assert.match(side, /function OutsideCard\([^)]*\)/)
-  const sys = read('09b-system.ts')
+  const sys = sysSrc
   assert.match(sys, /v4\.system\.unavailable/)
   assert.match(sys, /slotsInfo\.available/)
   assert.equal((sys.match(/group\('(?:ext|automation|governance|runtime)'/g) || []).length, 4, 'four groups')
@@ -291,7 +307,7 @@ test('v4 此刻 tab renders six first-screen blocks and no footer folds', () => 
 })
 
 test('NeedsYou is conditional, capped at three rows, and opens the blocked session', () => {
-  const side = read('08-sidebars.ts')
+  const side = read('sidebars.ts')
   assert.match(side, /function needsYouItems\([^)]*\)/)
   assert.match(side, /if \(!rows\.length\) return null/, 'no empty placeholder')
   assert.match(side, /var shown = rows\.slice\(0, 3\)/)
@@ -301,15 +317,15 @@ test('NeedsYou is conditional, capped at three rows, and opens the blocked sessi
 })
 
 test('Today card is labelled as a local-day roll-up and never fakes unknown counts', () => {
-  const side = read('08-sidebars.ts')
+  const side = read('sidebars.ts')
   assert.match(side, /tr\(t, 'today\.sub'\)/)
   assert.match(side, /hasCounts \?/)
   assert.match(side, /today\.unavailable/)
-  assert.match(read('04c-data.ts'), /todaySessions/)
+  assert.match(read('data-view.ts'), /todaySessions/)
 })
 
 test('session list is flat (no workspace grouping) and uses the fixed status order', () => {
-  const side = read('08-sidebars.ts')
+  const side = read('sidebars.ts')
   const feed = side.slice(side.indexOf('function Feed('))
   assert.doesNotMatch(feed, /dshpano-ws-head/)
   assert.doesNotMatch(feed, /dshpano-ws-title/)
@@ -340,7 +356,7 @@ test('host snapshot carries schemaVersion and a local-day today roll-up', () => 
 test('v4 system tab groups the twelve domains into four collapsible groups', () => {
   assert.match(page, /tab === 'system'/)
   assert.match(page, /h\(SystemPage, \{/)
-  const sys = read('09b-system.ts')
+  const sys = sysSrc
   assert.match(sys, /function SystemPage\([^)]*\)/)
   for (const domain of ['plugins', 'mcp', 'automation', 'skills', 'models', 'slots', 'permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
     assert.ok(sys.includes("domain: '" + domain + "'"), 'domain ' + domain)
@@ -360,7 +376,7 @@ test('v4 system tab groups the twelve domains into four collapsible groups', () 
 })
 
 test('system page reports unavailable domains instead of faking zero', () => {
-  const sys = read('09b-system.ts')
+  const sys = sysSrc
   assert.match(sys, /var available = props\.available !== false/)
   assert.match(sys, /available \? props\.children : h\('p'/)
   assert.match(sys, /slotsInfo\.available/)
@@ -369,7 +385,7 @@ test('system page reports unavailable domains instead of faking zero', () => {
 })
 
 test('v4 session tab right column has governance, todo, goal, boundary cards in a fixed order', () => {
-  const proc = read('09-process.ts')
+  const proc = processJs
   assert.match(proc, /function InspectorGovernanceCard\([^)]*\)/)
   assert.match(proc, /function InspectorTodoCard\([^)]*\)/)
   assert.match(proc, /function InspectorGoalCard\([^)]*\)/)
@@ -405,7 +421,7 @@ test('session panel section is a read-only summary registered in the official sl
   assert.match(page, /conversation\.session\.panel\.section/)
   assert.match(page, /id: PANEL_ID,/)
   assert.match(page, /order: 30,/)
-  const sys = read('09b-system.ts')
+  const sys = sysSrc
   assert.match(sys, /function SessionSlimPanel\([^)]*\)/)
   assert.match(sys, /props\.sessionId/)
   assert.match(sys, /slim\.context/)
@@ -429,7 +445,7 @@ test('slim deep link uses an in-memory view request, not desktop read-only local
   assert.match(page, /if \(viewRequest && viewRequest\.view === 'process'\) return 'process'/)
   // The slim button calls the runtime directly; the section registration must
   // not rely on an inject face the slot does not pass through to components.
-  const slimSrc = read('09b-system.ts')
+  const slimSrc = sysSrc
   assert.match(slimSrc, /runtimeRef && typeof runtimeRef\.openPanoramaSession === 'function'/)
   const section = page.slice(
     page.indexOf('conversation.session.panel.section'),
@@ -446,14 +462,14 @@ test('v4 retires the footer folds but keeps the goal roll-up contract', () => {
   assert.match(data, /goals: goalItems, goalSummary: goalSummary/)
   assert.ok(!page.includes('foldSchedule = h(React.Fragment'))
   assert.ok(!page.includes('fold.goals'))
-  assert.match(read('08-sidebars.ts'), /function OutsideCard\([^)]*\)/)
-  assert.match(read('09b-system.ts'), /v4\.system\.gov\.plan/)
-  assert.match(read('09b-system.ts'), /derived\.goalSummary/)
+  assert.match(read('sidebars.ts'), /function OutsideCard\([^)]*\)/)
+  assert.match(sysSrc, /v4\.system\.gov\.plan/)
+  assert.match(sysSrc, /derived\.goalSummary/)
 })
 
 test('v3.2.0 knows about the new host domains in the derive fallback', () => {
   assert.match(data, /goalItems/)
-  assert.match(read('01-i18n.ts'), /'system\.slots\.note'/)
+  assert.match(read('i18n.ts'), /'system\.slots\.note'/)
 })
 
 // ── v3.3: deliverables + settings.section ───────────────────────────────
@@ -477,7 +493,7 @@ test('settings.section + settings.section.icon are registered read-only', () => 
   assert.match(page, /ctx\.slots\.inject\('settings\.section\.icon', function \(\) \{/)
   assert.match(page, /name: 'settings\.section',\n\s+id: PANEL_ID,\n\s+order: 60/)
   assert.match(page, /name: 'settings\.section\.icon',\n\s+id: PANEL_ID/)
-  const sys = read('09b-system.ts')
+  const sys = sysSrc
   assert.match(sys, /function PanoramaSettingsSection\([^)]*\)/)
   assert.match(sys, /readSavedRefresh\(\)/)
   assert.match(sys, /saveRefresh\(value\)/)
@@ -507,7 +523,7 @@ test('deliverables and settings i18n keys exist on both locales', () => {
 
 // ── v3.4: P2 governance domains (system cards + L2 card) ─────────────────
 test('system page renders six governance domain cards', () => {
-  const sys = read('09b-system.ts')
+  const sys = sysSrc
   for (const domain of ['permissions', 'team', 'workflows', 'terminals', 'telemetry', 'credentials']) {
     assert.ok(sys.includes("domain: '" + domain + "'"), 'system card for ' + domain)
   }
@@ -524,7 +540,7 @@ test('system page renders six governance domain cards', () => {
 })
 
 test('L2 governance inspector card reads session.governance and masks missing', () => {
-  const proc = read('09-process.ts')
+  const proc = processJs
   assert.match(proc, /function InspectorGovernanceCard\([^)]*\)/)
   assert.match(proc, /var g = props\.session && props\.session\.governance/)
   assert.match(proc, /h\(InspectorGovernanceCard, \{ session: (?:session|sess), t: t \}\)/)
@@ -578,7 +594,7 @@ test('host snapshot declares schemaVersion 3 governance domains', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard', () => {
-  const header = read('00-header.ts')
+  const header = read('header.ts')
   assert.match(header, /var V4_TABS = \['now', 'sessions', 'system', 'settings'\]/)
   assert.match(page, /function parseHash\([^)]*\)/)
   assert.match(page, /function hashFor\([^)]*\)/)
@@ -588,7 +604,7 @@ test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard
   assert.match(page, /function readSavedTab\([^)]*\) \{ return readPref\(V4_TAB_KEY, V4_TABS, null\) \}/)
   assert.match(page, /function readSavedDefaultTab\([^)]*\)[^{]*\{ return readPref\(V4_DEFAULT_TAB_KEY, \['now', 'sessions', 'system'\], 'now'\)(?: \|\| 'now')? \}/)
   assert.match(page, /var initial = h0 \? h0\.tab : \(view === 'process' \? 'sessions' : \(saved \|\| readSavedDefaultTab\(\)\)\)/)
-  assert.match(read('00-header.ts'), /var V4_TAB_KEY = 'dsh\.panorama\.tab'/)
+  assert.match(read('header.ts'), /var V4_TAB_KEY = 'dsh\.panorama\.tab'/)
   assert.match(page, /aria-selected': tab === id \? 'true' : 'false'/)
   assert.match(page, /tabIndex: tab === id \? 0 : -1/)
   assert.match(page, /document\.getElementById\('dshpano-tab-' \+ V4_TABS\[next\]\)/)
@@ -601,7 +617,7 @@ test('v4 tabs: four names, 此刻 is the default, hash + localStorage + keyboard
 })
 
 test('v4 theme: light/dark token sets, auto via prefers-color-scheme, persisted preference', () => {
-  assert.match(read('00-header.ts'), /var V4_THEME_KEY = 'dsh\.panorama\.theme'/)
+  assert.match(read('header.ts'), /var V4_THEME_KEY = 'dsh\.panorama\.theme'/)
   assert.match(page, /function readSavedTheme\([^)]*\)[^{]*\{ return readPref\(V4_THEME_KEY, \['auto', 'light', 'dark'\], 'auto'\)(?: \|\| 'auto')? \}/)
   assert.match(page, /function saveTheme\([^)]*\)/)
   assert.match(page, /window\.matchMedia\('\(prefers-color-scheme: dark\)'\)/)
@@ -632,9 +648,9 @@ test('v4 settings tab: four preference rows, browser-local only, all option sets
   for (const k of ['v4.settings.theme', 'v4.settings.refresh', 'v4.settings.defaultTab', 'v4.settings.density']) assert.ok(st.includes("'" + k + "'"), k)
   assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
   assert.match(page, /function readSavedDensity\([^)]*\)[^{]*\{ return readPref\(V4_DENSITY_KEY, \['comfortable', 'compact'\], 'comfortable'\)(?: \|\| 'comfortable')? \}/)
-  assert.match(read('00-header.ts'), /var V4_DENSITY_KEY = 'dsh\.panorama\.density'/)
-  assert.match(read('00-header.ts'), /var V4_DEFAULT_TAB_KEY = 'dsh\.panorama\.defaultTab'/)
-  assert.match(read('00-header.ts'), /var REFRESH_OPTIONS = \[0, 10000, 30000, 60000\]/)
+  assert.match(read('header.ts'), /var V4_DENSITY_KEY = 'dsh\.panorama\.density'/)
+  assert.match(read('header.ts'), /var V4_DEFAULT_TAB_KEY = 'dsh\.panorama\.defaultTab'/)
+  assert.match(read('header.ts'), /var REFRESH_OPTIONS = \[0, 10000, 30000, 60000\]/)
   assert.match(page, /\[10000, 'v4\.settings\.sec10'\], \[30000, 'v4\.settings\.sec30'\], \[60000, 'v4\.settings\.sec60'\]/)
 })
 
@@ -651,7 +667,7 @@ test('v4 density: data-density attribute, compact overrides, reduced-motion kill
 })
 
 test('v4 会话 tab: left rail (search + filter), 2-turn window and earlier control', () => {
-  assert.match(read('00-header.ts'), /var V4_TURN_PAGE = 2/)
+  assert.match(read('header.ts'), /var V4_TURN_PAGE = 2/)
   assert.match(processJs, /function SessionRail\([^)]*\)/)
   assert.match(processJs, /type: 'search'/)
   assert.match(processJs, /tr\(t, 'v4\.sessions\.search'\)/)
@@ -696,10 +712,10 @@ test('v4 removes retired v3 blocks: no token donut, fleet tree, timeline or five
   assert.ok(!page.includes('h(Timeline'))
   assert.ok(!page.includes('h(CoverageCard'))
   // the 12 domains still live in the system tab, now grouped
-  assert.match(read('09b-system.ts'), /dshpano-v4-groups/)
-  assert.match(read('09b-system.ts'), /function group\([^)]*\)/)
-  assert.match(read('09b-system.ts'), /group\('ext', tr\(t, 'v4\.system\.group\.ext'\), extSum, \[pluginCard, mcpCard, skillsCard, modelsCard\], true\)/)
-  assert.match(read('09b-system.ts'), /group\('runtime', tr\(t, 'v4\.system\.group\.runtime'\), runtimeSum, \[termCard, teleCard, slotsCard\], false\)/)
+  assert.match(sysSrc, /dshpano-v4-groups/)
+  assert.match(sysSrc, /function group\([^)]*\)/)
+  assert.match(sysSrc, /group\('ext', tr\(t, 'v4\.system\.group\.ext'\), extSum, \[pluginCard, mcpCard, skillsCard, modelsCard\], true\)/)
+  assert.match(sysSrc, /group\('runtime', tr\(t, 'v4\.system\.group\.runtime'\), runtimeSum, \[termCard, teleCard, slotsCard\], false\)/)
 })
 
 test('v4 i18n: every v4 key exists in both locales and the dictionaries stay balanced', () => {
@@ -746,14 +762,14 @@ test('v5 settings tab mounts DshConfigCard; local preference rows stay fetch-fre
   assert.match(page, /h\(DshConfigCard, \{ t: t \}\)/)
   const st = page.slice(page.indexOf('function SettingsTab('), page.indexOf('// ── v4 · the page'))
   assert.doesNotMatch(st, /fetch\(|method:\s*'(POST|PUT|DELETE|PATCH)'/)
-  assert.match(read('11-config.ts'), /function DshConfigCard\([^)]*\)/)
-  assert.match(read('11-config.ts'), /function DshConfigForm\([^)]*\)/)
-  assert.match(read('11-config.ts'), /function DshConfigField\([^)]*\)/)
+  assert.match(read('config.ts'), /function DshConfigCard\([^)]*\)/)
+  assert.match(read('config.ts'), /function DshConfigForm\([^)]*\)/)
+  assert.match(read('config.ts'), /function DshConfigField\([^)]*\)/)
 })
 
 test('v5 config card only uses the dedicated config URL and same-origin credentials', () => {
-  const cfg = read('11-config.ts')
-  assert.match(read('00-header.ts'), /var CONFIG_URL = 'api\/dsh-panorama\/config'/)
+  const cfg = read('config.ts')
+  assert.match(read('header.ts'), /var CONFIG_URL = 'api\/dsh-panorama\/config'/)
   assert.match(cfg, /function dshConfigGet\(\)/)
   assert.match(cfg, /function dshConfigPost\(payload: PanoConfigPostPayload\)/)
   assert.match(cfg, /method: 'POST'/)
@@ -763,7 +779,7 @@ test('v5 config card only uses the dedicated config URL and same-origin credenti
 })
 
 test('v5 config card stages edits, validates inputs, reports conflicts and unsets nothing by accident', () => {
-  const cfg = read('11-config.ts')
+  const cfg = read('config.ts')
   assert.match(cfg, /function dshParseText\(field: PanoConfigField, text: unknown\)/)
   assert.match(cfg, /function dshFieldDraft\(field: PanoConfigField\)/)
   assert.match(cfg, /ops\.push\(\{ op: 'set', path: \[key\], value: parsed \}\)/)
@@ -775,7 +791,7 @@ test('v5 config card stages edits, validates inputs, reports conflicts and unset
 })
 
 test('v5 config card renders secret fields as configured flags without values', () => {
-  const cfg = read('11-config.ts')
+  const cfg = read('config.ts')
   assert.match(cfg, /field\.type === 'secret'/)
   assert.match(cfg, /secretSet/)
   assert.match(cfg, /field\.type === 'complex'/)
@@ -820,4 +836,49 @@ test('v5 config card CSS is token-only and honours the 12px floor', () => {
   }
   assert.match(css, /\.dshpano-cfg-input \{[^}]*background: var\(--pano-surface\)/)
   assert.match(css, /\.dshpano-cfg-msg\.is-error \{ color: var\(--pano-err\); \}/)
+})
+
+// ── P1: client fragment decomposition ────────────────────────────────────
+test('the three former monoliths are split by concern; the page uses extracted hooks', () => {
+  for (const gone of ['09-process.ts', '09b-system.ts', '10-page.ts', '06-sidecards.ts']) {
+    assert.ok(!fs.existsSync(path.join(srcDir, gone)), gone + ' retired')
+  }
+  // OverviewPage keeps orchestration only: stateful effects live in page-hooks.ts.
+  const pv = page.slice(page.indexOf('function OverviewPage('))
+  assert.doesNotMatch(pv.slice(0, pv.indexOf('function factory(')), /React\.useState<|React\.useEffect\(function \(\) \{\n {6}mountedRef/)
+  assert.match(page, /function useSnapshot\(runtime: PanoRuntime\)/)
+  assert.match(page, /function useSlotsInfo\(runtime: PanoRuntime\)/)
+  assert.match(page, /function usePageNav\(\)/)
+  assert.match(page, /function useAppearance\(\)/)
+  assert.match(page, /var snap = useSnapshot\(runtime\)/)
+  assert.match(page, /var nav = usePageNav\(\)/)
+  // split files exist and are wired through the manifest, not glob discovery
+  for (const f of ['process-steps.ts', 'process-turn.ts', 'process-inspectors.ts', 'process-rail.ts', 'process-view.ts']) {
+    assert.ok(parts.includes(f), f + ' listed in manifest')
+  }
+  for (const f of ['system-page.ts', 'system-slim.ts', 'system-settings.ts', 'page-hooks.ts', 'page-runtime.ts']) {
+    assert.ok(parts.includes(f), f + ' listed in manifest')
+  }
+})
+
+test('client fragments declare top-level functions only once (shared global scope guard)', () => {
+  const seen = new Map()
+  for (const f of parts) {
+    const text = read(f)
+    for (const m of text.matchAll(/^ {2}function ([A-Za-z_$][\w$]*)\s*\(/gm)) {
+      assert.ok(!seen.has(m[1]), m[1] + ' declared in both ' + seen.get(m[1]) + ' and ' + f)
+      seen.set(m[1], f)
+    }
+  }
+  assert.ok(seen.size > 100, 'fragments still define the shared component/helper set')
+})
+
+test('no client fragment is a god file: the page and process roots stay under 500 lines', () => {
+  const sizes = Object.fromEntries(parts.map((f) => [f, read(f).split('\n').length]))
+  assert.ok(sizes['page.ts'] < 320, 'page.ts is ' + sizes['page.ts'] + ' lines')
+  assert.ok(sizes['process-view.ts'] < 260, 'process-view.ts is ' + sizes['process-view.ts'] + ' lines')
+  assert.ok(sizes['system-page.ts'] < 240, 'system-page.ts is ' + sizes['system-page.ts'] + ' lines')
+  // largest non-asset fragments remain the two data tables (i18n / css)
+  const biggest = parts.filter((f) => f !== 'i18n.ts' && f !== 'css.ts').sort((a, b) => sizes[b] - sizes[a])[0]
+  assert.ok(sizes[biggest] < 400, biggest + ' is ' + sizes[biggest] + ' lines')
 })

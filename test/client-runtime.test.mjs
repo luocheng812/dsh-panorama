@@ -189,9 +189,9 @@ after(async () => {
   dom.window.close()
 })
 
-async function mountApp() {
+async function mountApp(hash = '#settings') {
   window.localStorage.clear()
-  if (window.location.hash !== '#settings') window.location.hash = '#settings'
+  if (window.location.hash !== hash) window.location.hash = hash
   const registeredSlots = []
   let zhDict = null
   const t = (key, params) => {
@@ -396,6 +396,35 @@ test('snapshot polls and the config card only reads once per mount (no chatty wr
       'no writes until the user saves'
     )
     assert.ok(container.querySelector('.dshpano-cfg'))
+  } finally {
+    await unmountApp()
+  }
+})
+
+test('overview page renders from the snapshot and the four tabs switch in place (hook extraction is behavior-neutral)', async () => {
+  try {
+    const { container } = await mountApp('#now')
+    await waitFor(() => container.querySelector('.dshpano-root'), 'root rendered')
+    await flush()
+    const text = visibleText(container)
+    assert.match(text, /全景/)
+    assert.match(text, /此刻/)
+    const tabs = [...container.querySelectorAll('[role="tab"]')]
+    assert.equal(tabs.length, 4, 'four tabs')
+    assert.equal(container.querySelector('.dshpano-root').getAttribute('data-tab'), 'now')
+    assert.ok(container.querySelector('.dshpano-nowbar, .dshpano-l1'), 'overview body rendered')
+    await act(async () => {
+      tabs.find((b) => b.textContent === '系统').click()
+    })
+    await flush()
+    assert.equal(container.querySelector('.dshpano-root').getAttribute('data-tab'), 'system')
+    assert.ok(container.querySelector('.dshpano-v4-groups'), 'system groups rendered')
+    await act(async () => {
+      container.querySelector('[role="tab"][id="dshpano-tab-settings"]').click()
+    })
+    await flush()
+    assert.equal(container.querySelector('.dshpano-root').getAttribute('data-tab'), 'settings')
+    assert.ok(container.querySelector('.dshpano-v4-settings'), 'settings rendered')
   } finally {
     await unmountApp()
   }

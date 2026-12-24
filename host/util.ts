@@ -252,3 +252,28 @@ export function sumIntervals(list: unknown) {
   for (const iv of arr(list) as Interval[]) out += Math.max(0, iv[1] - iv[0])
   return out
 }
+
+/** Model name from projection values, as a best-effort fallback. */
+export function modelFromValues(values: unknown) {
+  const v = rec(values)
+  if (!v) return null
+  const candidates = ['model', 'modelSelection', 'activeModel', 'llm', 'requestContext']
+  for (const key of candidates) {
+    const m = rec(v[key])
+    if (!m) continue
+    const name = typeof m.model === 'string' ? m.model : typeof m.name === 'string' ? m.name : ''
+    if (!name) continue
+    const provider = typeof m.provider === 'string' && m.provider ? m.provider : null
+    return {
+      provider,
+      model: name,
+      id: (provider ? provider + '/' : '') + name,
+      reasoningEffort: typeof m.reasoningEffort === 'string' ? m.reasoningEffort : null,
+      contextWindow: typeof m.contextWindow === 'number' && Number.isFinite(m.contextWindow) ? m.contextWindow : null
+    }
+  }
+  if (typeof v.modelName === 'string' && v.modelName) {
+    return { provider: null, model: v.modelName, id: v.modelName, reasoningEffort: null, contextWindow: null }
+  }
+  return null
+}

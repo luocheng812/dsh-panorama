@@ -40,15 +40,16 @@ for (const script of ['scripts/build-host.mjs', 'scripts/build-client.mjs']) {
     console.error('FAIL ' + script + ' --check\n' + (r.stdout || '') + (r.stderr || ''))
   } else console.log('ok   ' + (r.stdout || '').trim())
 }
-// TS source parts count stays explicit.
-const parts = fs
-  .readdirSync(path.join(root, 'src'))
-  .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
-  .sort()
-if (parts.length !== 15) {
+// TS source parts: src/manifest.json is the ordered contract, disk must match.
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'src', 'manifest.json'), 'utf8'))
+const parts = Array.isArray(manifest.parts) ? manifest.parts : []
+const onDisk = fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
+const missing = parts.filter((f) => !onDisk.includes(f))
+const extra = onDisk.filter((f) => !parts.includes(f))
+if (parts.length !== 26 || missing.length || extra.length) {
   failed++
-  console.error('FAIL expected 15 src/*.ts parts, found ' + parts.length)
-} else console.log('ok   src has', parts.length, 'TS parts + globals.d.ts')
+  console.error('FAIL src/manifest.json must list 26 src/*.ts parts; missing: ' + missing.join(', ') + '; extra: ' + extra.join(', '))
+} else console.log('ok   src has', parts.length, 'TS parts in manifest order + globals.d.ts')
 // Host TS modules (entry + 6 modules) stay explicit too.
 const hostTs = fs
   .readdirSync(path.join(root, 'host'))
