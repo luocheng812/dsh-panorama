@@ -13,7 +13,7 @@
 安装前自检（可选，推荐做一次）：
 
 ```sh
-pnpm run check        # 语法 + 类型 + lint + 171 用例 + 真实打包校验（verify:pack）
+pnpm run check        # 语法 + 类型 + lint + 172 用例 + 真实打包校验（verify:pack）
 ```
 
 ## 1. 首次安装
