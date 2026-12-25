@@ -1,6 +1,6 @@
 {
   "name": "dsh-panorama",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "全景（Panorama）：DSH 的跨会话值班台 —— 一套骨架 · 跟随 DSH 主题 · 四个 tab（此刻 / 会话 / 系统 / 设置）。此刻谁在跑、谁在等你、卡在哪；逐会话步骤时间线、治理与待办、系统扩展分组与本地偏好；设置 tab 可查看并热更新 DSH 插件的 volatile 配置。会话只读，不改会话。",
   "license": "MIT",
   "author": {

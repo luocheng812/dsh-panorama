@@ -22,7 +22,7 @@
 ## 必须遵守的工程纪律
 
 - 改 `index.ts` / `host/*.ts` / `src/*.ts` 后必须 `pnpm run build`；**不要手改** `index.js`、`host/*.js`、`client.js`、`shared/contract.js`。
-- **不要改版本号**，除非用户明确说发版：只写 `CHANGELOG.md` 的 `[Unreleased]`；不打 tag、不建 Release、不重新打包当发布物。`package.json#version` 是唯一来源（当前 0.2.0，tag `v0.2.0`）。
+- **不要改版本号**，除非用户明确说发版：只写 `CHANGELOG.md` 的 `[Unreleased]`；不打 tag、不建 Release、不重新打包当发布物。`package.json#version` 是唯一来源（当前 0.3.0，tag `v0.3.0`）。
 - 不提交 `dist/`（gitignore 的本地产物）。旧 `dist/*.tgz` 曾过期并被移除；需要 tarball 时现跑 `pnpm run pack:dist`，再 `pnpm run verify:pack`。
 - 全仓 TS/MJS 源码 `\bany\b` 为 0；不新增 `any`。
 - Client 片段顺序由 `src/manifest.json` 显式声明（当前 25 个）；新增/删除片段要同步 manifest、`test/client-static.test.mjs`、`scripts/check-syntax.mjs`、`scripts/verify-package.mjs`。

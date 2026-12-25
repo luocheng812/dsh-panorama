@@ -2,9 +2,9 @@
 
 左侧栏的「全景」入口打开一个只读的实时值班台，回答三个问题：**此刻谁在跑、谁在等你、卡在哪一步？** 以及 **每个会话是怎么一步步走到现在的？** 它只覆盖当前 DSH 进程的 live 会话，不是整个 DSH 状态。
 
-> v0.2.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
+> v0.3.0 · 兼容 DSH `^0.3.0-rc.4`。安装、升级、停用、卸载、回滚见 [INSTALL.md](INSTALL.md)。
 
-## 四个 tab（v0.2.0）
+## 四个 tab（v0.3.0）
 
 一个骨架、四个 tab（配色全部来自 DSH 宿主主题 token）；默认打开「此刻」。「上一个 tab」与密度 / 默认 tab 存本机 `localStorage`（`dsh.panorama.tab` / `.defaultTab` / `.density`）；hash 路由 `#now | #sessions | #system | #settings`、`#sessions/<id>`。
 
@@ -51,6 +51,7 @@
 - 活动脉搏是 `role=img` 的可聚焦图表（Tab 可到达）：聚焦即显示最近一分钟明细，←/→ 逐分钟、Home/End 跳首尾、Esc 清除；`prefers-reduced-motion` 下关闭动效。
 - 屏幕阅读器状态播报只在内容变化时更新（不会每秒播报）。
 
+- **v0.3.0**：设置 tab 拆成 6 个分类子 tab（偏好 / 模型与智能体 / 工具与权限 / 界面与交互 / 扩展与其它 / 只读摘要），DSH 配置表单按命名空间归类并带数量徽标；草稿跨子 tab 保留，子 tab 选择存 `dsh.panorama.settingsSub`；分类表 `DSH_CFG_CATEGORY` + 关键字兜底，未知插件落「扩展与其它」。
 - **v0.2.0**：四 tab、宿主主题 token、密度、hash、本机偏好；v3 时代的页尾折叠、Token 环图 / 编队树 / 时间线、L2 返回条与专属统计 / Token / 上下文 / 子代理 / 产出 / 统计检查器全部退役；右栏只留「治理与协作 → 待办 → 目标 → 边界与压缩」。设置 tab 新增「DSH 配置」，只通过 DSH 官方 `settings.mutate()` 写入 volatile 字段。
 - 数据契约仍是 schemaVersion 3：治理域（`governance` + 6 个顶层域）与 `deliverables` 原样保留；只是展示方式换成「系统」的 4 个组。`pnpm run coverage`（index.js + host/*.js line ≥90%）继续是门禁。
 - 整个 DSH 配置能力边界：只读 `settings.describe({ redactSecrets: true })` 与 `configEditor.configuration()`；不改 `cordis.patch.yml` / `cordis.yml` 原文，不新增 / 删除 / 停用插件行，不切插件。

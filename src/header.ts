@@ -19,7 +19,7 @@
   var h: PanoH = null as unknown as PanoH
 
   var PACKAGE = 'dsh-panorama'
-  var PANO_VERSION = '0.2.0'
+  var PANO_VERSION = '0.3.0'
   var PANEL_ID = 'dsh-panorama'
   var NS = 'dshPanorama'
   var SNAPSHOT_URL = 'api/dsh-panorama/snapshot'

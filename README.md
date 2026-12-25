@@ -2,7 +2,7 @@
 
 > 给同时开很多会话与子智能体的人：一屏看清**谁在跑、谁在等你、什么快满了、时间与 Token 花在哪**。
 
-`dsh-panorama` · **v0.2.0** · DSH `^0.3.0-rc.4` · MIT
+`dsh-panorama` · **v0.3.0** · DSH `^0.3.0-rc.4` · MIT
 
 全景是 DeepSeek Harness（DSH）的一个只读观测插件：把当前 DSH 进程里所有 live 会话、子智能体、后台任务与待处理事项汇总成一个**一套骨架 · 跟随 DSH 主题 · 四个 tab** 的值班台。会话与系统域始终**只读**——不会审批、停止、继续或修改任何会话；设置 tab 额外提供一块「DSH 配置」面板，只通过 DSH 官方 `settings` 服务热更新插件 schema 声明为 `volatile` 的字段（详见下文）。
 
@@ -84,10 +84,10 @@ Host 读取量可以在插件行的 `config` 里调（不改代码、不写 prof
 
 ```sh
 # 先解包到任意目录（文件夹里是 package/）
-tar -xzf dsh-panorama-0.2.0.tgz -C C:\\dsh-plugins
+tar -xzf dsh-panorama-0.3.0.tgz -C C:\\dsh-plugins
 # 打开 DSH → 侧栏「插件」→「添加插件」→「安装第三方插件」→ 填入解压后的目录路径
 # 或在 DSH 完全退出后，用 CLI 直接安装 tarball：
-dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.2.0.tgz
+dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.3.0.tgz
 ```
 
 安装后侧栏出现「全景」入口（zh）/「Panorama」（en）。完整步骤、升级、停用、卸载与回滚见 **[docs/INSTALL.md](docs/INSTALL.md)**。
@@ -96,13 +96,13 @@ dsh plugin --profile desktop add C:\\path\\to\\dsh-panorama-0.2.0.tgz
 
 ## 兼容性与版本
 
-| 项目     | 值                                                                                                                                                                                                                                                                                                        |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 当前版本 | `0.2.0`（[CHANGELOG](CHANGELOG.md)）                                                                                                                                                                                                                                                                      |
-| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                                                                                                                                                                         |
-| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测（2026-12-24 在真实 DSH 窗口用 UIA 无障碍树复核了此刻 / 会话 / 系统 / 设置四个 tab 与 DSH 配置卡的暂存→放弃流程；未点「保存到 DSH」。该次复核之后主题改为宿主 token、移除了主题切换，**这一版尚未在真实窗口重新做 UIA / 视觉复核**） |
-| 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom                                                                                                                                                          |
-| 语言     | 简体中文、English                                                                                                                                                                                                                                                                                         |
+| 项目     | 值                                                                                                                                                                                                                                                                                                                         |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 当前版本 | `0.3.0`（[CHANGELOG](CHANGELOG.md)）                                                                                                                                                                                                                                                                                       |
+| DSH      | `engines.dsh: ^0.3.0-rc.4` —— 以运行版本为下界；`0.3.0-rc.4` 及以上、`0.4.0` 以下                                                                                                                                                                                                                                          |
+| 平台     | DSH Desktop 的 Web UI（`dsh.client.platform = web`）；仅 Windows 实测（2026-12-25 在真实 DSH 窗口用 UIA 无障碍树复核了设置 tab 的 6 个分类子 tab、分类过滤、只读摘要与数量徽标；2026-12-24 复核了四个主 tab 与 DSH 配置卡的暂存→放弃流程；未点「保存到 DSH」；截图因窗口捕获时尺寸变化未取得，**视觉样式未做像素级复核**） |
+| 依赖     | 运行时 0 第三方依赖；开发依赖 eslint / prettier / typescript / @types/node / schemastery，以及仅用于客户端运行时测试的 react / react-dom / jsdom                                                                                                                                                                           |
+| 语言     | 简体中文、English                                                                                                                                                                                                                                                                                                          |
 
 ## 开发
 

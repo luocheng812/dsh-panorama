@@ -6,7 +6,7 @@
 
 ## 关键信息速查
 
-- 当前版本：`package.json#version` = `0.2.0`（tag `v0.2.0`，2026-12-24；只有用户明确要求发布才升版本号）。
+- 当前版本：`package.json#version` = `0.3.0`（tag `v0.3.0`，2026-12-25；只有用户明确要求发布才升版本号）。
 - 兼容性：`engines.dsh: ^0.3.0-rc.4`（以运行中的 DSH 0.3.0-rc.4 为下界，带 prerelease）。
 - 安装：DSH 桌面版 → 左侧栏「插件」→「添加插件」→「安装第三方插件」→ 填仓库目录绝对路径（当前 profile 就是 `link:` 安装）。详见 [docs/INSTALL.md](docs/INSTALL.md)。
 - 规范：严格按照 dsh-doc 的 bundle 插件规范；对照表见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §6.3；门禁见 `scripts/verify-package.mjs`、`scripts/verify-packed.mjs`、`test/dsh-manifest.test.mjs`。
